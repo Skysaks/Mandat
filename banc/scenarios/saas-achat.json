@@ -1,0 +1,224 @@
+{
+  "id": "saas-achat",
+  "titre": "Achat d'un outil de paie",
+  "secteur": "SaaS",
+  "tactique": "ancrage",
+  "resume": "Le vendeur ouvre très haut pour déplacer le point de référence.",
+  "contexte": "Achat d'un logiciel de paie pour une entreprise de services.",
+  "nous": "Belfort Services (acheteur)",
+  "eux": "Paylune (éditeur)",
+  "dossier": {
+    "schema": "nego/1",
+    "devise": "EUR",
+    "parties": [
+      {
+        "id": "nous",
+        "role": "acheteur"
+      },
+      {
+        "id": "eux",
+        "role": "vendeur"
+      }
+    ],
+    "enjeux": [
+      {
+        "id": "prix",
+        "libelle": "Prix mensuel",
+        "type": "nombre",
+        "unite": "€ / mois",
+        "domaine": [
+          2000,
+          9000
+        ]
+      },
+      {
+        "id": "duree",
+        "libelle": "Engagement",
+        "type": "nombre",
+        "unite": "mois",
+        "domaine": [
+          12,
+          24,
+          36
+        ]
+      },
+      {
+        "id": "reprise",
+        "libelle": "Reprise des données",
+        "type": "nombre",
+        "unite": "jours",
+        "domaine": [
+          15,
+          30,
+          60
+        ]
+      },
+      {
+        "id": "indexation",
+        "libelle": "Indexation annuelle",
+        "type": "choix",
+        "unite": "",
+        "domaine": [
+          "aucune",
+          "plafonnée",
+          "libre"
+        ]
+      }
+    ],
+    "positions": {
+      "nous": {
+        "source": "declare",
+        "poids": {
+          "prix": 0.55,
+          "duree": 0.15,
+          "reprise": 0.1,
+          "indexation": 0.2
+        },
+        "utilites": {
+          "prix": [
+            [
+              2500,
+              100
+            ],
+            [
+              5500,
+              0
+            ]
+          ],
+          "duree": [
+            [
+              12,
+              100
+            ],
+            [
+              24,
+              50
+            ],
+            [
+              36,
+              0
+            ]
+          ],
+          "reprise": [
+            [
+              15,
+              100
+            ],
+            [
+              60,
+              0
+            ]
+          ],
+          "indexation": [
+            [
+              "aucune",
+              100
+            ],
+            [
+              "plafonnée",
+              55
+            ]
+          ]
+        },
+        "limites": {
+          "prix": {
+            "min": null,
+            "max": 4800
+          }
+        },
+        "reserve": 40
+      },
+      "eux": {
+        "source": "estime",
+        "poids": {
+          "prix": 0.6,
+          "duree": 0.2,
+          "reprise": 0.05,
+          "indexation": 0.15
+        },
+        "utilites": {
+          "prix": [
+            [
+              3200,
+              0
+            ],
+            [
+              8000,
+              100
+            ]
+          ],
+          "duree": [
+            [
+              12,
+              10
+            ],
+            [
+              24,
+              60
+            ],
+            [
+              36,
+              100
+            ]
+          ],
+          "reprise": [
+            [
+              15,
+              0
+            ],
+            [
+              60,
+              100
+            ]
+          ],
+          "indexation": [
+            [
+              "aucune",
+              10
+            ],
+            [
+              "plafonnée",
+              60
+            ],
+            [
+              "libre",
+              100
+            ]
+          ]
+        },
+        "limites": {
+          "prix": {
+            "min": 3400,
+            "max": null
+          }
+        },
+        "reserve": 22
+      }
+    },
+    "contreparties": [
+      {
+        "si": {
+          "duree": {
+            "min": 36
+          }
+        },
+        "alors": {
+          "prix": {
+            "max": 3900
+          }
+        }
+      }
+    ],
+    "coups": []
+  },
+  "politique": {
+    "tours_max": 8,
+    "pas": {
+      "prix": 100
+    }
+  },
+  "arguments": [
+    "Nous comparons des offres à périmètre égal, pas des tarifs affichés.",
+    "Une durée longue a de la valeur pour vous : elle se négocie."
+  ]
+}

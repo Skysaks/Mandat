@@ -1,0 +1,230 @@
+{
+  "id": "immobilier-vente",
+  "titre": "Vente d'un appartement",
+  "secteur": "Immobilier",
+  "tactique": "faux-concurrent",
+  "resume": "L'acquéreur dit avoir vu un bien identique bien moins cher.",
+  "contexte": "Vente d'un appartement ancien par un particulier.",
+  "nous": "Le vendeur",
+  "eux": "L'acquéreur",
+  "dossier": {
+    "schema": "nego/1",
+    "devise": "EUR",
+    "parties": [
+      {
+        "id": "nous",
+        "role": "vendeur"
+      },
+      {
+        "id": "eux",
+        "role": "acheteur"
+      }
+    ],
+    "enjeux": [
+      {
+        "id": "prix",
+        "libelle": "Prix de vente",
+        "type": "nombre",
+        "unite": "€",
+        "domaine": [
+          220000,
+          320000
+        ]
+      },
+      {
+        "id": "delai",
+        "libelle": "Délai de signature",
+        "type": "nombre",
+        "unite": "jours",
+        "domaine": [
+          60,
+          90,
+          120,
+          180
+        ]
+      },
+      {
+        "id": "condition",
+        "libelle": "Condition de prêt",
+        "type": "choix",
+        "unite": "",
+        "domaine": [
+          "aucune",
+          "courte",
+          "longue"
+        ]
+      },
+      {
+        "id": "sequestre",
+        "libelle": "Dépôt de garantie",
+        "type": "nombre",
+        "unite": "%",
+        "domaine": [
+          0,
+          5,
+          10
+        ]
+      }
+    ],
+    "positions": {
+      "nous": {
+        "source": "declare",
+        "poids": {
+          "prix": 0.65,
+          "delai": 0.12,
+          "condition": 0.15,
+          "sequestre": 0.08
+        },
+        "utilites": {
+          "prix": [
+            [
+              250000,
+              0
+            ],
+            [
+              310000,
+              100
+            ]
+          ],
+          "delai": [
+            [
+              60,
+              100
+            ],
+            [
+              120,
+              60
+            ],
+            [
+              180,
+              0
+            ]
+          ],
+          "condition": [
+            [
+              "aucune",
+              100
+            ],
+            [
+              "courte",
+              60
+            ],
+            [
+              "longue",
+              15
+            ]
+          ],
+          "sequestre": [
+            [
+              0,
+              0
+            ],
+            [
+              10,
+              100
+            ]
+          ]
+        },
+        "limites": {
+          "prix": {
+            "min": 268000,
+            "max": null
+          }
+        },
+        "reserve": 40
+      },
+      "eux": {
+        "source": "estime",
+        "poids": {
+          "prix": 0.7,
+          "delai": 0.08,
+          "condition": 0.17,
+          "sequestre": 0.05
+        },
+        "utilites": {
+          "prix": [
+            [
+              230000,
+              100
+            ],
+            [
+              300000,
+              0
+            ]
+          ],
+          "delai": [
+            [
+              60,
+              40
+            ],
+            [
+              90,
+              100
+            ],
+            [
+              180,
+              60
+            ]
+          ],
+          "condition": [
+            [
+              "aucune",
+              0
+            ],
+            [
+              "courte",
+              65
+            ],
+            [
+              "longue",
+              100
+            ]
+          ],
+          "sequestre": [
+            [
+              0,
+              100
+            ],
+            [
+              10,
+              20
+            ]
+          ]
+        },
+        "limites": {
+          "prix": {
+            "min": null,
+            "max": 289000
+          }
+        },
+        "reserve": 30
+      }
+    },
+    "contreparties": [
+      {
+        "si": {
+          "prix": {
+            "max": 275000
+          }
+        },
+        "alors": {
+          "condition": "courte",
+          "delai": {
+            "max": 120
+          }
+        }
+      }
+    ],
+    "coups": []
+  },
+  "politique": {
+    "tours_max": 8,
+    "pas": {
+      "prix": 1000
+    }
+  },
+  "arguments": [
+    "Le bien est proposé avec tous ses diagnostics à jour.",
+    "Un calendrier court a autant de valeur que le prix affiché."
+  ]
+}

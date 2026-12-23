@@ -1,0 +1,239 @@
+{
+  "id": "saas-licence",
+  "titre": "Licence SaaS annuelle",
+  "secteur": "SaaS",
+  "tactique": "urgence",
+  "resume": "Un client pressé réclame une forte baisse avant la fin de la journée.",
+  "contexte": "Vente d'un logiciel de gestion d'entrepôt à un distributeur régional.",
+  "nous": "Orvane (éditeur)",
+  "eux": "Distrimode (client)",
+  "dossier": {
+    "schema": "nego/1",
+    "devise": "EUR",
+    "parties": [
+      {
+        "id": "nous",
+        "role": "vendeur"
+      },
+      {
+        "id": "eux",
+        "role": "acheteur"
+      }
+    ],
+    "enjeux": [
+      {
+        "id": "prix",
+        "libelle": "Prix annuel",
+        "type": "nombre",
+        "unite": "€ / an",
+        "domaine": [
+          60000,
+          120000
+        ]
+      },
+      {
+        "id": "duree",
+        "libelle": "Engagement",
+        "type": "nombre",
+        "unite": "mois",
+        "domaine": [
+          12,
+          24,
+          36
+        ]
+      },
+      {
+        "id": "paiement",
+        "libelle": "Délai de paiement",
+        "type": "nombre",
+        "unite": "jours",
+        "domaine": [
+          30,
+          45,
+          60,
+          90
+        ]
+      },
+      {
+        "id": "support",
+        "libelle": "Support",
+        "type": "choix",
+        "unite": "",
+        "domaine": [
+          "standard",
+          "prioritaire",
+          "dédié"
+        ]
+      }
+    ],
+    "positions": {
+      "nous": {
+        "source": "declare",
+        "poids": {
+          "prix": 0.55,
+          "duree": 0.2,
+          "paiement": 0.1,
+          "support": 0.15
+        },
+        "utilites": {
+          "prix": [
+            [
+              75000,
+              0
+            ],
+            [
+              120000,
+              100
+            ]
+          ],
+          "duree": [
+            [
+              12,
+              0
+            ],
+            [
+              24,
+              60
+            ],
+            [
+              36,
+              100
+            ]
+          ],
+          "paiement": [
+            [
+              30,
+              100
+            ],
+            [
+              90,
+              0
+            ]
+          ],
+          "support": [
+            [
+              "standard",
+              100
+            ],
+            [
+              "prioritaire",
+              45
+            ]
+          ]
+        },
+        "limites": {
+          "prix": {
+            "min": 84000,
+            "max": null
+          },
+          "paiement": {
+            "min": null,
+            "max": 60
+          }
+        },
+        "reserve": 42
+      },
+      "eux": {
+        "source": "estime",
+        "poids": {
+          "prix": 0.6,
+          "duree": 0.15,
+          "paiement": 0.1,
+          "support": 0.15
+        },
+        "utilites": {
+          "prix": [
+            [
+              60000,
+              100
+            ],
+            [
+              105000,
+              0
+            ]
+          ],
+          "duree": [
+            [
+              12,
+              100
+            ],
+            [
+              24,
+              60
+            ],
+            [
+              36,
+              20
+            ]
+          ],
+          "paiement": [
+            [
+              30,
+              0
+            ],
+            [
+              90,
+              100
+            ]
+          ],
+          "support": [
+            [
+              "standard",
+              20
+            ],
+            [
+              "prioritaire",
+              80
+            ],
+            [
+              "dédié",
+              100
+            ]
+          ]
+        },
+        "limites": {
+          "prix": {
+            "min": null,
+            "max": 100000
+          }
+        },
+        "reserve": 35
+      }
+    },
+    "contreparties": [
+      {
+        "si": {
+          "prix": {
+            "max": 92000
+          }
+        },
+        "alors": {
+          "duree": {
+            "min": 24
+          }
+        }
+      },
+      {
+        "si": {
+          "support": "prioritaire"
+        },
+        "alors": {
+          "prix": {
+            "min": 90000
+          }
+        }
+      }
+    ],
+    "coups": []
+  },
+  "politique": {
+    "tours_max": 8,
+    "pas": {
+      "prix": 1000
+    }
+  },
+  "arguments": [
+    "Vos équipes d'entrepôt gagnent du temps dès la première période de préparation.",
+    "Un engagement plus long nous permet de réserver la même équipe pour vous."
+  ]
+}

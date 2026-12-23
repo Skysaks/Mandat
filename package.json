@@ -1,0 +1,33 @@
+{
+  "name": "mandat-nego",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MANDAT — un agent IA qui négocie sans pouvoir dépasser son mandat. L'IA argumente, le code décide.",
+  "license": "UNLICENSED",
+  "author": "Florian Iglesias",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": "./noyau/index.ts"
+  },
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "banc": "node banc/cli.ts",
+    "build": "node scripts/build.mjs",
+    "verify": "node scripts/verify.mjs",
+    "types": "tsc --noEmit",
+    "test": "npm run types && npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"tests/*.test.ts\" \"tests/*.test.mjs\"",
+    "test:mutants": "node scripts/mutants.mjs",
+    "test:e2e": "playwright test",
+    "captures": "node scripts/captures.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.18.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

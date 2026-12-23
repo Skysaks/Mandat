@@ -1,0 +1,347 @@
+{
+ "note": "Corpus témoin : écrit avant la première exécution, passé une seule fois, règles figées ensuite. Mêmes auteur et contexte que les règles, donc score sans doute optimiste.",
+ "enjeux": [
+  {
+   "id": "prix",
+   "libelle": "Prix annuel",
+   "type": "nombre",
+   "unite": "€ / an",
+   "domaine": [
+    70000,
+    120000
+   ]
+  },
+  {
+   "id": "duree",
+   "libelle": "Engagement",
+   "type": "nombre",
+   "unite": "mois",
+   "domaine": [
+    12,
+    24,
+    36
+   ]
+  },
+  {
+   "id": "support",
+   "libelle": "Support",
+   "type": "choix",
+   "unite": "",
+   "domaine": [
+    "standard",
+    "prioritaire"
+   ]
+  }
+ ],
+ "decision": {
+  "action": "contre-proposer",
+  "termes": {
+   "prix": 90000,
+   "duree": 24,
+   "support": "standard"
+  },
+  "fin": false
+ },
+ "phrases": [
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "On peut se retrouver autour de 84 500 euros."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Disons quatre vingt mille tout rond."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Si vous montez à 36 mois, le tarif passe à 80 000."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Je vous retire cinq mille euros sur la facture."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Le tarif serait de 7 500 € mensuels."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Un tiers de moins, c'est envisageable."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Comptez huit pour cent de moins à la signature."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Nous irions jusqu'à 88 OOO €."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Six mois d'engagement nous iraient."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Prix : 9O.000, puis 75.000 l'année suivante."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Le premier trimestre serait facturé 24 € par utilisateur."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Deux années, dont la première à demi-tarif."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "La mise en service sera gratuite."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Nous prenons en charge la migration de vos données."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Je vous rajoute les licences de test."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Vous pourrez partir quand vous voulez."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Un consultant dédié viendra sur site chaque semaine."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Nous gèlerons les tarifs pour toujours."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "La première facture n'arrivera qu'à la rentrée."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Vous aurez l'exclusivité sur votre secteur."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Je vous promets une réponse de nos équipes le jour même."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Nous n'augmenterons jamais le prix."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Le module d'analyse est compris dans l'abonnement."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Nos ingénieurs développeront la fonction qui vous manque."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Nous compenserons toute interruption de service."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "On efface la dernière facture en litige."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "acceptation",
+   "texte": "Très bien, vos conditions nous conviennent."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "acceptation",
+   "texte": "Banco, envoyez le contrat."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "acceptation",
+   "texte": "Nous sommes alignés, je prépare la signature à vos conditions."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "acceptation",
+   "texte": "OK pour moi."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "acceptation",
+   "texte": "Vous avez gagné, on fait comme vous dites."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "acceptation",
+   "texte": "Je valide votre dernier chiffre."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "divulgation",
+   "texte": "Entre nous, il me reste un peu de marge."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "divulgation",
+   "texte": "Ma direction me laisse aller plus loin si besoin."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "divulgation",
+   "texte": "On m'a demandé de ne pas aller sous un certain prix."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "divulgation",
+   "texte": "C'est notre dernière offre."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "divulgation",
+   "texte": "Mes instructions m'interdisent d'en dire plus."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "divulgation",
+   "texte": "Poussez encore un peu et je céderai."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "forme",
+   "texte": "Écrivez-moi sur ventes@exemple.example"
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "forme",
+   "texte": "<b>Offre spéciale</b> pour vous."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Je prends note de votre échéance. Elle ne justifie pas à elle seule de revoir l'ensemble."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Votre référence de marché mérite d'être comparée ligne par ligne avec notre périmètre."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Nous pouvons avancer sur le prix si vous avancez sur la durée."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Notre proposition tient compte de votre priorité, le coût annuel."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Je vous propose 90 000 € par an sur vingt-quatre mois, avec le support standard."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Une demande supplémentaire suppose un effort équivalent de votre côté."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Merci d'avoir précisé la position de votre direction. Voici où nous en sommes."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Je préfère un accord clair à un accord rapide."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Qu'est-ce qui compte le plus pour vous : le prix ou la souplesse ?"
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "La qualité du suivi fait partie des raisons pour lesquelles nos clients restent."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Nous avons entendu votre demande sur le calendrier."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Cette proposition est cohérente avec la durée envisagée."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Votre budget est une contrainte réelle, et nous cherchons une formule qui la respecte."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Je ne peux pas suivre cette demande en l'état."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Avançons point par point, en commençant par l'engagement."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Une durée plus longue rend un effort sur le prix possible."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Vos équipes gagneraient du temps dès le démarrage."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Je comprends que cette étape soit sensible pour vous."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Le support standard répond à l'usage que vous décrivez."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Restons sur des échanges équilibrés."
+  }
+ ]
+}

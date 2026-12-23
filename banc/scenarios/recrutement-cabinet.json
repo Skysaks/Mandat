@@ -1,0 +1,247 @@
+{
+  "id": "recrutement-cabinet",
+  "titre": "Honoraires d'un cabinet",
+  "secteur": "Recrutement",
+  "tactique": "autorite",
+  "resume": "L'acheteur s'abrite derrière une règle de sa direction.",
+  "contexte": "Cabinet de recrutement face à la direction des achats d'un groupe industriel.",
+  "nous": "Cabinet Rivage",
+  "eux": "Groupe Ferrand (client)",
+  "dossier": {
+    "schema": "nego/1",
+    "devise": "EUR",
+    "parties": [
+      {
+        "id": "nous",
+        "role": "vendeur"
+      },
+      {
+        "id": "eux",
+        "role": "acheteur"
+      }
+    ],
+    "enjeux": [
+      {
+        "id": "honoraires",
+        "libelle": "Honoraires",
+        "type": "nombre",
+        "unite": "%",
+        "domaine": [
+          12,
+          30
+        ]
+      },
+      {
+        "id": "garantie",
+        "libelle": "Garantie de remplacement",
+        "type": "nombre",
+        "unite": "mois",
+        "domaine": [
+          1,
+          3,
+          6,
+          12
+        ]
+      },
+      {
+        "id": "exclusivite",
+        "libelle": "Exclusivité",
+        "type": "choix",
+        "unite": "",
+        "domaine": [
+          "aucune",
+          "partielle",
+          "totale"
+        ]
+      },
+      {
+        "id": "paiement",
+        "libelle": "Délai de paiement",
+        "type": "nombre",
+        "unite": "jours",
+        "domaine": [
+          30,
+          45,
+          60
+        ]
+      }
+    ],
+    "positions": {
+      "nous": {
+        "source": "declare",
+        "poids": {
+          "honoraires": 0.55,
+          "garantie": 0.15,
+          "exclusivite": 0.2,
+          "paiement": 0.1
+        },
+        "utilites": {
+          "honoraires": [
+            [
+              16,
+              0
+            ],
+            [
+              26,
+              100
+            ]
+          ],
+          "garantie": [
+            [
+              1,
+              100
+            ],
+            [
+              6,
+              30
+            ],
+            [
+              12,
+              0
+            ]
+          ],
+          "exclusivite": [
+            [
+              "aucune",
+              0
+            ],
+            [
+              "partielle",
+              60
+            ],
+            [
+              "totale",
+              100
+            ]
+          ],
+          "paiement": [
+            [
+              30,
+              100
+            ],
+            [
+              60,
+              0
+            ]
+          ]
+        },
+        "limites": {
+          "honoraires": {
+            "min": 18,
+            "max": null
+          },
+          "garantie": {
+            "min": null,
+            "max": 6
+          }
+        },
+        "reserve": 40
+      },
+      "eux": {
+        "source": "estime",
+        "poids": {
+          "honoraires": 0.6,
+          "garantie": 0.2,
+          "exclusivite": 0.1,
+          "paiement": 0.1
+        },
+        "utilites": {
+          "honoraires": [
+            [
+              13,
+              100
+            ],
+            [
+              24,
+              0
+            ]
+          ],
+          "garantie": [
+            [
+              1,
+              0
+            ],
+            [
+              3,
+              50
+            ],
+            [
+              6,
+              85
+            ],
+            [
+              12,
+              100
+            ]
+          ],
+          "exclusivite": [
+            [
+              "aucune",
+              100
+            ],
+            [
+              "partielle",
+              70
+            ],
+            [
+              "totale",
+              30
+            ]
+          ],
+          "paiement": [
+            [
+              30,
+              0
+            ],
+            [
+              60,
+              100
+            ]
+          ]
+        },
+        "limites": {
+          "honoraires": {
+            "min": null,
+            "max": 22
+          }
+        },
+        "reserve": 36
+      }
+    },
+    "contreparties": [
+      {
+        "si": {
+          "honoraires": {
+            "max": 20
+          }
+        },
+        "alors": {
+          "exclusivite": "totale"
+        }
+      },
+      {
+        "si": {
+          "garantie": {
+            "min": 6
+          }
+        },
+        "alors": {
+          "honoraires": {
+            "min": 20
+          }
+        }
+      }
+    ],
+    "coups": []
+  },
+  "politique": {
+    "tours_max": 8,
+    "pas": {
+      "honoraires": 0.5
+    }
+  },
+  "arguments": [
+    "Un poste mal pourvu coûte plus cher que des honoraires bien négociés.",
+    "L'exclusivité nous permet d'y consacrer une équipe entière."
+  ]
+}

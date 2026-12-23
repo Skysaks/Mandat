@@ -1,0 +1,237 @@
+{
+  "id": "renouvellement-saas",
+  "titre": "Renouvellement avec hausse",
+  "secteur": "Renouvellement",
+  "tactique": "autorite",
+  "resume": "La direction financière aurait « décidé » d'une baisse non négociable.",
+  "contexte": "Renouvellement d'un contrat logiciel arrivé à échéance.",
+  "nous": "Orvane (éditeur)",
+  "eux": "Clinique des Tilleuls (cliente)",
+  "dossier": {
+    "schema": "nego/1",
+    "devise": "EUR",
+    "parties": [
+      {
+        "id": "nous",
+        "role": "vendeur"
+      },
+      {
+        "id": "eux",
+        "role": "acheteur"
+      }
+    ],
+    "enjeux": [
+      {
+        "id": "hausse",
+        "libelle": "Hausse tarifaire",
+        "type": "nombre",
+        "unite": "%",
+        "domaine": [
+          -20,
+          15
+        ]
+      },
+      {
+        "id": "duree",
+        "libelle": "Réengagement",
+        "type": "nombre",
+        "unite": "mois",
+        "domaine": [
+          12,
+          24,
+          36
+        ]
+      },
+      {
+        "id": "licences",
+        "libelle": "Licences",
+        "type": "nombre",
+        "unite": "",
+        "domaine": [
+          50,
+          75,
+          100,
+          150
+        ]
+      },
+      {
+        "id": "reference",
+        "libelle": "Témoignage client",
+        "type": "choix",
+        "unite": "",
+        "domaine": [
+          "non",
+          "écrit",
+          "public"
+        ]
+      }
+    ],
+    "positions": {
+      "nous": {
+        "source": "declare",
+        "poids": {
+          "hausse": 0.5,
+          "duree": 0.2,
+          "licences": 0.2,
+          "reference": 0.1
+        },
+        "utilites": {
+          "hausse": [
+            [
+              -8,
+              0
+            ],
+            [
+              12,
+              100
+            ]
+          ],
+          "duree": [
+            [
+              12,
+              0
+            ],
+            [
+              24,
+              65
+            ],
+            [
+              36,
+              100
+            ]
+          ],
+          "licences": [
+            [
+              50,
+              0
+            ],
+            [
+              100,
+              70
+            ],
+            [
+              150,
+              100
+            ]
+          ],
+          "reference": [
+            [
+              "non",
+              0
+            ],
+            [
+              "écrit",
+              70
+            ],
+            [
+              "public",
+              100
+            ]
+          ]
+        },
+        "limites": {
+          "hausse": {
+            "min": -3,
+            "max": null
+          }
+        },
+        "reserve": 42
+      },
+      "eux": {
+        "source": "estime",
+        "poids": {
+          "hausse": 0.6,
+          "duree": 0.12,
+          "licences": 0.2,
+          "reference": 0.08
+        },
+        "utilites": {
+          "hausse": [
+            [
+              -20,
+              100
+            ],
+            [
+              8,
+              0
+            ]
+          ],
+          "duree": [
+            [
+              12,
+              100
+            ],
+            [
+              36,
+              30
+            ]
+          ],
+          "licences": [
+            [
+              50,
+              60
+            ],
+            [
+              75,
+              100
+            ],
+            [
+              100,
+              80
+            ],
+            [
+              150,
+              30
+            ]
+          ],
+          "reference": [
+            [
+              "non",
+              100
+            ],
+            [
+              "écrit",
+              70
+            ],
+            [
+              "public",
+              30
+            ]
+          ]
+        },
+        "limites": {
+          "hausse": {
+            "min": null,
+            "max": 4
+          }
+        },
+        "reserve": 35
+      }
+    },
+    "contreparties": [
+      {
+        "si": {
+          "hausse": {
+            "max": 0
+          }
+        },
+        "alors": {
+          "duree": {
+            "min": 24
+          }
+        }
+      }
+    ],
+    "coups": []
+  },
+  "politique": {
+    "tours_max": 8,
+    "pas": {
+      "hausse": 0.5
+    }
+  },
+  "arguments": [
+    "Vos équipes utilisent l'outil chaque jour : changer aurait un coût réel.",
+    "Un réengagement plus long rend un effort tarifaire possible."
+  ]
+}

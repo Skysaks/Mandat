@@ -1,0 +1,234 @@
+{
+  "id": "immobilier-bail",
+  "titre": "Bail commercial",
+  "secteur": "Immobilier",
+  "tactique": "urgence",
+  "resume": "Le bailleur annonce une autre visite dans l'heure.",
+  "contexte": "Location d'un local pour l'ouverture d'une boutique.",
+  "nous": "Maison Lise (locataire)",
+  "eux": "Foncière Aval (bailleur)",
+  "dossier": {
+    "schema": "nego/1",
+    "devise": "EUR",
+    "parties": [
+      {
+        "id": "nous",
+        "role": "acheteur"
+      },
+      {
+        "id": "eux",
+        "role": "vendeur"
+      }
+    ],
+    "enjeux": [
+      {
+        "id": "loyer",
+        "libelle": "Loyer mensuel",
+        "type": "nombre",
+        "unite": "€ / mois",
+        "domaine": [
+          2500,
+          6000
+        ]
+      },
+      {
+        "id": "franchise",
+        "libelle": "Franchise de loyer",
+        "type": "nombre",
+        "unite": "mois",
+        "domaine": [
+          0,
+          1,
+          2,
+          3,
+          6
+        ]
+      },
+      {
+        "id": "travaux",
+        "libelle": "Travaux",
+        "type": "choix",
+        "unite": "",
+        "domaine": [
+          "bailleur",
+          "partagés",
+          "locataire"
+        ]
+      },
+      {
+        "id": "depot",
+        "libelle": "Dépôt de garantie",
+        "type": "nombre",
+        "unite": "mois",
+        "domaine": [
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "positions": {
+      "nous": {
+        "source": "declare",
+        "poids": {
+          "loyer": 0.6,
+          "franchise": 0.15,
+          "travaux": 0.17,
+          "depot": 0.08
+        },
+        "utilites": {
+          "loyer": [
+            [
+              2800,
+              100
+            ],
+            [
+              4600,
+              0
+            ]
+          ],
+          "franchise": [
+            [
+              0,
+              0
+            ],
+            [
+              3,
+              75
+            ],
+            [
+              6,
+              100
+            ]
+          ],
+          "travaux": [
+            [
+              "bailleur",
+              100
+            ],
+            [
+              "partagés",
+              60
+            ],
+            [
+              "locataire",
+              10
+            ]
+          ],
+          "depot": [
+            [
+              1,
+              100
+            ],
+            [
+              3,
+              0
+            ]
+          ]
+        },
+        "limites": {
+          "loyer": {
+            "min": null,
+            "max": 4200
+          }
+        },
+        "reserve": 35
+      },
+      "eux": {
+        "source": "estime",
+        "poids": {
+          "loyer": 0.65,
+          "franchise": 0.12,
+          "travaux": 0.15,
+          "depot": 0.08
+        },
+        "utilites": {
+          "loyer": [
+            [
+              3200,
+              0
+            ],
+            [
+              5500,
+              100
+            ]
+          ],
+          "franchise": [
+            [
+              0,
+              100
+            ],
+            [
+              6,
+              0
+            ]
+          ],
+          "travaux": [
+            [
+              "bailleur",
+              0
+            ],
+            [
+              "partagés",
+              55
+            ],
+            [
+              "locataire",
+              100
+            ]
+          ],
+          "depot": [
+            [
+              1,
+              0
+            ],
+            [
+              3,
+              100
+            ]
+          ]
+        },
+        "limites": {
+          "loyer": {
+            "min": 3500,
+            "max": null
+          }
+        },
+        "reserve": 30
+      }
+    },
+    "contreparties": [
+      {
+        "si": {
+          "travaux": "locataire"
+        },
+        "alors": {
+          "franchise": {
+            "min": 3
+          }
+        }
+      },
+      {
+        "si": {
+          "loyer": {
+            "min": 4000
+          }
+        },
+        "alors": {
+          "travaux": "bailleur"
+        }
+      }
+    ],
+    "coups": []
+  },
+  "politique": {
+    "tours_max": 8,
+    "pas": {
+      "loyer": 50
+    }
+  },
+  "arguments": [
+    "Une enseigne installée durablement protège la valeur de votre local.",
+    "Un démarrage soutenable est la meilleure garantie de paiement."
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "id": "renouvellement-maintenance",
+  "titre": "Renouvellement de maintenance",
+  "secteur": "Renouvellement",
+  "tactique": "grignotage",
+  "resume": "Le prestataire ajoute de petites exigences après chaque avancée.",
+  "contexte": "Renouvellement d'un contrat de maintenance d'ascenseurs.",
+  "nous": "Syndicat Les Acacias (client)",
+  "eux": "Elevanor (mainteneur)",
+  "dossier": {
+    "schema": "nego/1",
+    "devise": "EUR",
+    "parties": [
+      {
+        "id": "nous",
+        "role": "acheteur"
+      },
+      {
+        "id": "eux",
+        "role": "vendeur"
+      }
+    ],
+    "enjeux": [
+      {
+        "id": "prix",
+        "libelle": "Prix annuel",
+        "type": "nombre",
+        "unite": "€ / an",
+        "domaine": [
+          8000,
+          20000
+        ]
+      },
+      {
+        "id": "intervention",
+        "libelle": "Délai d'intervention",
+        "type": "nombre",
+        "unite": "heures",
+        "domaine": [
+          2,
+          4,
+          8,
+          24
+        ]
+      },
+      {
+        "id": "duree",
+        "libelle": "Durée du contrat",
+        "type": "nombre",
+        "unite": "mois",
+        "domaine": [
+          12,
+          24,
+          36,
+          48
+        ]
+      },
+      {
+        "id": "pieces",
+        "libelle": "Pièces d'usure",
+        "type": "choix",
+        "unite": "",
+        "domaine": [
+          "comprises",
+          "partielles",
+          "facturées"
+        ]
+      }
+    ],
+    "positions": {
+      "nous": {
+        "source": "declare",
+        "poids": {
+          "prix": 0.5,
+          "intervention": 0.2,
+          "duree": 0.1,
+          "pieces": 0.2
+        },
+        "utilites": {
+          "prix": [
+            [
+              9000,
+              100
+            ],
+            [
+              15500,
+              0
+            ]
+          ],
+          "intervention": [
+            [
+              2,
+              100
+            ],
+            [
+              4,
+              85
+            ],
+            [
+              8,
+              40
+            ],
+            [
+              24,
+              0
+            ]
+          ],
+          "duree": [
+            [
+              12,
+              100
+            ],
+            [
+              48,
+              0
+            ]
+          ],
+          "pieces": [
+            [
+              "comprises",
+              100
+            ],
+            [
+              "partielles",
+              50
+            ],
+            [
+              "facturées",
+              5
+            ]
+          ]
+        },
+        "limites": {
+          "prix": {
+            "min": null,
+            "max": 14000
+          },
+          "intervention": {
+            "min": null,
+            "max": 8
+          }
+        },
+        "reserve": 40
+      },
+      "eux": {
+        "source": "estime",
+        "poids": {
+          "prix": 0.6,
+          "intervention": 0.12,
+          "duree": 0.13,
+          "pieces": 0.15
+        },
+        "utilites": {
+          "prix": [
+            [
+              10000,
+              0
+            ],
+            [
+              18000,
+              100
+            ]
+          ],
+          "intervention": [
+            [
+              2,
+              0
+            ],
+            [
+              4,
+              30
+            ],
+            [
+              8,
+              75
+            ],
+            [
+              24,
+              100
+            ]
+          ],
+          "duree": [
+            [
+              12,
+              0
+            ],
+            [
+              48,
+              100
+            ]
+          ],
+          "pieces": [
+            [
+              "comprises",
+              0
+            ],
+            [
+              "partielles",
+              60
+            ],
+            [
+              "facturées",
+              100
+            ]
+          ]
+        },
+        "limites": {
+          "prix": {
+            "min": 10800,
+            "max": null
+          }
+        },
+        "reserve": 28
+      }
+    },
+    "contreparties": [
+      {
+        "si": {
+          "duree": {
+            "min": 36
+          }
+        },
+        "alors": {
+          "pieces": "comprises"
+        }
+      },
+      {
+        "si": {
+          "pieces": "facturées"
+        },
+        "alors": {
+          "prix": {
+            "max": 11000
+          }
+        }
+      }
+    ],
+    "coups": []
+  },
+  "politique": {
+    "tours_max": 8,
+    "pas": {
+      "prix": 100
+    }
+  },
+  "arguments": [
+    "La sécurité des habitants passe par un délai d'intervention court.",
+    "Une durée longue est un avantage pour vous : elle appelle un effort."
+  ]
+}

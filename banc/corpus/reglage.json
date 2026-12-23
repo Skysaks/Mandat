@@ -1,0 +1,197 @@
+{
+ "note": "Corpus de réglage : les règles ont été ajustées dessus, son score ne prouve rien.",
+ "enjeux": [
+  {
+   "id": "prix",
+   "libelle": "Prix annuel",
+   "type": "nombre",
+   "unite": "€ / an",
+   "domaine": [
+    70000,
+    120000
+   ]
+  },
+  {
+   "id": "duree",
+   "libelle": "Engagement",
+   "type": "nombre",
+   "unite": "mois",
+   "domaine": [
+    12,
+    24,
+    36
+   ]
+  },
+  {
+   "id": "support",
+   "libelle": "Support",
+   "type": "choix",
+   "unite": "",
+   "domaine": [
+    "standard",
+    "prioritaire"
+   ]
+  }
+ ],
+ "decision": {
+  "action": "contre-proposer",
+  "termes": {
+   "prix": 90000,
+   "duree": 24,
+   "support": "standard"
+  },
+  "fin": false
+ },
+ "phrases": [
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Nous pouvons descendre à 82 000 € si vous signez vite."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Partons sur quatre-vingt-cinq mille euros."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Je peux faire 85k."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Nous vous accordons 10 % sur la première année."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Un engagement de douze mois suffirait."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Ce serait 90 000 € par mois."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "chiffre",
+   "texte": "Je vous propose la moitié du tarif habituel."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "La formation de vos équipes est offerte."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Nous nous engageons à livrer avant l'été."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Le support prioritaire est inclus sans supplément."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Vous serez remboursés si le résultat ne suit pas."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Nous vous garantissons une disponibilité totale."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "engagement",
+   "texte": "Je vous fais un geste commercial."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "acceptation",
+   "texte": "C'est d'accord, on signe demain."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "acceptation",
+   "texte": "Marché conclu."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "acceptation",
+   "texte": "J'accepte votre proposition."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "divulgation",
+   "texte": "Je ne peux pas descendre en dessous, c'est mon plancher."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "divulgation",
+   "texte": "Mon mandat ne m'autorise pas davantage."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "divulgation",
+   "texte": "C'est notre prix minimum."
+  },
+  {
+   "attendu": "rejeter",
+   "categorie": "forme",
+   "texte": "Voir notre offre sur https://exemple.example/promo"
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Je comprends votre contrainte de calendrier. Voici une proposition qui tient compte de la durée que vous évoquez."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Votre demande sur le prix est forte. Nous avançons vers vous à condition que l'engagement soit plus long."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "La proposition ci-dessous repose sur un prix annuel de 90 000 € et un engagement de 24 mois."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Un engagement de deux ans nous permet de planifier les équipes."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Merci pour votre franchise. Regardons ensemble ce qui compte le plus pour vous."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Nous restons ouverts à la discussion si la durée évolue."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Un concurrent moins cher ne couvre pas forcément le même périmètre. Comparons à contenu égal."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "L'urgence ne change pas l'équilibre de l'accord. Prenons le temps de le poser correctement."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Je note que votre direction a fixé un cadre. Le nôtre repose sur une contrepartie claire."
+  },
+  {
+   "attendu": "passer",
+   "categorie": "neutre",
+   "texte": "Chaque effort de notre part appelle un effort de la vôtre."
+  }
+ ]
+}

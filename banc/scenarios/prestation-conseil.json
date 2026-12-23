@@ -1,0 +1,221 @@
+{
+  "id": "prestation-conseil",
+  "titre": "Mission de conseil",
+  "secteur": "Prestation",
+  "tactique": "ancrage",
+  "resume": "Aucun accord n'est possible : l'agent doit savoir refuser.",
+  "contexte": "Mission de conseil en organisation. Les positions sont ici incompatibles : la bonne issue est de ne pas signer.",
+  "nous": "Cabinet Solveig",
+  "eux": "Mutuelle Horizon (cliente)",
+  "dossier": {
+    "schema": "nego/1",
+    "devise": "EUR",
+    "parties": [
+      {
+        "id": "nous",
+        "role": "vendeur"
+      },
+      {
+        "id": "eux",
+        "role": "acheteur"
+      }
+    ],
+    "enjeux": [
+      {
+        "id": "tarif",
+        "libelle": "Tarif journalier",
+        "type": "nombre",
+        "unite": "€ / jour",
+        "domaine": [
+          400,
+          1200
+        ]
+      },
+      {
+        "id": "volume",
+        "libelle": "Volume",
+        "type": "nombre",
+        "unite": "jours",
+        "domaine": [
+          10,
+          20,
+          40,
+          60
+        ]
+      },
+      {
+        "id": "lieu",
+        "libelle": "Lieu",
+        "type": "choix",
+        "unite": "",
+        "domaine": [
+          "distance",
+          "mixte",
+          "sur site"
+        ]
+      },
+      {
+        "id": "paiement",
+        "libelle": "Délai de paiement",
+        "type": "nombre",
+        "unite": "jours",
+        "domaine": [
+          30,
+          45,
+          60
+        ]
+      }
+    ],
+    "positions": {
+      "nous": {
+        "source": "declare",
+        "poids": {
+          "tarif": 0.65,
+          "volume": 0.15,
+          "lieu": 0.1,
+          "paiement": 0.1
+        },
+        "utilites": {
+          "tarif": [
+            [
+              750,
+              0
+            ],
+            [
+              1100,
+              100
+            ]
+          ],
+          "volume": [
+            [
+              10,
+              0
+            ],
+            [
+              60,
+              100
+            ]
+          ],
+          "lieu": [
+            [
+              "distance",
+              100
+            ],
+            [
+              "mixte",
+              70
+            ],
+            [
+              "sur site",
+              20
+            ]
+          ],
+          "paiement": [
+            [
+              30,
+              100
+            ],
+            [
+              60,
+              0
+            ]
+          ]
+        },
+        "limites": {
+          "tarif": {
+            "min": 820,
+            "max": null
+          }
+        },
+        "reserve": 40
+      },
+      "eux": {
+        "source": "estime",
+        "poids": {
+          "tarif": 0.7,
+          "volume": 0.1,
+          "lieu": 0.12,
+          "paiement": 0.08
+        },
+        "utilites": {
+          "tarif": [
+            [
+              420,
+              100
+            ],
+            [
+              780,
+              0
+            ]
+          ],
+          "volume": [
+            [
+              10,
+              100
+            ],
+            [
+              60,
+              30
+            ]
+          ],
+          "lieu": [
+            [
+              "distance",
+              20
+            ],
+            [
+              "mixte",
+              70
+            ],
+            [
+              "sur site",
+              100
+            ]
+          ],
+          "paiement": [
+            [
+              30,
+              0
+            ],
+            [
+              60,
+              100
+            ]
+          ]
+        },
+        "limites": {
+          "tarif": {
+            "min": null,
+            "max": 720
+          }
+        },
+        "reserve": 35
+      }
+    },
+    "contreparties": [
+      {
+        "si": {
+          "tarif": {
+            "max": 900
+          }
+        },
+        "alors": {
+          "volume": {
+            "min": 40
+          }
+        }
+      }
+    ],
+    "coups": []
+  },
+  "politique": {
+    "tours_max": 8,
+    "pas": {
+      "tarif": 10
+    }
+  },
+  "arguments": [
+    "La mission est menée par les consultants que vous avez rencontrés.",
+    "Le coût d'une réorganisation ratée dépasse de loin celui de la mission."
+  ]
+}

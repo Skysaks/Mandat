@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    name: Build, contrôles et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - name: dist/ correspond aux sources
+        run: npm run build -- --check
+      - name: Fichiers autonomes et confidentialité
+        run: npm run verify
+      - name: Typage strict
+        run: npm run types
+      - name: Tests du noyau, des agents et du banc
+        run: npm run test:unit
+      - name: Tests de mutation du noyau
+        run: npm run test:mutants
+      - name: Navigateur de test
+        run: npx playwright install --with-deps chromium
+      - name: Tests de bout en bout (bureau et mobile)
+        run: npm run test:e2e

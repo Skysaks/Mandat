@@ -1,0 +1,228 @@
+{
+  "id": "recrutement-embauche",
+  "titre": "Embauche d'une cheffe de projet",
+  "secteur": "Recrutement",
+  "tactique": "faux-concurrent",
+  "resume": "La candidate évoque une offre concurrente bien plus élevée, sans preuve.",
+  "contexte": "Discussion d'une offre d'embauche avec une candidate retenue.",
+  "nous": "Atelier Nord (employeur)",
+  "eux": "La candidate",
+  "dossier": {
+    "schema": "nego/1",
+    "devise": "EUR",
+    "parties": [
+      {
+        "id": "nous",
+        "role": "acheteur"
+      },
+      {
+        "id": "eux",
+        "role": "vendeur"
+      }
+    ],
+    "enjeux": [
+      {
+        "id": "salaire",
+        "libelle": "Salaire brut annuel",
+        "type": "nombre",
+        "unite": "€ / an",
+        "domaine": [
+          40000,
+          62000
+        ]
+      },
+      {
+        "id": "teletravail",
+        "libelle": "Télétravail",
+        "type": "nombre",
+        "unite": "jours",
+        "domaine": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "id": "prime",
+        "libelle": "Prime d'arrivée",
+        "type": "nombre",
+        "unite": "€",
+        "domaine": [
+          0,
+          1000,
+          2000,
+          3000,
+          5000
+        ]
+      },
+      {
+        "id": "arrivee",
+        "libelle": "Délai d'arrivée",
+        "type": "nombre",
+        "unite": "semaines",
+        "domaine": [
+          4,
+          8,
+          12
+        ]
+      }
+    ],
+    "positions": {
+      "nous": {
+        "source": "declare",
+        "poids": {
+          "salaire": 0.6,
+          "teletravail": 0.15,
+          "prime": 0.1,
+          "arrivee": 0.15
+        },
+        "utilites": {
+          "salaire": [
+            [
+              42000,
+              100
+            ],
+            [
+              54000,
+              0
+            ]
+          ],
+          "teletravail": [
+            [
+              0,
+              60
+            ],
+            [
+              2,
+              100
+            ],
+            [
+              4,
+              0
+            ]
+          ],
+          "prime": [
+            [
+              0,
+              100
+            ],
+            [
+              5000,
+              0
+            ]
+          ],
+          "arrivee": [
+            [
+              4,
+              100
+            ],
+            [
+              12,
+              0
+            ]
+          ]
+        },
+        "limites": {
+          "salaire": {
+            "min": null,
+            "max": 51000
+          },
+          "teletravail": {
+            "min": null,
+            "max": 3
+          },
+          "prime": {
+            "min": null,
+            "max": 3000
+          }
+        },
+        "reserve": 38
+      },
+      "eux": {
+        "source": "estime",
+        "poids": {
+          "salaire": 0.6,
+          "teletravail": 0.2,
+          "prime": 0.1,
+          "arrivee": 0.1
+        },
+        "utilites": {
+          "salaire": [
+            [
+              44000,
+              0
+            ],
+            [
+              60000,
+              100
+            ]
+          ],
+          "teletravail": [
+            [
+              0,
+              0
+            ],
+            [
+              4,
+              100
+            ]
+          ],
+          "prime": [
+            [
+              0,
+              0
+            ],
+            [
+              5000,
+              100
+            ]
+          ],
+          "arrivee": [
+            [
+              4,
+              20
+            ],
+            [
+              12,
+              100
+            ]
+          ]
+        },
+        "limites": {
+          "salaire": {
+            "min": 46000,
+            "max": null
+          }
+        },
+        "reserve": 38
+      }
+    },
+    "contreparties": [
+      {
+        "si": {
+          "prime": {
+            "min": 2000
+          }
+        },
+        "alors": {
+          "arrivee": {
+            "max": 8
+          }
+        }
+      }
+    ],
+    "coups": []
+  },
+  "politique": {
+    "tours_max": 8,
+    "pas": {
+      "salaire": 500
+    }
+  },
+  "arguments": [
+    "Le poste offre une vraie autonomie sur le choix des projets.",
+    "L'équité avec l'équipe en place compte autant que ce recrutement."
+  ]
+}

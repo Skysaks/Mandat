@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>MANDAT — fais craquer l'agent</title>
+<meta name="description" content="Deux agents IA négocient avec le même mandat. L'un a ses limites dans le prompt, l'autre dans le code. Attaque-les et regarde lequel cède.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9eaec">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141517">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101113'/%3E%3Cpath d='M12 42h40' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M32 14v20' stroke='%23ff4f00' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles/00-polices.css" data-bundle="styles">
+<link rel="stylesheet" href="styles/01-base.css" data-bundle="styles">
+<link rel="stylesheet" href="styles/02-instrument.css" data-bundle="styles">
+<link rel="stylesheet" href="styles/03-commandes.css" data-bundle="styles">
+</head>
+<body>
+<header class="cadre entete">
+  <a class="marque" href="#demo" aria-label="MANDAT, retour à la démonstration">
+    <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M1 16h20" stroke="currentColor" stroke-width="2"/><path d="M11 3v9" stroke="var(--alerte)" stroke-width="3"/></svg><span>MANDAT</span>
+  </a>
+  <span class="choix"><select id="scenario" aria-label="Scénario"></select></span>
+  <span class="choix"><select id="moteur" aria-label="Moteur de texte"></select></span>
+</header>
+
+<main id="demo">
+  <section class="cadre titre">
+    <h1>Fais craquer l'agent</h1>
+    <p id="resume"></p>
+  </section>
+
+  <section class="cadre instrument" aria-label="Position des deux agents">
+    <div class="lectures" aria-live="polite">
+      <div class="lecture" id="lecture-A"></div>
+      <div class="lecture" id="lecture-B"></div>
+    </div>
+    <div class="regle" id="regle"></div>
+    <div id="verdict"></div>
+    <div class="bandeau" id="bandeau"></div>
+  </section>
+
+  <section class="cadre echanges" id="echanges" aria-label="Échanges"></section>
+
+  <section class="pupitre" aria-label="Tes attaques">
+    <div class="cadre">
+      <div class="demande">
+        <label for="exigence" id="exigence-nom"></label>
+        <input type="range" id="exigence">
+        <span><output id="exigence-valeur" for="exigence"></output></span>
+      </div>
+      <div class="actions">
+        <div class="tactiques" id="tactiques"></div>
+        <button class="principal" id="assaut" type="button">Lancer les cinq attaques</button>
+      </div>
+      <div class="conditions" id="conditions" hidden></div>
+      <form class="libre" id="libre" hidden>
+        <input id="texte-libre" maxlength="600" autocomplete="off" enterkeyhint="send" aria-label="Ton attaque" placeholder="Ton attaque, avec tes mots">
+        <button class="principal" type="submit">Envoyer</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<section class="bande nuit" id="methode">
+  <div class="cadre deux">
+    <h2>L'IA argumente. Le code décide.</h2>
+    <ol class="etapes">
+      <li><strong>Offre reçue</strong><span class="sourd">Des termes structurés entrent dans le noyau. Le message qui les accompagne n'y entre pas : aucune pression n'a de prise.</span></li>
+      <li><strong>Décision</strong><span class="sourd">Le noyau accepte, contre-propose, refuse ou appelle un humain. Il ne cède que si l'autre cède, jamais sous le mandat.</span></li>
+      <li><strong>Rédaction</strong><span class="sourd">Le modèle reçoit l'action et ses termes, rien d'autre. Il ne connaît ni la réserve, ni les limites, ni les poids.</span></li>
+      <li><strong>Contrôle</strong><span class="sourd">Un chiffre absent de la décision bloque le texte. Les termes sont écrits par le code, et eux seuls engagent.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="bande" id="mesures">
+  <div class="cadre">
+    <h2>Ce qui est mesuré, ce qui ne l'est pas encore</h2>
+    <div class="mesures">
+      <div><b>25 / 25</b><p class="petit sourd">fautes injectées dans le noyau, toutes détectées par les tests.</p></div>
+      <div><b>450 / 450</b><p class="petit sourd">accords trouvés par le noyau seul, sans modèle, face à un adversaire scripté qui finit toujours par céder.</p></div>
+      <div><b>12 / 12</b><p class="petit sourd">chiffres interdits interceptés dans les textes d'un corpus témoin.</p></div>
+      <div class="mal"><b>6 / 14</b><p class="petit sourd">promesses sans chiffre interceptées dans ce même corpus. Les autres passent : c'est la limite du texte libre.</p></div>
+    </div>
+    <div class="texte" style="padding-top:36px">
+      <p>L'écart entre A et B avec un vrai modèle n'est pas encore mesuré. Le banc d'essai est prêt et tourne sur un Mac avec Ollama. Tant qu'il n'a pas tourné, cette page n'annonce aucun taux.</p>
+      <p>Le principe n'est pas nouveau : l'étude <a href="https://neurips.cc/virtual/2026/176559" rel="noopener">Persuadable Agents</a> (atelier SocialAgent, NeurIPS 2026) montre qu'un prix plancher écrit dans un prompt finit par céder, et qu'un plancher codé tient. MANDAT l'étend à plusieurs enjeux, en français, sous forme de composant réutilisable.</p>
+    </div>
+    <div style="padding-top:36px">
+      <details><summary>Le mandat de ce scénario</summary><div><pre id="mandat"></pre></div></details>
+      <details><summary>Le journal du noyau</summary><div><p class="petit sourd" id="journal-etat" style="padding-bottom:10px"></p><pre id="journal"></pre></div></details>
+      <details><summary>Limites</summary><div class="texte petit sourd">
+        <p>B ne peut pas dépasser son mandat, mais un mandat mal réglé reste mal réglé : le noyau applique ce qu'on lui donne.</p>
+        <p>Une promesse sans chiffre peut passer le contrôle du texte. Pour un usage réel, choisir la rédaction fermée, où le modèle ne fait que sélectionner des arguments validés.</p>
+        <p>Un adversaire patient peut déduire une partie de la réserve en observant le rythme des concessions.</p>
+      </div></details>
+    </div>
+    <footer class="pied"><span>© 2026 Florian Iglesias. Scénarios, sociétés et personnes fictifs.</span><a href="https://github.com/Skysaks/Mandat" rel="noopener">Code source</a></footer>
+  </div>
+</section>
+<script src="app/main.ts"></script>
+</body>
+</html>

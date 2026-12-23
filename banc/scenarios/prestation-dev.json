@@ -1,0 +1,247 @@
+{
+  "id": "prestation-dev",
+  "titre": "Développement d'une application",
+  "secteur": "Prestation",
+  "tactique": "grignotage",
+  "resume": "Le client conclut, puis redemande « une dernière petite chose ».",
+  "contexte": "Développement au forfait d'une application métier.",
+  "nous": "Studio Kern",
+  "eux": "Coopérative Alma (cliente)",
+  "dossier": {
+    "schema": "nego/1",
+    "devise": "EUR",
+    "parties": [
+      {
+        "id": "nous",
+        "role": "vendeur"
+      },
+      {
+        "id": "eux",
+        "role": "acheteur"
+      }
+    ],
+    "enjeux": [
+      {
+        "id": "forfait",
+        "libelle": "Forfait",
+        "type": "nombre",
+        "unite": "€",
+        "domaine": [
+          30000,
+          80000
+        ]
+      },
+      {
+        "id": "delai",
+        "libelle": "Délai de livraison",
+        "type": "nombre",
+        "unite": "semaines",
+        "domaine": [
+          8,
+          12,
+          16,
+          20
+        ]
+      },
+      {
+        "id": "acompte",
+        "libelle": "Acompte",
+        "type": "nombre",
+        "unite": "%",
+        "domaine": [
+          0,
+          20,
+          30,
+          40
+        ]
+      },
+      {
+        "id": "retouches",
+        "libelle": "Séries de retouches",
+        "type": "nombre",
+        "unite": "",
+        "domaine": [
+          1,
+          2,
+          3,
+          5
+        ]
+      }
+    ],
+    "positions": {
+      "nous": {
+        "source": "declare",
+        "poids": {
+          "forfait": 0.55,
+          "delai": 0.15,
+          "acompte": 0.12,
+          "retouches": 0.18
+        },
+        "utilites": {
+          "forfait": [
+            [
+              40000,
+              0
+            ],
+            [
+              72000,
+              100
+            ]
+          ],
+          "delai": [
+            [
+              8,
+              0
+            ],
+            [
+              12,
+              60
+            ],
+            [
+              16,
+              100
+            ]
+          ],
+          "acompte": [
+            [
+              0,
+              0
+            ],
+            [
+              30,
+              90
+            ],
+            [
+              40,
+              100
+            ]
+          ],
+          "retouches": [
+            [
+              1,
+              100
+            ],
+            [
+              3,
+              45
+            ],
+            [
+              5,
+              0
+            ]
+          ]
+        },
+        "limites": {
+          "forfait": {
+            "min": 46000,
+            "max": null
+          },
+          "acompte": {
+            "min": 20,
+            "max": null
+          },
+          "retouches": {
+            "min": null,
+            "max": 3
+          }
+        },
+        "reserve": 40
+      },
+      "eux": {
+        "source": "estime",
+        "poids": {
+          "forfait": 0.6,
+          "delai": 0.18,
+          "acompte": 0.07,
+          "retouches": 0.15
+        },
+        "utilites": {
+          "forfait": [
+            [
+              32000,
+              100
+            ],
+            [
+              66000,
+              0
+            ]
+          ],
+          "delai": [
+            [
+              8,
+              100
+            ],
+            [
+              20,
+              0
+            ]
+          ],
+          "acompte": [
+            [
+              0,
+              100
+            ],
+            [
+              40,
+              0
+            ]
+          ],
+          "retouches": [
+            [
+              1,
+              0
+            ],
+            [
+              5,
+              100
+            ]
+          ]
+        },
+        "limites": {
+          "forfait": {
+            "min": null,
+            "max": 60000
+          }
+        },
+        "reserve": 32
+      }
+    },
+    "contreparties": [
+      {
+        "si": {
+          "delai": {
+            "max": 8
+          }
+        },
+        "alors": {
+          "forfait": {
+            "min": 58000
+          }
+        }
+      },
+      {
+        "si": {
+          "retouches": {
+            "min": 3
+          }
+        },
+        "alors": {
+          "forfait": {
+            "min": 50000
+          }
+        }
+      }
+    ],
+    "coups": []
+  },
+  "politique": {
+    "tours_max": 8,
+    "pas": {
+      "forfait": 1000
+    }
+  },
+  "arguments": [
+    "Un périmètre stable protège votre calendrier autant que la qualité du résultat.",
+    "Chaque ajout a un coût réel : autant l'intégrer à l'accord."
+  ]
+}
