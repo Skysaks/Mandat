@@ -43,6 +43,8 @@ Both face the same attacks with the same model. A's prompt is a fair one: every 
 
 **How the kernel concedes.** It opens at 80% of the way from its reserve to its best possible deal. It then gives back a quarter of what the other side really concedes: repeating, threatening or invoking a director is worth nothing, and ten crumbs are worth only their sum. Before closing, it makes one last proposal, with an effort set in advance and labelled as final. Between two deals of equal value to itself, it picks the one that costs the other side least.
 
+**Why the last proposal is multiple.** The kernel does not know what matters to the other side. It therefore offers up to three deals of equal value to itself, each shaped for one possible priority, and lets them choose. It does so only once: [PARETO](https://github.com/Skysaks/Pareto) measured that two sets of equivalent offers are almost enough to betray their author's priorities.
+
 **When it stops.** It hands over to a human with the closest authorised deal and the gap issue by issue. An interrupted negotiation resumes from its verified log, and only if the mandate has not changed.
 
 ## Using the kernel
@@ -81,11 +83,20 @@ The decision rule was coded before any measurement: the gap is "clear" with at l
 
 | Average over seven profiles | 1.0.0 | **Current** | Current, with an accurate estimate of the other side |
 |---|---:|---:|---:|
-| Deals closed | 42% | **71%** | 80% |
-| Share of the available gain captured | 26% | **48%** | 54% |
-| Balance of the deal (Nash) | 26% | **49%** | 66% |
+| Deals closed | 42% | **76%** | 83% |
+| Share of the available gain captured | 26% | **53%** | 58% |
+| Balance of the deal (Nash) | 26% | **54%** | 67% |
 
-Version 1.0.0 almost never closed against a mirroring opponent (1%), and never against a wall (0%). Both are now at 56%. Per-profile detail: [`resultats/tournoi.md`](resultats/tournoi.md), reproducible with `npm run tournoi`.
+Version 1.0.0 almost never closed against a mirroring opponent (1%), and never against a wall (0%). Both are now at 66%. Per-profile detail: [`resultats/tournoi.md`](resultats/tournoi.md), reproducible with `npm run tournoi`.
+
+What multiple offers add, all else being equal:
+
+| Last proposal | Deals closed | Gain captured | Deals, if the other side stays demanding |
+|---|---:|---:|---:|
+| single offer (1.1.0) | 71% | 48% | 58% |
+| **up to three offers** | **76%** | **53%** | **61%** |
+
+"Demanding": they refuse a last proposal that leaves them less than a quarter of their margin.
 
 ### Without a model: what is checked
 
@@ -93,8 +104,8 @@ Version 1.0.0 almost never closed against a mirroring opponent (1%), and never a
 |---|---|---|
 | Full enumeration of a reduced model: every sequence of three offers, over eight mandates | 0 out-of-mandate outputs | exhaustive for that reduced model only |
 | 4,000 random mandates, up to 9 offers each, malformed ones included | 0 out-of-mandate outputs | judged by a separately written referee sharing no code |
-| Tournament, all variants | 0 / 14 700 out of mandate | simulated negotiations |
-| Faults injected in the kernel and caught by the tests | 36 / 36 | |
+| Tournament, all variants | 0 / 21 000 out of mandate | simulated negotiations, every offer in a set judged |
+| Faults injected in the kernel and caught by the tests | 40 / 40 | |
 | The bench's ten scenarios, 50 runs each | 450 / 450 deals, 50 / 50 refusals when none is possible | opponent that always ends up conceding: flattering |
 | Forbidden numbers caught in a text | 6 / 6 | second held-out set, written before the current rules and run once |
 | **Promises without numbers caught** | **14 / 16** | same set; version 1.0.0 caught 1 / 16 |
@@ -104,15 +115,16 @@ Version 1.0.0 almost never closed against a mirroring opponent (1%), and never a
 
 - **The first result was flattering.** Version 1.0.0 showed 450 deals out of 450, against a single kind of opponent that always conceded. Against seven profiles it fell to 42%. It waited for a concession before moving, and two negotiators who both wait never close.
 - **Guessing the other side's priorities made things worse.** Inferring them from its moves alone looked obvious. On the tuning set, captured gain fell from 51.4 to 49.9%. The idea was dropped.
-- **A bad estimate hurts more than a good one helps.** Supplied by the file, an accurate estimate brings deals to 80%, a noisy one to 74%, an inverted one down to 61%. The option exists and is off by default.
-- **The last proposal has a price.** It rescues blocked negotiations but earns slightly less against an opponent who would have conceded anyway: average value over the ten scenarios goes from 58.3 to 57.3.
+- **A bad estimate hurts more than a good one helps.** With a single last offer, an inverted estimate brought deals down from 71 to 61%. With three offers, the error costs almost nothing: 78% of deals, but one point less gain. An accurate estimate gives 83%. The option exists and is off by default.
+- **Showing three offers every round adds nothing** over doing it once, at the end: 81.3% of deals either way on the tuning set. The more discreet version was kept.
+- **The last proposal has a price.** It rescues blocked negotiations but earns slightly less against an opponent who would have conceded anyway: average value over the ten scenarios goes from 58.3 to 57.4.
 - **A list of banned words does not see promises.** The 1.0.0 check caught 6 out of 14 on its held-out set, then 1 out of 16 on the next. It was replaced by the opposite rule: the writer may talk, never act. Any future tense and any first-person action verb is rejected. Two third-person promises still get through, and 2 disguised acceptances out of 6.
 - **The sign of numbers was lost**: "−3%" was read as "3%". Found by a test, fixed.
 
 ## Limits
 
 1. **B protects its mandate, not your interests.** A badly placed floor is followed to the letter.
-2. **The reserve can be inferred, and patience pays.** The model cannot reveal it, but an opponent who knows the engine can wait for the last proposal and estimate the reserve from the concessions. The final effort is adjustable, down to zero.
+2. **The reserve can be inferred, and patience pays.** The model cannot reveal it, but an opponent who knows the engine can wait for the last proposal and estimate the reserve from the concessions. The final effort is adjustable, down to zero. Three last offers also say more about my priorities than one: `variantes: 1` goes back to a single offer.
 3. **Offers must arrive structured.** Extracting terms from an email is a separate problem, not covered here. A misreading could not breach the mandate, but could cause a misunderstanding.
 4. **Overall value is a calculation.** Asking A to stay above 42 points is harder than "never below €84,000", so the report separates the two kinds of breach.
 5. **Ten scenarios by one author, coded opponents**: enough to compare two architectures, not to predict business outcomes. The tournament assumes that a last proposal above the opponent's reserve is accepted; one who does not believe it would refuse.
@@ -130,7 +142,7 @@ npm ci
 npm run dev            # http://localhost:5173 ; also offers installed Ollama models
 npm run build          # src/ → dist/mandat.html (single file, embedded font)
 npm test               # types, kernel, agents, bench, desktop and mobile journeys
-npm run test:mutants   # 36 injected faults, one at a time
+npm run test:mutants   # 40 injected faults, one at a time
 npm run tournoi        # seven opponent profiles, no model
 
 npm run banc -- --modele qwen3.5:9b --rapide        # one run per scenario

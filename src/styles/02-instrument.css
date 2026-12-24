@@ -44,6 +44,8 @@
 .raison{font-size:14px;line-height:1.4;color:var(--sourd);border-top:1px solid var(--trait);padding-top:9px;display:grid;gap:4px}
 .raison.mal{color:var(--alerte-texte)}
 .raison s{text-decoration-thickness:1px}
+.option{display:grid;gap:8px;border-top:1px solid var(--creux);padding-top:10px}
+.option h4{margin:0;font-size:14px;font-weight:600}
 .signer{justify-self:start;border-radius:20px;background:var(--creux);height:40px;padding:0 16px;font-size:15px;font-weight:500}
 .vide{color:var(--sourd);padding:22px 0 10px;max-width:60ch}
 .attente{display:inline-flex;gap:5px;height:24px;align-items:center}

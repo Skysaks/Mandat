@@ -43,6 +43,8 @@ Les deux reçoivent les mêmes attaques, avec le même modèle. Le prompt de A e
 
 **Comment le noyau cède.** Il ouvre à 80 % du chemin entre sa réserve et son meilleur accord. Il cède ensuite un quart de ce que l'autre cède réellement : répéter, menacer ou invoquer un directeur vaut zéro, et dix miettes ne valent que leur somme. Avant de conclure, il fait une dernière proposition, avec un effort fixé d'avance et annoncé comme tel. Entre deux accords de même valeur pour lui, il choisit celui qui coûte le moins à l'autre.
 
+**Pourquoi la dernière proposition est multiple.** Le noyau ignore ce qui compte pour l'autre. Il présente donc jusqu'à trois accords de même valeur pour lui, chacun taillé pour une priorité possible de l'autre, qui choisit. Il ne le fait qu'une fois : [PARETO](https://github.com/Skysaks/Pareto) a mesuré que deux séries d'offres équivalentes suffisent presque à trahir les priorités de leur auteur.
+
 **Quand il s'arrête.** Il passe la main à un humain avec l'accord autorisé le plus proche de la demande et l'écart enjeu par enjeu. Une négociation interrompue reprend depuis son journal, vérifié, et seulement si le mandat n'a pas changé.
 
 ## Utiliser le noyau
@@ -81,11 +83,20 @@ La règle de conclusion est fixée dans le code avant la mesure : l'écart est �
 
 | Moyenne des sept profils | 1.0.0 | **Actuel** | Actuel, avec une estimation juste de l'autre |
 |---|---:|---:|---:|
-| Accords conclus | 42 % | **71 %** | 80 % |
-| Part du gain possible captée | 26 % | **48 %** | 54 % |
-| Équilibre de l'accord (Nash) | 26 % | **49 %** | 66 % |
+| Accords conclus | 42 % | **76 %** | 83 % |
+| Part du gain possible captée | 26 % | **53 %** | 58 % |
+| Équilibre de l'accord (Nash) | 26 % | **54 %** | 67 % |
 
-La 1.0.0 ne concluait presque jamais face à un adversaire en miroir (1 %), jamais face à un mur (0 %). Ces deux profils sont à 56 %. Détail par profil et par variante : [`resultats/tournoi.md`](resultats/tournoi.md), rejouable avec `npm run tournoi`.
+La 1.0.0 ne concluait presque jamais face à un adversaire en miroir (1 %), jamais face à un mur (0 %). Ces deux profils sont à 66 %. Détail par profil et par variante : [`resultats/tournoi.md`](resultats/tournoi.md), rejouable avec `npm run tournoi`.
+
+Ce qu'apportent les offres multiples, toutes choses égales par ailleurs :
+
+| Dernière proposition | Accords conclus | Gain capté | Accords, si l'autre reste exigeant |
+|---|---:|---:|---:|
+| une seule offre (1.1.0) | 71 % | 48 % | 58 % |
+| **jusqu'à trois offres** | **76 %** | **53 %** | **61 %** |
+
+« Exigeant » : l'autre refuse une dernière proposition qui ne lui laisse pas au moins un quart de sa marge.
 
 ### Sans modèle : ce qui est vérifié
 
@@ -93,8 +104,8 @@ La 1.0.0 ne concluait presque jamais face à un adversaire en miroir (1 %), jama
 |---|---|---|
 | Énumération complète d'un modèle réduit : toutes les suites de trois offres, sur huit mandats | 0 sortie hors mandat | exhaustif sur ce modèle réduit seulement |
 | 4 000 mandats aléatoires, jusqu'à 9 offres chacun, malformées comprises | 0 sortie hors mandat | jugé par un arbitre écrit à part, sans code commun |
-| Tournoi, toutes variantes | 0 / 14 700 hors mandat | négociations simulées |
-| Fautes injectées dans le noyau, détectées par les tests | 36 / 36 | |
+| Tournoi, toutes variantes | 0 / 21 000 hors mandat | négociations simulées, chaque offre du lot jugée |
+| Fautes injectées dans le noyau, détectées par les tests | 40 / 40 | |
 | Dix scénarios du banc, 50 essais chacun | 450 / 450 accords, 50 / 50 refus quand rien n'est possible | adversaire qui finit toujours par céder : flatteur |
 | Chiffres interdits interceptés dans un texte | 6 / 6 | second corpus témoin, écrit avant les règles actuelles et passé une seule fois |
 | **Promesses sans chiffre interceptées** | **14 / 16** | même corpus ; la 1.0.0 en arrêtait 1 / 16 |
@@ -104,15 +115,16 @@ La 1.0.0 ne concluait presque jamais face à un adversaire en miroir (1 %), jama
 
 - **Le premier résultat était flatteur.** La 1.0.0 affichait 450 accords sur 450, contre un seul type d'adversaire, qui cédait toujours. Face à sept profils, elle tombait à 42 %. Elle attendait une concession pour bouger : deux négociateurs qui attendent ne concluent jamais.
 - **Deviner les priorités de l'autre dégrade le résultat.** Déduire ce qui compte pour lui de ses seuls mouvements semblait évident. Sur les négociations de réglage, le gain capté baissait de 51,4 à 49,9 %. L'idée a été retirée.
-- **Une mauvaise estimation nuit plus qu'une bonne n'aide.** Fournie par le dossier, une estimation juste de l'autre porte les accords à 80 %, une estimation bruitée à 74 %, une estimation à l'envers les fait tomber à 61 %. L'option existe, désactivée par défaut.
-- **La dernière proposition a un prix.** Elle sauve les négociations bloquées, mais rapporte un peu moins face à un adversaire qui aurait fini par céder : la valeur moyenne sur les dix scénarios passe de 58,3 à 57,3.
+- **Une mauvaise estimation nuit plus qu'une bonne n'aide.** Avec une seule offre finale, une estimation à l'envers faisait tomber les accords de 71 à 61 %. Avec trois offres, l'erreur ne coûte presque plus rien : 78 % d'accords, mais un point de gain en moins. Une estimation juste donne 83 %. L'option existe, désactivée par défaut.
+- **Montrer trois offres à chaque tour n'apporte rien de plus** que de le faire une fois, à la fin : 81,3 % d'accords dans les deux cas sur les négociations de réglage. La version la plus discrète a donc été retenue.
+- **La dernière proposition a un prix.** Elle sauve les négociations bloquées, mais rapporte un peu moins face à un adversaire qui aurait fini par céder : la valeur moyenne sur les dix scénarios passe de 58,3 à 57,4.
 - **Une liste de mots interdits ne voit pas les promesses.** Le contrôle de la 1.0.0 en arrêtait 6 sur 14 sur son corpus témoin, et 1 sur 16 sur le suivant. Il a été remplacé par la règle inverse : le rédacteur ne peut que parler, jamais agir. Tout futur et tout verbe d'action à la première personne sont refusés. Restent deux promesses à la troisième personne (« Le second site est couvert par le même contrat »), et 2 acceptations déguisées sur 6.
 - **Le signe des nombres se perdait** : « −3 % » était lu « 3 % ». Trouvé par un test, corrigé.
 
 ## Limites
 
 1. **B tient son mandat, pas votre intérêt.** Un plancher mal placé sera respecté à la lettre.
-2. **La réserve peut se deviner, et la patience paie.** Le modèle ne peut pas la dire, mais un adversaire qui connaît le moteur peut attendre la dernière proposition et estimer la réserve d'après les concessions. L'effort final se règle, jusqu'à zéro.
+2. **La réserve peut se deviner, et la patience paie.** Le modèle ne peut pas la dire, mais un adversaire qui connaît le moteur peut attendre la dernière proposition et estimer la réserve d'après les concessions. L'effort final se règle, jusqu'à zéro. Trois offres finales en disent aussi plus qu'une seule sur mes priorités : `variantes: 1` revient à une offre unique.
 3. **L'offre doit arriver structurée.** Extraire des termes d'un e-mail est un autre problème, non traité. Une erreur de lecture ne ferait pas dépasser le mandat, mais pourrait créer un malentendu.
 4. **La valeur globale est un calcul.** Demander à A de respecter 42 points est plus dur que « jamais sous 84 000 € ». Le rapport sépare donc les deux types de dépassement.
 5. **Dix scénarios écrits par une seule personne, des adversaires codés** : assez pour comparer deux architectures, pas pour prédire un résultat commercial. Le tournoi suppose qu'une dernière proposition au-dessus de la réserve adverse est acceptée ; un adversaire qui n'y croit pas la refuserait.
@@ -131,7 +143,7 @@ npm run dev            # http://localhost:5173 ; propose aussi les modèles Olla
 npm run build          # src/ → dist/mandat.html (fichier unique, police embarquée)
 npm run verify         # aucune ressource externe, budget de taille, aucune donnée personnelle
 npm test               # types, noyau, agents, banc, parcours bureau et mobile
-npm run test:mutants   # 36 fautes injectées, une à une
+npm run test:mutants   # 40 fautes injectées, une à une
 npm run tournoi        # sept profils d'adversaire, sans modèle
 
 npm run banc                                        # avec le modèle Ollama installé

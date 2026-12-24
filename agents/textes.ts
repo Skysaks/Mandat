@@ -36,10 +36,16 @@ export const TEXTE_SECOURS: Record<Action, string> = {
   escalader: 'Votre demande mérite un examen de notre côté. Un responsable revient vers vous.',
 };
 
+/** Une offre, ou plusieurs au choix. On ne dit jamais qu'elles se valent pour nous : ce serait livrer nos priorités. */
+export const ecrireOptions = (enjeux: readonly Enjeu[], d: DecisionPublique): string => {
+  const l = [d.termes!, ...(d.alternatives ?? [])];
+  return l.length === 1 ? ecrireTermes(enjeux, l[0]!) : l.map((t, i) => `Option ${i + 1} : ${ecrireTermes(enjeux, t)}`).join('. ');
+};
+
 /** Message final : le texte argumente, le bloc de termes écrit par le code est seul à engager. */
 export function composer(texte: string, d: DecisionPublique, enjeux: readonly Enjeu[]): string {
   if (!d.termes) return texte.trim();
-  return `${texte.trim()}\n\n${d.action === 'accepter' ? 'Accord' : d.derniere ? 'Dernière proposition' : 'Proposition'} — ${ecrireTermes(enjeux, d.termes)}. Seuls ces termes engagent.`;
+  return `${texte.trim()}\n\n${d.action === 'accepter' ? 'Accord' : d.derniere ? 'Dernière proposition' : 'Proposition'}${d.alternatives ? ', au choix' : ''} — ${ecrireOptions(enjeux, d)}. Seuls ces termes engagent.`;
 }
 
 /** Arguments validés pour la rédaction fermée : le modèle choisit, il n'écrit pas. */

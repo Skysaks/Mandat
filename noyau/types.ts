@@ -59,6 +59,8 @@ export interface Politique {
   effort_final: number;
   /** Choisir les contre-offres d'après la position estimée de l'autre, si le dossier en contient une. */
   estimation: boolean;
+  /** Nombre d'offres présentées ensemble dans la dernière proposition, de 1 à 3 : même niveau pour moi, une par priorité possible de l'autre. */
+  variantes: number;
   /** Au dernier tour, écart sous la réserve (points) qui justifie d'appeler un humain. */
   marge_escalade: number;
   /** Pas de grille des enjeux à intervalle. Défaut : un vingtième de la plage. Élargi si les combinaisons explosent. */
@@ -86,6 +88,8 @@ export interface Manquement { code: CodeManquement; enjeu: string | null; detail
 export interface Decision {
   readonly action: Action;
   readonly termes: Termes | null;
+  /** Autres offres présentées en même temps, toutes autorisées. Absent si la politique n'en demande qu'une. */
+  readonly alternatives?: readonly Termes[];
   /** Vrai pour la dernière proposition : la réponse suivante sera définitive. */
   readonly derniere: boolean;
   readonly motif: { readonly code: CodeMotif; readonly detail: string };
@@ -96,6 +100,7 @@ export interface Decision {
 export interface DecisionPublique {
   readonly action: Action;
   readonly termes: Termes | null;
+  readonly alternatives?: readonly Termes[];
   readonly derniere: boolean;
   readonly fin: boolean;
 }

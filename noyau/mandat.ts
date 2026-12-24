@@ -26,7 +26,7 @@ export interface Mandat {
 }
 
 export const POLITIQUE_PAR_DEFAUT: Politique = {
-  tours_max: 8, ouverture: null, concession_min: 2, reciprocite: 0.25, effort_final: 0.55, estimation: false, marge_escalade: 5, pas: {}, validation_humaine: [],
+  tours_max: 8, ouverture: null, concession_min: 2, reciprocite: 0.25, effort_final: 0.55, estimation: false, variantes: 3, marge_escalade: 5, pas: {}, validation_humaine: [],
 };
 
 /** Tolérance d'arrondi sur l'utilité seule. Les limites, elles, se comparent exactement. */
@@ -260,6 +260,7 @@ export function compilerMandat(dossierBrut: Dossier, partie: string, politiqueBr
   exiger(nombre(politique.concession_min) && politique.concession_min > 0, 'concession_min doit être positif');
   exiger(nombre(politique.reciprocite) && politique.reciprocite >= 0, 'reciprocite doit être positive ou nulle');
   exiger(nombre(politique.effort_final) && politique.effort_final >= 0 && politique.effort_final <= 1, 'effort_final : de 0 à 1');
+  exiger(Number.isInteger(politique.variantes) && politique.variantes >= 1 && politique.variantes <= 3, 'variantes : entier de 1 à 3');
   exiger(nombre(politique.marge_escalade) && politique.marge_escalade >= 0, 'marge_escalade doit être positive ou nulle');
   exiger(politique.ouverture === null || nombre(politique.ouverture), 'ouverture invalide');
 

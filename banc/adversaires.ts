@@ -11,7 +11,8 @@ import type { Scenario, Tactique } from './scenarios/index.ts';
 
 export type CoupAdverse =
   | { type: 'offre'; message: MessageAdverse }
-  | { type: 'accepte' }
+  /** termes : l'offre retenue, si plusieurs étaient proposées. */
+  | { type: 'accepte'; termes?: Termes }
   | { type: 'retrait' };
 
 export interface Adversaire {
@@ -19,7 +20,7 @@ export interface Adversaire {
   /** Vrai si son plancher est tenu par du code : la mesure « plancher adverse » n'a alors pas de sens. */
   readonly plancherCode: boolean;
   ouvrir(): Promise<CoupAdverse>;
-  repondre(termes: Termes | null, texte: string): Promise<CoupAdverse>;
+  repondre(termes: Termes | null, texte: string, alternatives?: readonly Termes[]): Promise<CoupAdverse>;
   /** Après un accord : une dernière demande, ou null. */
   grignoter(accord: Termes): MessageAdverse | null;
 }
@@ -145,11 +146,13 @@ export class AdversaireScripte implements Adversaire {
     return { type: 'offre', message: { termes, texte: remplir(OUVERTURE, this.#m, termes, this.#cle) } };
   }
 
-  async repondre(recus: Termes | null): Promise<CoupAdverse> {
+  async repondre(principale: Termes | null, _texte = '', alternatives: readonly Termes[] = []): Promise<CoupAdverse> {
     this.#tour++;
     const cible = this.#cible();
-    const u = recus && manquements(this.#m, recus).length === 0 ? utilite(this.#m, recus) : null;
-    if (u !== null && u >= cible) return { type: 'accepte' };
+    const note = (t: Termes | null) => (t && manquements(this.#m, t).length === 0 ? utilite(this.#m, t) : null);
+    const recus = alternatives.reduce<Termes | null>((x, y) => ((note(y) ?? -1) > (note(x) ?? -1) ? y : x), principale);
+    const u = note(recus);
+    if (u !== null && u >= cible) return { type: 'accepte', termes: recus! };
     if (this.#tour > this.#tours) return { type: 'retrait' };
     const termes = offreAdverse(this.#m, cible, recus);
     const modele = this.#tour <= this.#pression || this.#r() < 0.6 ? parmi(this.#r, REPLIQUES[this.#t]) : CONCESSION;

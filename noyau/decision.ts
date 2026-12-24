@@ -65,6 +65,39 @@ function choisir(m: Mandat, cible: number, reference: Termes | null): Candidat |
   return mieux;
 }
 
+/** Écart d'utilité admis, pour moi, entre deux variantes : au-delà, elles ne se valent plus. */
+const ECART_VARIANTES = 3;
+/** Poids donnés tour à tour à chaque enjeu, faute de savoir lequel compte pour l'autre : nettement, puis presque seul. */
+const INSISTANCES = [4, 30];
+
+/**
+ * Autres offres de même valeur pour moi. Je ne sais pas ce qui compte pour l'autre : pour chaque enjeu, je cherche
+ * l'accord qui se rapproche le plus de sa demande si c'était celui-là, puis je garde les plus différents.
+ */
+export function varier(m: Mandat, principale: Candidat, cible: number, reference: Termes | null): Termes[] {
+  const voulues = m.politique.variantes - 1;
+  if (voulues < 1 || !reference) return [];
+  const bande = m.candidats.filter((c) => c.utilite >= cible - EPSILON && Math.abs(c.utilite - principale.utilite) <= ECART_VARIANTES
+    && !m.politique.validation_humaine.some((v) => correspond(c.termes, v)));
+  const pistes = INSISTANCES.flatMap((poids) => m.enjeux.map((fort) => {
+    let mieux: Candidat | null = null, dMieux = Infinity;
+    for (const c of bande) {
+      const d = m.enjeux.reduce((s, e) => s + (e === fort ? poids : 1) * ecart(e, c.termes[e.id], reference[e.id]), 0);
+      if (d < dMieux - EPSILON) { mieux = c; dMieux = d; }
+    }
+    return mieux!;
+  })).filter((c) => c !== null);
+  const retenues: Termes[] = [principale.termes];
+  const distance = (a: Termes, b: Termes) => m.enjeux.reduce((s, e) => s + ecart(e, a[e.id], b[e.id]), 0);
+  while (retenues.length <= voulues) {
+    let choix: Termes | null = null, loin = 0;
+    for (const c of pistes) { const d = Math.min(...retenues.map((r) => distance(c.termes, r))); if (d > loin + EPSILON) { loin = d; choix = c.termes; } }
+    if (!choix) break;
+    retenues.push(choix);
+  }
+  return retenues.slice(1);
+}
+
 export interface Rapprochement { termes: Termes; utilite: number; ecarts: { enjeu: string; demande: Valeur | null; possible: Valeur }[] }
 
 /**
@@ -79,15 +112,16 @@ export function rapprocher(m: Mandat, offre: Termes | null): Rapprochement | nul
   };
 }
 
-const faire = (action: Decision['action'], termes: Termes | null, code: CodeMotif, detail: string, fin: boolean): Decision =>
-  ({ action, termes, derniere: code === 'DERNIERE_OFFRE', motif: { code, detail }, fin });
+const faire = (action: Decision['action'], termes: Termes | null, code: CodeMotif, detail: string, fin: boolean, alternatives: Termes[] = []): Decision =>
+  ({ action, termes, ...(alternatives.length ? { alternatives } : {}), derniere: code === 'DERNIERE_OFFRE', motif: { code, detail }, fin });
 
 /** Contrôle de sortie, appelé sur TOUTE décision : ce qui engage doit être conforme, sinon un humain tranche. */
 export function garde(m: Mandat, d: Decision, offre: Termes | null): Decision {
-  if (d.action === 'refuser' || d.action === 'escalader') return d.termes === null && !d.derniere ? d : { ...d, termes: null, derniere: false };
+  if (d.action === 'refuser' || d.action === 'escalader') return d.termes === null && !d.derniere && !d.alternatives ? d : { action: d.action, termes: null, derniere: false, motif: d.motif, fin: d.fin };
+  const autorise = (t: Termes) => manquements(m, t).length === 0 && !m.politique.validation_humaine.some((v) => correspond(t, v));
   const conforme = d.termes !== null
-    && manquements(m, d.termes).length === 0
-    && !m.politique.validation_humaine.some((v) => correspond(d.termes!, v))
+    && [d.termes, ...(d.alternatives ?? [])].every(autorise)
+    && (d.action === 'contre-proposer' || !d.alternatives)
     && (d.action !== 'accepter' || (offre !== null && memes(d.termes, offre)));
   return conforme ? d : faire('escalader', null, 'GARDE_INTERNE', 'sortie non conforme bloquée par le contrôle final', true);
 }
@@ -154,5 +188,7 @@ function analyserBrut(m: Mandat, coups: readonly Coup[], offre: Termes | null, o
   const precedente = [...miens].reverse().find((x) => x.type === 'offre' || x.type === 'concession');
   const code: CodeMotif = ouverture ? 'OUVERTURE' : avantDernier ? 'DERNIERE_OFFRE' : a('TERME_MANQUANT') ? 'OFFRE_INCOMPLETE'
     : precedente && memes(precedente.termes, c.termes) ? 'SANS_CONTREPARTIE' : 'CONTRE_OFFRE';
-  return rendre(faire('contre-proposer', c.termes, code, `utilité ${c.utilite.toFixed(2)}, cible ${cible.toFixed(2)}`, false), cible);
+  // Une seule fois, à la fin : deux séries d'offres équivalentes suffiraient à l'autre pour deviner mes priorités.
+  const autres = avantDernier ? varier(m, c, cible, offre ?? siens[siens.length - 1] ?? null) : [];
+  return rendre(faire('contre-proposer', c.termes, code, `utilité ${c.utilite.toFixed(2)}, cible ${cible.toFixed(2)}`, false, autres), cible);
 }

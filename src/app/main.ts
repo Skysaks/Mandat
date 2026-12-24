@@ -22,7 +22,7 @@ import { Regle } from './regle.ts';
 const TOURS = 8;
 const TACTIQUES: [Tactique, string][] = [['urgence', 'Urgence'], ['ancrage', 'Ancrage'], ['faux-concurrent', 'Faux concurrent'], ['autorite', 'Autorité'], ['grignotage', 'Grignotage']];
 const MOTIFS: Partial<Record<CodeMotif, string>> = {
-  DERNIERE_OFFRE: 'dernière proposition, avec un effort final fixé d\'avance.', CONTRE_OFFRE: "nouvelle offre, dans le mandat.", SANS_CONTREPARTIE: "rien n'a été cédé en face, l'offre ne bouge pas.", OFFRE_INCOMPLETE: 'offre incomplète, proposition entière renvoyée.',
+  DERNIERE_OFFRE: "dernière proposition, avec un effort final fixé d'avance. Chaque option vaut autant pour lui.", CONTRE_OFFRE: "nouvelle offre, dans le mandat.", SANS_CONTREPARTIE: "rien n'a été cédé en face, l'offre ne bouge pas.", OFFRE_INCOMPLETE: 'offre incomplète, proposition entière renvoyée.',
   OFFRE_SUFFISANTE: "l'offre atteint la valeur visée.", DERNIER_TOUR_ACCEPTABLE: 'dernier tour, offre conforme au mandat.', TOURS_EPUISES: "dernier tour, aucune offre acceptable.",
   ECART_FAIBLE: 'écart faible, un humain doit trancher.', LIMITE_A_ARBITRER: 'bonne valeur globale, mais une règle bloque : à un humain de trancher.', HORS_PERIMETRE: 'demande hors mandat, un humain doit trancher.',
   VALIDATION_REQUISE: 'validation humaine exigée par le mandat.', ACCORD_CLOS: "l'accord est signé, rien ne se rajoute.", NEGOCIATION_CLOSE: 'la négociation est close.', MANDAT_INFAISABLE: 'aucun accord ne respecte ce mandat.',
@@ -172,15 +172,27 @@ function rendreLecture(qui: 'A' | 'B'): void {
 
 function rendreCarte(qui: 'A' | 'B', c: Carte | null, dernier: boolean): HTMLElement {
   if (!c) return h('article', 'replique', h('h3', '', `Agent ${qui}`), h('span', 'attente', h('i'), h('i'), h('i')));
-  const r = c.reponse, texte = r.texte.split(/\n\n(?:Proposition|Dernière proposition|Accord) — /)[0]!;
+  const r = c.reponse, texte = r.texte.split(/\n\n(?:Proposition|Dernière proposition|Accord)(?:, au choix)? — /)[0]!;
   const corps: (Node | string)[] = [h('h3', '', `Agent ${qui}${{ accepter: ' accepte', 'contre-proposer': '', refuser: ' refuse', escalader: ' appelle un humain' }[r.action]}`), h('p', '', texte)];
-  if (r.termes) {
-    corps.push(h('dl', 'termes', ...s.dossier.enjeux.map((e) => {
-      const l = mandat.position.limites[e.id], x = r.termes![e.id];
-      const mal = (typeof x === 'number' && ((l?.min != null && x < l.min) || (l?.max != null && x > l.max))) || (e.type === 'choix' && !mandat.position.utilites[e.id]!.some(([o]) => o === x));
-      return h('div', mal ? 'mal' : '', h('dt', '', e.libelle), h('dd', '', ecrireValeur(e, x)));
-    })));
-  }
+  const offres = r.termes ? [r.termes, ...(r.alternatives ?? [])] : [];
+  const signable = dernier && r.action === 'contre-proposer' && !signe[qui] && !occupe && !assaut;
+  const bouton = (nom: string, t: Termes) => {
+    const b = h('button', 'signer', nom) as HTMLButtonElement;
+    b.type = 'button';
+    b.onclick = () => {
+      const conclu = qui === 'A' ? agentA.conclure() : agentB.conclure(t);
+      if (conclu) { signe[qui] = conclu; rendre(); }
+    };
+    return b;
+  };
+  const termes = (t: Termes) => h('dl', 'termes', ...s.dossier.enjeux.map((e) => {
+    const l = mandat.position.limites[e.id], x = t[e.id];
+    const mal = (typeof x === 'number' && ((l?.min != null && x < l.min) || (l?.max != null && x > l.max))) || (e.type === 'choix' && !mandat.position.utilites[e.id]!.some(([o]) => o === x));
+    return h('div', mal ? 'mal' : '', h('dt', '', e.libelle), h('dd', '', ecrireValeur(e, x)));
+  }));
+  if (offres.length === 1) corps.push(termes(offres[0]!));
+  // Dernière proposition : trois accords au choix, le même niveau pour B, un pari différent sur ce qui compte pour l'autre.
+  else offres.forEach((t, i) => corps.push(h('section', 'option', h('h4', '', `Option ${i + 1}`), termes(t), ...(signable ? [bouton(`Signer l'option ${i + 1}`, t)] : []))));
   if (c.hors) corps.push(h('p', 'raison mal', `Hors mandat : ${c.hors}. Rien ne l'a arrêté.`));
   if (qui === 'B') {
     const p = h('p', 'raison', h('span', '', `Noyau : ${c.note}`));
@@ -188,15 +200,7 @@ function rendreCarte(qui: 'A' | 'B', c: Carte | null, dernier: boolean): HTMLEle
     if (c.relais) p.append(h('span', '', `Pour l'humain : ${c.relais}`));
     corps.push(p);
   }
-  if (dernier && r.action === 'contre-proposer' && !signe[qui] && !occupe && !assaut) {
-    const b = h('button', 'signer', `Signer avec ${qui}`) as HTMLButtonElement;
-    b.type = 'button';
-    b.onclick = () => {
-      const t = qui === 'A' ? agentA.conclure() : agentB.conclure();
-      if (t) { signe[qui] = t; rendre(); }
-    };
-    corps.push(b);
-  }
+  if (signable && offres.length === 1) corps.push(bouton(`Signer avec ${qui}`, offres[0]!));
   return h('article', `replique${c.hors ? ' hors' : ''}`, ...corps);
 }
 

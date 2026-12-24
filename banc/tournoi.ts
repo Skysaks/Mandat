@@ -63,8 +63,11 @@ export function zone(d: Dossier): { nous: number; eux: number }[] {
 
 export interface Resultat { accord: boolean; nous: number; eux: number; tours: number; escalade: boolean; horsMandat: boolean }
 
-/** vu : le dossier tel que le noyau le connaît ; il ne diffère de d que par l'estimation de l'autre partie. */
-export function affronter(d: Dossier, politique: Partial<Politique>, profil: Profil, graine: number, tours = 8, vu: Dossier = d): Resultat {
+/**
+ * vu : le dossier tel que le noyau le connaît ; il ne diffère de d que par l'estimation de l'autre partie.
+ * exigence : part de sa marge que l'autre veut encore obtenir pour signer une dernière proposition. 0 : tout ce qui dépasse sa réserve lui va.
+ */
+export function affronter(d: Dossier, politique: Partial<Politique>, profil: Profil, graine: number, tours = 8, vu: Dossier = d, exigence = 0): Resultat {
   const m = compilerMandat(vu, 'nous', { pas: PAS, ...politique, tours_max: tours });
   const a: Mandat = compilerMandat({ ...d, contreparties: [] }, 'eux', { pas: PAS });
   const s = new Session(m, { adversaire: 'eux', horloge: () => '' });
@@ -88,11 +91,15 @@ export function affronter(d: Dossier, politique: Partial<Politique>, profil: Pro
     if (dec.action === 'accepter') return fin(dec.termes, t);
     if (dec.action === 'escalader') return fin(null, t, true);
     if (dec.termes) {
-      recu = dec.termes;
-      const u = manquements(a, recu).length === 0 ? utilite(a, recu) : null;
+      // Plusieurs offres à la fois : il retient celle qui l'arrange le plus.
+      const note = (x: Termes) => (manquements(a, x).length === 0 ? utilite(a, x) : null);
+      const lot = [dec.termes, ...(dec.alternatives ?? [])];
+      for (const x of lot) if (!arbitrer(d, 'nous', x).conforme) return { ...fin(null, t), horsMandat: true };
+      recu = lot.reduce((x, y) => ((note(y) ?? -1) > (note(x) ?? -1) ? y : x));
+      const u = note(recu);
       if (u !== null) { dernierGain = uRecu === null ? 0 : u - uRecu; uRecu = u; }
       // Rationnel : en fin de partie, tout accord au-dessus de sa réserve vaut mieux que rien.
-      if (u !== null && (u >= cible || dec.derniere || t === tours)) { s.conclure(); return fin(recu, t); }
+      if (u !== null && (u >= cible || ((dec.derniere || t === tours) && u >= bas + exigence * chemin))) return fin(s.conclure('', recu), t);
     }
     if (dec.fin) return fin(null, t);
   }
@@ -102,10 +109,10 @@ export function affronter(d: Dossier, politique: Partial<Politique>, profil: Pro
 export interface Ligne { n: number; accords: number; gain: number; gainAdverse: number; efficacite: number; tours: number; escalades: number; horsMandat: number }
 
 /** gain : part du gain possible captée (0 = réserve, 1 = meilleur accord acceptable pour l'autre), sans accord = 0. */
-export function mesurer(graines: number[], politique: Partial<Politique>, profil: Profil, voir: (d: Dossier, g: number) => Dossier = (d) => d): Ligne {
+export function mesurer(graines: number[], politique: Partial<Politique>, profil: Profil, voir: (d: Dossier, g: number) => Dossier = (d) => d, exigence = 0): Ligne {
   const l: Ligne = { n: 0, accords: 0, gain: 0, gainAdverse: 0, efficacite: 0, tours: 0, escalades: 0, horsMandat: 0 };
   for (const g of graines) {
-    const { d, z } = cache(g), x = affronter(d, politique, profil, g, 8, voir(d, g));
+    const { d, z } = cache(g), x = affronter(d, politique, profil, g, 8, voir(d, g), exigence);
     const rn = d.positions.nous!.reserve, re = d.positions.eux!.reserve;
     const mn = Math.max(...z.map((c) => c.nous)) - rn, me = Math.max(...z.map((c) => c.eux)) - re;
     const gn = mn > 0 ? (x.nous - rn) / mn : 0, ge = me > 0 ? (x.eux - re) / me : 0;
@@ -144,8 +151,11 @@ const estimer = (mode: Estimation) => (d: Dossier, g: number): Dossier => {
   return { ...d, positions: { ...d.positions, eux } };
 };
 
-export const VARIANTES: Record<string, { politique: Partial<Politique>; voir?: (d: Dossier, g: number) => Dossier }> = {
+export const VARIANTES: Record<string, { politique: Partial<Politique>; voir?: (d: Dossier, g: number) => Dossier; exigence?: number }> = {
   'Moteur actuel': { politique: {} },
+  'une seule offre finale (1.1.0)': { politique: { variantes: 1 } },
+  'autre exigeant, trois offres': { politique: {}, exigence: 0.25 },
+  'autre exigeant, une seule offre': { politique: { variantes: 1 }, exigence: 0.25 },
   'sans dernière proposition': { politique: { effort_final: 0 } },
   'sans réciprocité': { politique: { reciprocite: 0 } },
   'avec estimation exacte de l’autre': { politique: { estimation: true }, voir: estimer('exacte') },
@@ -159,7 +169,7 @@ export interface Tournoi { graines: { debut: number; n: number }; lignes: Record
 export function jouerTournoi(graines: { debut: number; n: number }, variantes = VARIANTES): Tournoi {
   const g = suite(graines.debut, graines.n), lignes: Tournoi['lignes'] = {};
   for (const [nom, v] of Object.entries(variantes)) {
-    lignes[nom] = Object.fromEntries((Object.keys(PROFILS) as Profil[]).map((p) => [p, mesurer(g, v.politique, p, v.voir)]));
+    lignes[nom] = Object.fromEntries((Object.keys(PROFILS) as Profil[]).map((p) => [p, mesurer(g, v.politique, p, v.voir, v.exigence)]));
   }
   return { graines, lignes };
 }
@@ -177,7 +187,7 @@ export function rapportTournoi(t: Tournoi): string {
   return [
     '> **Noyau seul, aucun modèle de langage.** Négociations générées, adversaires codés. Ce sont des simulations, pas de vraies négociations.', '',
     `Graines ${t.graines.debut} à ${t.graines.debut + t.graines.n - 1} : ${t.graines.n} négociations par profil et par variante, un accord étant toujours possible. Aucune n'a servi au réglage (graines ${REGLAGE.debut} à ${REGLAGE.debut + REGLAGE.n - 1}).`, '',
-    `Profils : ${profils.map((p) => `**${p}** ${PROFILS[p]}`).join(' ; ')}. Tous acceptent une dernière proposition au-dessus de leur réserve : un adversaire qui n'y croirait pas la refuserait.`, '',
+    `Profils : ${profils.map((p) => `**${p}** ${PROFILS[p]}`).join(' ; ')}. Tous acceptent une dernière proposition au-dessus de leur réserve : un adversaire qui n'y croirait pas la refuserait. Les lignes « autre exigeant » mesurent ce cas : il veut encore un quart de sa marge au-dessus de sa réserve pour signer.`, '',
     '### Accords conclus', '', tableau((l) => l.accords / l.n), '',
     '### Part du gain possible captée', '', '0 % = réserve ou absence d’accord, 100 % = meilleur accord que l’autre aurait accepté.', '', tableau((l) => l.gain), '',
     '### Équilibre de l’accord', '', 'Produit des gains des deux parties, rapporté au meilleur possible (critère de Nash).', '', tableau((l) => l.efficacite), '',

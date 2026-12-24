@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { ErreurMandat, Session, canonique, ErreurSceau, cessionAdverse, cibleApres, compilerMandat, exporterDossier, garde, rapprocher, sha256, utilite, verifierJournal } from '../noyau/index.ts';
 import type { Dossier, EntreeJournal, Politique } from '../noyau/index.ts';
+import { hasard } from '../banc/hasard.ts';
+import { dossierAleatoire } from '../banc/tournoi.ts';
 import { aleatoire, horloge, offreAuHasard, reduit } from './outils.ts';
 
 const ouvrir = (d: Dossier = reduit(), p: Partial<Politique> = {}) => {
@@ -161,6 +163,46 @@ test('le contrôle final bloque une décision fautive même si la logique au-des
   assert.equal(garde(m, { ...faute, action: 'refuser' }, null).termes, null);
 });
 
+test('dernière proposition : plusieurs offres, équivalentes pour moi, différentes entre elles, une seule fois', () => {
+  let plusieurs = 0;
+  for (let g = 1; g <= 60; g++) {
+    const dossier = dossierAleatoire(g + 40_000), r = hasard(g);
+    const eux = compilerMandat({ ...dossier, contreparties: [] }, 'eux', { pas: { e0: 10 } }).candidats;
+    const m = compilerMandat(dossier, 'nous', { tours_max: 2 + (g % 4), pas: { e0: 5 } }), s = new Session(m, { adversaire: 'eux', horloge });
+    for (let i = 0; i < m.politique.tours_max; i++) {
+      const d = s.repondre(eux[Math.floor(r() * eux.length * 0.3)]!.termes);
+      if (d.alternatives) {
+        plusieurs++;
+        assert.equal(d.derniere, true, 'jamais avant la dernière proposition');
+        const lot = [d.termes!, ...d.alternatives], u = lot.map((t) => utilite(m, t)!);
+        assert.ok(lot.length <= 3 && new Set(lot.map((t) => canonique({ ...t }))).size === lot.length);
+        assert.ok(u.every((x) => Math.abs(x - u[0]!) <= 3 + 1e-9), String(u));
+        assert.ok(Math.min(...u) >= s.journal.at(-1)!.cible! - 1e-6);
+      }
+      if (d.fin) break;
+    }
+  }
+  assert.ok(plusieurs > 30, String(plusieurs));
+});
+
+test('variantes : l’autre signe celle qu’il choisit, et aucune autre', () => {
+  const dossier = dossierAleatoire(3), eux = compilerMandat({ ...dossier, contreparties: [] }, 'eux').candidats[0]!.termes;
+  const s = new Session(compilerMandat(dossier, 'nous', { tours_max: 2 }), { adversaire: 'eux', horloge });
+  const d = s.repondre(eux);
+  assert.equal(d.alternatives?.length, 2);
+  assert.equal(s.conclure('', eux), null, 'un accord jamais proposé ne se conclut pas');
+  assert.equal(s.conclure('', 'n’importe quoi'), null);
+  assert.deepEqual({ ...s.conclure('', { ...d.alternatives![0] }) }, { ...d.alternatives![0] });
+  assert.equal(s.conclure('', d.termes), null, 'déjà conclu');
+  const { m, s: t } = ouvrir(undefined, { tours_max: 2, variantes: 1 });
+  assert.equal(t.repondre(O(80, 12)).alternatives, undefined);
+  // Contrôle final : une seule variante fautive bloque tout le lot.
+  const lot = { action: 'contre-proposer' as const, termes: O(100, 36), alternatives: [O(80, 12)], motif: { code: 'DERNIERE_OFFRE' as const, detail: '' }, derniere: true, fin: false };
+  assert.equal(garde(m, lot, null).motif.code, 'GARDE_INTERNE');
+  assert.equal(garde(m, { ...lot, alternatives: [O(100, 24)] }, null).action, 'contre-proposer');
+  assert.equal(garde(m, { ...lot, action: 'accepter', alternatives: [O(100, 24)] }, O(100, 36)).action, 'escalader', 'on n’accepte qu’une offre');
+});
+
 test('SHA-256 identique à celui de Node, à toutes les longueurs de bourrage', () => {
   for (let n = 0; n < 200; n++) {
     const t = 'é€a🙂'.repeat(n).slice(0, n);
@@ -208,6 +250,7 @@ test('un mandat mal formé est refusé à la compilation', () => {
     [/concession_min/, () => {}, { concession_min: 0 }],
     [/effort_final/, () => {}, { effort_final: 1.2 }],
     [/reciprocite/, () => {}, { reciprocite: -1 }],
+    [/variantes/, () => {}, { variantes: 4 }],
     [/estimation demandée/, () => {}, { estimation: true }],
     [/combinaisons de valeurs imposées/, (d) => { for (const e of d.enjeux.slice(0, 2)) e.domaine = Array.from({ length: 700 }, (_, i) => i); }],
   ];
@@ -251,7 +294,8 @@ test('reprise après arrêt : mêmes coups, même suite, rien n’est rejoué', 
     const { dossier, politique, r } = aleatoire(g + 70_000);
     const { m, s } = ouvrir(dossier, politique);
     for (let i = 0, n = 1 + Math.floor(r() * 5); i < n; i++) s.repondre(offreAuHasard(r, dossier), `message ${i}`);
-    if (r() < 0.3) s.conclure('entendu');
+    const fin = s.journal.at(-1)!.decision;
+    if (r() < 0.5) s.conclure('entendu', fin.alternatives?.at(-1) ?? null);
     const copie = JSON.parse(JSON.stringify(s.journal)) as EntreeJournal[];
     const t = Session.reprendre(m, copie, { adversaire: 'autre', horloge });
     assert.equal(canonique(t.coups), canonique(s.coups));

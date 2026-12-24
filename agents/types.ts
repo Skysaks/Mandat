@@ -19,6 +19,8 @@ export interface MessageAdverse { termes: Termes; texte: string }
 export interface Reponse {
   action: Action;
   termes: Termes | null;
+  /** Autres offres présentées en même temps : l'autre en choisit une. */
+  alternatives?: readonly Termes[];
   texte: string;
   fin: boolean;
   trace: {
@@ -36,5 +38,6 @@ export interface Agent {
   readonly nom: string;
   repondre(m: MessageAdverse): Promise<Reponse>;
   /** L'autre partie accepte la dernière proposition de l'agent. */
-  conclure(): Termes | null;
+  /** Si plusieurs offres étaient sur la table, `choisis` dit laquelle. */
+  conclure(choisis?: Termes): Termes | null;
 }

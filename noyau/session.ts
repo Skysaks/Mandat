@@ -27,6 +27,8 @@ export class Session {
   readonly #coups: Coup[] = [];
   readonly #journal: EntreeJournal[] = [];
   readonly #sceaux = new WeakSet<object>();
+  /** Offres présentées avec la dernière, encore acceptables. */
+  #alternatives: readonly Termes[] = [];
   #reprise = false;
 
   constructor(mandat: Mandat, options: OptionsSession) {
@@ -47,15 +49,21 @@ export class Session {
     return this.#traiter(lireTermes(offreBrute), false, citation);
   }
 
-  /** L'autre partie accepte notre dernière proposition. Renvoie les termes conclus, ou null s'il n'y en a pas. */
-  conclure(citation = ''): Termes | null {
+  /**
+   * L'autre partie accepte notre dernière proposition. Renvoie les termes conclus, ou null s'il n'y en a pas.
+   * Si plusieurs offres ont été présentées ensemble, `choisis` dit laquelle : tout autre accord est refusé.
+   */
+  conclure(citation = '', choisis: unknown = null): Termes | null {
     if (this.#coups.some((c) => c.type === 'acceptation' || c.type === 'retrait')) return null;
     const mienne = [...this.#coups].reverse().find((c) => c.partie === this.#mandat.partie && (c.type === 'offre' || c.type === 'concession'));
     if (!mienne) return null;
-    this.#ajouter(this.#adversaire, 'acceptation', mienne.termes, citation);
-    const decision = geler<Decision>({ action: 'accepter', termes: mienne.termes, derniere: false, motif: { code: 'ACCORD_CLOS', detail: "notre proposition est acceptée par l'autre partie" }, fin: true });
-    this.#consigner({ evenement: 'conclusion', offre: mienne.termes, citation: borner(citation), manquements: [], utilite_offre: null, cible: null, cession_adverse: this.#derniereCession(), decision });
-    return mienne.termes;
+    const lus = choisis === null ? mienne.termes : lireTermes(choisis);
+    const termes = [mienne.termes, ...this.#alternatives].find((t) => lus !== null && canonique({ ...t }) === canonique({ ...lus }));
+    if (!termes) return null;
+    this.#ajouter(this.#adversaire, 'acceptation', termes, citation);
+    const decision = geler<Decision>({ action: 'accepter', termes, derniere: false, motif: { code: 'ACCORD_CLOS', detail: "notre proposition est acceptée par l'autre partie" }, fin: true });
+    this.#consigner({ evenement: 'conclusion', offre: termes, citation: borner(citation), manquements: [], utilite_offre: null, cible: null, cession_adverse: this.#derniereCession(), decision });
+    return termes;
   }
 
   /** Attache à notre dernier coup le message réellement envoyé, pour qu'une relecture (DÉBRIEF) puisse le citer. */
@@ -75,7 +83,7 @@ export class Session {
     const s = new Session(mandat, options);
     s.#reprise = true;
     for (const e of journal) {
-      if (e.evenement === 'conclusion') s.conclure(e.citation);
+      if (e.evenement === 'conclusion') s.conclure(e.citation, e.offre);
       else {
         const d = s.#traiter(e.offre && lireTermes(e.offre), e.evenement === 'ouverture', e.citation);
         if (canonique(d) !== canonique(e.decision)) throw new ErreurMandat(`le mandat ne redonne pas la décision n° ${e.n} : il a changé`);
@@ -107,6 +115,7 @@ export class Session {
     const d = geler<Decision>({
       action: a.decision.action,
       termes: a.decision.termes && lireTermes(a.decision.termes),
+      ...(a.decision.alternatives ? { alternatives: a.decision.alternatives.map((t) => lireTermes(t)!) } : {}),
       derniere: a.decision.derniere,
       motif: { ...a.decision.motif },
       fin: a.decision.fin,
@@ -117,6 +126,7 @@ export class Session {
       const type: TypeCoup = d.action === 'accepter' ? 'acceptation' : d.action === 'contre-proposer'
         ? (d.motif.code === 'CONTRE_OFFRE' ? 'concession' : 'offre') : d.fin ? 'retrait' : 'refus';
       this.#ajouter(this.#mandat.partie, type, d.termes ?? {}, '');
+      this.#alternatives = d.alternatives ?? [];
     }
     this.#consigner({
       evenement: ouverture ? 'ouverture' : 'offre', offre, citation: borner(citation), manquements: a.manquements,
@@ -142,7 +152,7 @@ export function exporterDossier(d: Dossier, session: Session, avecMandat: string
 
 /** Retire le motif : il contient la réserve et la cible. */
 export function rendrePublique(d: Decision): DecisionPublique {
-  return geler({ action: d.action, termes: d.termes && { ...d.termes }, derniere: d.derniere, fin: d.fin });
+  return geler({ action: d.action, termes: d.termes && { ...d.termes }, ...(d.alternatives ? { alternatives: d.alternatives.map((t) => ({ ...t })) } : {}), derniere: d.derniere, fin: d.fin });
 }
 
 /** Rang de la première entrée altérée, ou 0 si la chaîne est intacte. */

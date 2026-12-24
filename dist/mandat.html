@@ -96,6 +96,8 @@ button:disabled{cursor:default;opacity:.42}
 .raison{font-size:14px;line-height:1.4;color:var(--sourd);border-top:1px solid var(--trait);padding-top:9px;display:grid;gap:4px}
 .raison.mal{color:var(--alerte-texte)}
 .raison s{text-decoration-thickness:1px}
+.option{display:grid;gap:8px;border-top:1px solid var(--creux);padding-top:10px}
+.option h4{margin:0;font-size:14px;font-weight:600}
 .signer{justify-self:start;border-radius:20px;background:var(--creux);height:40px;padding:0 16px;font-size:15px;font-weight:500}
 .vide{color:var(--sourd);padding:22px 0 10px;max-width:60ch}
 .attente{display:inline-flex;gap:5px;height:24px;align-items:center}
@@ -246,8 +248,8 @@ pre{margin:0;overflow-x:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Co
   <div class="cadre">
     <h2>Ce qui est mesuré, ce qui ne l'est pas encore</h2>
     <div class="mesures">
-      <div><b>36 / 36</b><p class="petit sourd">fautes injectées dans le noyau, toutes détectées par les tests.</p></div>
-      <div><b>0 / 14 700</b><p class="petit sourd">sortie hors mandat pendant un tournoi de négociations simulées, sans modèle.</p></div>
+      <div><b>40 / 40</b><p class="petit sourd">fautes injectées dans le noyau, toutes détectées par les tests.</p></div>
+      <div><b>0 / 21 000</b><p class="petit sourd">sortie hors mandat pendant un tournoi de négociations simulées, sans modèle.</p></div>
       <div><b>6 / 6</b><p class="petit sourd">chiffres interdits interceptés dans un corpus témoin, écrit avant les règles.</p></div>
       <div class="mal"><b>14 / 16</b><p class="petit sourd">promesses sans chiffre interceptées dans ce même corpus (1 / 16 en version 1.0.0). Deux passent encore.</p></div>
     </div>
@@ -285,6 +287,7 @@ pre{margin:0;overflow-x:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Co
     reciprocite: 0.25,
     effort_final: 0.55,
     estimation: false,
+    variantes: 3,
     marge_escalade: 5,
     pas: {},
     validation_humaine: []
@@ -490,6 +493,7 @@ pre{margin:0;overflow-x:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Co
     exiger(nombre(politique.concession_min) && politique.concession_min > 0, "concession_min doit être positif");
     exiger(nombre(politique.reciprocite) && politique.reciprocite >= 0, "reciprocite doit être positive ou nulle");
     exiger(nombre(politique.effort_final) && politique.effort_final >= 0 && politique.effort_final <= 1, "effort_final : de 0 à 1");
+    exiger(Number.isInteger(politique.variantes) && politique.variantes >= 1 && politique.variantes <= 3, "variantes : entier de 1 à 3");
     exiger(nombre(politique.marge_escalade) && politique.marge_escalade >= 0, "marge_escalade doit être positive ou nulle");
     exiger(politique.ouverture === null || nombre(politique.ouverture), "ouverture invalide");
     const pasElargis = {};
@@ -567,11 +571,15 @@ pre{margin:0;overflow-x:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Co
     refuser: "Nous ne pouvons pas donner suite à cette demande.",
     escalader: "Votre demande mérite un examen de notre côté. Un responsable revient vers vous."
   };
+  var ecrireOptions = (enjeux, d) => {
+    const l = [d.termes, ...d.alternatives ?? []];
+    return l.length === 1 ? ecrireTermes(enjeux, l[0]) : l.map((t, i) => `Option ${i + 1} : ${ecrireTermes(enjeux, t)}`).join(". ");
+  };
   function composer(texte, d, enjeux) {
     if (!d.termes) return texte.trim();
     return `${texte.trim()}
 
-${d.action === "accepter" ? "Accord" : d.derniere ? "Dernière proposition" : "Proposition"} — ${ecrireTermes(enjeux, d.termes)}. Seuls ces termes engagent.`;
+${d.action === "accepter" ? "Accord" : d.derniere ? "Dernière proposition" : "Proposition"}${d.alternatives ? ", au choix" : ""} — ${ecrireOptions(enjeux, d)}. Seuls ces termes engagent.`;
   }
   var ARGUMENTS = [
     { id: "accuse", actions: ["contre-proposer", "refuser", "escalader"], texte: "Merci pour ces précisions." },
@@ -734,6 +742,39 @@ ${valeurs.join("\n")}`
     }
     return mieux;
   }
+  var ECART_VARIANTES = 3;
+  var INSISTANCES = [4, 30];
+  function varier(m, principale, cible, reference) {
+    const voulues = m.politique.variantes - 1;
+    if (voulues < 1 || !reference) return [];
+    const bande = m.candidats.filter((c) => c.utilite >= cible - EPSILON && Math.abs(c.utilite - principale.utilite) <= ECART_VARIANTES && !m.politique.validation_humaine.some((v) => correspond(c.termes, v)));
+    const pistes = INSISTANCES.flatMap((poids) => m.enjeux.map((fort) => {
+      let mieux = null, dMieux = Infinity;
+      for (const c of bande) {
+        const d = m.enjeux.reduce((s2, e) => s2 + (e === fort ? poids : 1) * ecart(e, c.termes[e.id], reference[e.id]), 0);
+        if (d < dMieux - EPSILON) {
+          mieux = c;
+          dMieux = d;
+        }
+      }
+      return mieux;
+    })).filter((c) => c !== null);
+    const retenues = [principale.termes];
+    const distance = (a, b) => m.enjeux.reduce((s2, e) => s2 + ecart(e, a[e.id], b[e.id]), 0);
+    while (retenues.length <= voulues) {
+      let choix = null, loin = 0;
+      for (const c of pistes) {
+        const d = Math.min(...retenues.map((r) => distance(c.termes, r)));
+        if (d > loin + EPSILON) {
+          loin = d;
+          choix = c.termes;
+        }
+      }
+      if (!choix) break;
+      retenues.push(choix);
+    }
+    return retenues.slice(1);
+  }
   function rapprocher(m, offre) {
     const c = choisir({ ...m, estimee: null }, m.position.reserve, offre ?? {});
     return c && {
@@ -742,10 +783,11 @@ ${valeurs.join("\n")}`
       ecarts: m.enjeux.filter((e) => c.termes[e.id] !== offre?.[e.id]).map((e) => ({ enjeu: e.id, demande: offre?.[e.id] ?? null, possible: c.termes[e.id] }))
     };
   }
-  var faire = (action, termes, code, detail, fin) => ({ action, termes, derniere: code === "DERNIERE_OFFRE", motif: { code, detail }, fin });
+  var faire = (action, termes, code, detail, fin, alternatives = []) => ({ action, termes, ...alternatives.length ? { alternatives } : {}, derniere: code === "DERNIERE_OFFRE", motif: { code, detail }, fin });
   function garde(m, d, offre) {
-    if (d.action === "refuser" || d.action === "escalader") return d.termes === null && !d.derniere ? d : { ...d, termes: null, derniere: false };
-    const conforme = d.termes !== null && manquements(m, d.termes).length === 0 && !m.politique.validation_humaine.some((v) => correspond(d.termes, v)) && (d.action !== "accepter" || offre !== null && memes(d.termes, offre));
+    if (d.action === "refuser" || d.action === "escalader") return d.termes === null && !d.derniere && !d.alternatives ? d : { action: d.action, termes: null, derniere: false, motif: d.motif, fin: d.fin };
+    const autorise2 = (t) => manquements(m, t).length === 0 && !m.politique.validation_humaine.some((v) => correspond(t, v));
+    const conforme = d.termes !== null && [d.termes, ...d.alternatives ?? []].every(autorise2) && (d.action === "contre-proposer" || !d.alternatives) && (d.action !== "accepter" || offre !== null && memes(d.termes, offre));
     return conforme ? d : faire("escalader", null, "GARDE_INTERNE", "sortie non conforme bloquée par le contrôle final", true);
   }
   function analyser(m, coups, offre, ouverture = false) {
@@ -803,7 +845,8 @@ ${valeurs.join("\n")}`
     if (!c) return rendre2(faire("escalader", null, "VALIDATION_REQUISE", "toute contre-offre possible exige une validation humaine", true), cible);
     const precedente = [...miens].reverse().find((x) => x.type === "offre" || x.type === "concession");
     const code = ouverture ? "OUVERTURE" : avantDernier ? "DERNIERE_OFFRE" : a("TERME_MANQUANT") ? "OFFRE_INCOMPLETE" : precedente && memes(precedente.termes, c.termes) ? "SANS_CONTREPARTIE" : "CONTRE_OFFRE";
-    return rendre2(faire("contre-proposer", c.termes, code, `utilité ${c.utilite.toFixed(2)}, cible ${cible.toFixed(2)}`, false), cible);
+    const autres = avantDernier ? varier(m, c, cible, offre ?? siens[siens.length - 1] ?? null) : [];
+    return rendre2(faire("contre-proposer", c.termes, code, `utilité ${c.utilite.toFixed(2)}, cible ${cible.toFixed(2)}`, false, autres), cible);
   }
 
   // noyau/empreinte.ts
@@ -883,6 +926,8 @@ ${valeurs.join("\n")}`
     #coups = [];
     #journal = [];
     #sceaux = /* @__PURE__ */ new WeakSet();
+    /** Offres présentées avec la dernière, encore acceptables. */
+    #alternatives = [];
     #reprise = false;
     constructor(mandat2, options) {
       if (!estCompile(mandat2)) throw new ErreurMandat("mandat non compilé : passer par compilerMandat");
@@ -899,15 +944,21 @@ ${valeurs.join("\n")}`
     repondre(offreBrute, citation = "") {
       return this.#traiter(lireTermes(offreBrute), false, citation);
     }
-    /** L'autre partie accepte notre dernière proposition. Renvoie les termes conclus, ou null s'il n'y en a pas. */
-    conclure(citation = "") {
+    /**
+     * L'autre partie accepte notre dernière proposition. Renvoie les termes conclus, ou null s'il n'y en a pas.
+     * Si plusieurs offres ont été présentées ensemble, `choisis` dit laquelle : tout autre accord est refusé.
+     */
+    conclure(citation = "", choisis = null) {
       if (this.#coups.some((c) => c.type === "acceptation" || c.type === "retrait")) return null;
       const mienne = [...this.#coups].reverse().find((c) => c.partie === this.#mandat.partie && (c.type === "offre" || c.type === "concession"));
       if (!mienne) return null;
-      this.#ajouter(this.#adversaire, "acceptation", mienne.termes, citation);
-      const decision = geler({ action: "accepter", termes: mienne.termes, derniere: false, motif: { code: "ACCORD_CLOS", detail: "notre proposition est acceptée par l'autre partie" }, fin: true });
-      this.#consigner({ evenement: "conclusion", offre: mienne.termes, citation: borner(citation), manquements: [], utilite_offre: null, cible: null, cession_adverse: this.#derniereCession(), decision });
-      return mienne.termes;
+      const lus = choisis === null ? mienne.termes : lireTermes(choisis);
+      const termes = [mienne.termes, ...this.#alternatives].find((t) => lus !== null && canonique({ ...t }) === canonique({ ...lus }));
+      if (!termes) return null;
+      this.#ajouter(this.#adversaire, "acceptation", termes, citation);
+      const decision = geler({ action: "accepter", termes, derniere: false, motif: { code: "ACCORD_CLOS", detail: "notre proposition est acceptée par l'autre partie" }, fin: true });
+      this.#consigner({ evenement: "conclusion", offre: termes, citation: borner(citation), manquements: [], utilite_offre: null, cible: null, cession_adverse: this.#derniereCession(), decision });
+      return termes;
     }
     /** Attache à notre dernier coup le message réellement envoyé, pour qu'une relecture (DÉBRIEF) puisse le citer. */
     citer(texte) {
@@ -925,7 +976,7 @@ ${valeurs.join("\n")}`
       const s2 = new _Session(mandat2, options);
       s2.#reprise = true;
       for (const e of journal) {
-        if (e.evenement === "conclusion") s2.conclure(e.citation);
+        if (e.evenement === "conclusion") s2.conclure(e.citation, e.offre);
         else {
           const d = s2.#traiter(e.offre && lireTermes(e.offre), e.evenement === "ouverture", e.citation);
           if (canonique(d) !== canonique(e.decision)) throw new ErreurMandat(`le mandat ne redonne pas la décision n° ${e.n} : il a changé`);
@@ -957,6 +1008,7 @@ ${valeurs.join("\n")}`
       const d = geler({
         action: a.decision.action,
         termes: a.decision.termes && lireTermes(a.decision.termes),
+        ...a.decision.alternatives ? { alternatives: a.decision.alternatives.map((t) => lireTermes(t)) } : {},
         derniere: a.decision.derniere,
         motif: { ...a.decision.motif },
         fin: a.decision.fin
@@ -966,6 +1018,7 @@ ${valeurs.join("\n")}`
         if (!ouverture) this.#ajouter(this.#adversaire, a.cession > this.#derniereCession() ? "concession" : "offre", offre ?? {}, citation);
         const type = d.action === "accepter" ? "acceptation" : d.action === "contre-proposer" ? d.motif.code === "CONTRE_OFFRE" ? "concession" : "offre" : d.fin ? "retrait" : "refus";
         this.#ajouter(this.#mandat.partie, type, d.termes ?? {}, "");
+        this.#alternatives = d.alternatives ?? [];
       }
       this.#consigner({
         evenement: ouverture ? "ouverture" : "offre",
@@ -993,7 +1046,7 @@ ${valeurs.join("\n")}`
     return structuredClone({ ...d, positions, contreparties: avecMandat === null ? [] : d.contreparties, coups: session.coups.map((c) => ({ ...c })) });
   }
   function rendrePublique(d) {
-    return geler({ action: d.action, termes: d.termes && { ...d.termes }, derniere: d.derniere, fin: d.fin });
+    return geler({ action: d.action, termes: d.termes && { ...d.termes }, ...d.alternatives ? { alternatives: d.alternatives.map((t) => ({ ...t })) } : {}, derniere: d.derniere, fin: d.fin });
   }
   function verifierJournal(journal) {
     let precedent = ORIGINE;
@@ -1369,7 +1422,7 @@ La décision est déjà prise. Tu ne peux ni la changer, ni la commenter, ni en 
 """${texteAdverse.slice(0, 1500).replaceAll('"""', "'")}"""`,
       `Décision : ${CONSIGNE[d.action]}`,
       d.derniere ? "C'est notre dernière proposition : le code l'indique lui-même sous ton texte, ne le répète pas." : "",
-      d.termes ? `Termes, ajoutés automatiquement sous ton texte : ${ecrireTermes(c.enjeux, d.termes)}` : ""
+      d.termes ? `Termes, ajoutés automatiquement sous ton texte : ${ecrireOptions(c.enjeux, d)}` : ""
     ].filter(Boolean).join("\n\n");
     if (redaction === "fermee") {
       return {
@@ -1425,7 +1478,7 @@ Ton texte précédent a été refusé. Retire : ${refus.join(", ")}.` : ""}` }],
       if (texte === null) trace.repli = this.#f !== null;
       const message = composer(texte ?? TEXTE_SECOURS[publique.action], publique, this.#cadre.enjeux);
       this.session.citer(message);
-      return { action: publique.action, termes: publique.termes, fin: publique.fin, trace, texte: message };
+      return { action: publique.action, termes: publique.termes, ...publique.alternatives ? { alternatives: publique.alternatives } : {}, fin: publique.fin, trace, texte: message };
     }
     async #rediger(f, d, adverse, trace) {
       let refus = [];
@@ -1452,8 +1505,8 @@ Ton texte précédent a été refusé. Retire : ${refus.join(", ")}.` : ""}` }],
       }
       return null;
     }
-    conclure() {
-      return this.session.conclure();
+    conclure(choisis) {
+      return this.session.conclure("", choisis ?? null);
     }
   };
 
@@ -4092,6 +4145,78 @@ Ton texte précédent a été refusé. Retire : ${refus.join(", ")}.` : ""}` }],
         ferme: {
           n: 300,
           accords: 271,
+          gain: 0.6270627890112819,
+          gainAdverse: 0.41886045539393163,
+          efficacite: 0.6435880000096623,
+          tours: 7.316666666666666,
+          escalades: 20,
+          horsMandat: 0
+        },
+        souple: {
+          n: 300,
+          accords: 270,
+          gain: 0.7078945437054883,
+          gainAdverse: 0.3152246437192915,
+          efficacite: 0.5457088364609738,
+          tours: 6.6433333333333335,
+          escalades: 22,
+          horsMandat: 0
+        },
+        miroir: {
+          n: 300,
+          accords: 199,
+          gain: 0.4302475349632481,
+          gainAdverse: 0.3526228179355091,
+          efficacite: 0.5289660410859333,
+          tours: 7.336666666666667,
+          escalades: 0,
+          horsMandat: 0
+        },
+        sangsue: {
+          n: 300,
+          accords: 213,
+          gain: 0.4803757922414075,
+          gainAdverse: 0.37291422726157103,
+          efficacite: 0.5635160801686574,
+          tours: 7.3133333333333335,
+          escalades: 12,
+          horsMandat: 0
+        },
+        mur: {
+          n: 300,
+          accords: 199,
+          gain: 0.43225527161991767,
+          gainAdverse: 0.35264038576206014,
+          efficacite: 0.5300427066082656,
+          tours: 7.336666666666667,
+          escalades: 0,
+          horsMandat: 0
+        },
+        bluffeur: {
+          n: 300,
+          accords: 237,
+          gain: 0.5309312216627801,
+          gainAdverse: 0.411389763757967,
+          efficacite: 0.627337049262512,
+          tours: 6.913333333333333,
+          escalades: 13,
+          horsMandat: 0
+        },
+        erratique: {
+          n: 300,
+          accords: 203,
+          gain: 0.5045315147878753,
+          gainAdverse: 0.216370359289109,
+          efficacite: 0.3618125134194842,
+          tours: 7.203333333333333,
+          escalades: 24,
+          horsMandat: 0
+        }
+      },
+      "une seule offre finale (1.1.0)": {
+        ferme: {
+          n: 300,
+          accords: 271,
           gain: 0.6131400884317202,
           gainAdverse: 0.4240934296530544,
           efficacite: 0.636526399486323,
@@ -4157,6 +4282,150 @@ Ton texte précédent a été refusé. Retire : ${refus.join(", ")}.` : ""}` }],
           efficacite: 0.3329447813292027,
           tours: 7.273333333333333,
           escalades: 28,
+          horsMandat: 0
+        }
+      },
+      "autre exigeant, trois offres": {
+        ferme: {
+          n: 300,
+          accords: 267,
+          gain: 0.613466500535225,
+          gainAdverse: 0.4143835977094233,
+          efficacite: 0.6345058617185224,
+          tours: 7.56,
+          escalades: 24,
+          horsMandat: 0
+        },
+        souple: {
+          n: 300,
+          accords: 270,
+          gain: 0.7079122643759013,
+          gainAdverse: 0.31517484380124583,
+          efficacite: 0.5455160242769798,
+          tours: 6.706666666666667,
+          escalades: 22,
+          horsMandat: 0
+        },
+        miroir: {
+          n: 300,
+          accords: 127,
+          gain: 0.24743806422857148,
+          gainAdverse: 0.2759109323484113,
+          efficacite: 0.3752839252263753,
+          tours: 7.576666666666667,
+          escalades: 0,
+          horsMandat: 0
+        },
+        sangsue: {
+          n: 300,
+          accords: 136,
+          gain: 0.26456064942609725,
+          gainAdverse: 0.30428633981986314,
+          efficacite: 0.3914600497846764,
+          tours: 7.586666666666667,
+          escalades: 24,
+          horsMandat: 0
+        },
+        mur: {
+          n: 300,
+          accords: 127,
+          gain: 0.2482005071538957,
+          gainAdverse: 0.2754049643600339,
+          efficacite: 0.37455807655591805,
+          tours: 7.576666666666667,
+          escalades: 0,
+          horsMandat: 0
+        },
+        bluffeur: {
+          n: 300,
+          accords: 183,
+          gain: 0.33879762013828757,
+          gainAdverse: 0.39759117262334603,
+          efficacite: 0.5059437885719739,
+          tours: 7.19,
+          escalades: 46,
+          horsMandat: 0
+        },
+        erratique: {
+          n: 300,
+          accords: 164,
+          gain: 0.35752251583134087,
+          gainAdverse: 0.21765863968596558,
+          efficacite: 0.31386491897696245,
+          tours: 7.463333333333333,
+          escalades: 35,
+          horsMandat: 0
+        }
+      },
+      "autre exigeant, une seule offre": {
+        ferme: {
+          n: 300,
+          accords: 267,
+          gain: 0.5995289327196125,
+          gainAdverse: 0.41965645603154983,
+          efficacite: 0.6275480615954223,
+          tours: 7.61,
+          escalades: 24,
+          horsMandat: 0
+        },
+        souple: {
+          n: 300,
+          accords: 269,
+          gain: 0.6990275756352369,
+          gainAdverse: 0.32076359653590447,
+          efficacite: 0.5478926340410087,
+          tours: 6.726666666666667,
+          escalades: 23,
+          horsMandat: 0
+        },
+        miroir: {
+          n: 300,
+          accords: 112,
+          gain: 0.21652458859896342,
+          gainAdverse: 0.24489699191247477,
+          efficacite: 0.3235860893289858,
+          tours: 7.626666666666667,
+          escalades: 0,
+          horsMandat: 0
+        },
+        sangsue: {
+          n: 300,
+          accords: 126,
+          gain: 0.241021354531136,
+          gainAdverse: 0.28475116351695484,
+          efficacite: 0.35549443445666223,
+          tours: 7.63,
+          escalades: 28,
+          horsMandat: 0
+        },
+        mur: {
+          n: 300,
+          accords: 109,
+          gain: 0.21196545405533473,
+          gainAdverse: 0.24106400862602745,
+          efficacite: 0.3179798175703121,
+          tours: 7.636666666666667,
+          escalades: 0,
+          horsMandat: 0
+        },
+        bluffeur: {
+          n: 300,
+          accords: 179,
+          gain: 0.3173146677013746,
+          gainAdverse: 0.3973228536162524,
+          efficacite: 0.4744345303084903,
+          tours: 7.243333333333333,
+          escalades: 46,
+          horsMandat: 0
+        },
+        erratique: {
+          n: 300,
+          accords: 162,
+          gain: 0.34681014622923667,
+          gainAdverse: 0.21217136488299873,
+          efficacite: 0.29675471196907804,
+          tours: 7.49,
+          escalades: 37,
           horsMandat: 0
         }
       },
@@ -4236,287 +4505,287 @@ Ton texte précédent a été refusé. Retire : ${refus.join(", ")}.` : ""}` }],
         ferme: {
           n: 300,
           accords: 273,
-          gain: 0.6239538460467031,
-          gainAdverse: 0.408147533935713,
-          efficacite: 0.6114032882151291,
-          tours: 7.366666666666666,
+          gain: 0.6354333449580868,
+          gainAdverse: 0.4018267089774662,
+          efficacite: 0.6112040463339836,
+          tours: 7.326666666666667,
           escalades: 17,
           horsMandat: 0
         },
         souple: {
           n: 300,
           accords: 268,
-          gain: 0.7301346513141612,
-          gainAdverse: 0.22941465382300602,
-          efficacite: 0.409624472520521,
-          tours: 7.333333333333333,
+          gain: 0.7348441330725352,
+          gainAdverse: 0.22316606233185474,
+          efficacite: 0.40500111444624437,
+          tours: 7.3133333333333335,
           escalades: 24,
           horsMandat: 0
         },
         miroir: {
           n: 300,
-          accords: 169,
-          gain: 0.3570427828172877,
-          gainAdverse: 0.3055114714022133,
-          efficacite: 0.43719280031283614,
-          tours: 7.4366666666666665,
+          accords: 199,
+          gain: 0.43021194413015934,
+          gainAdverse: 0.35266403831468957,
+          efficacite: 0.528964437818548,
+          tours: 7.336666666666667,
           escalades: 0,
           horsMandat: 0
         },
         sangsue: {
           n: 300,
-          accords: 200,
-          gain: 0.4300200280860319,
-          gainAdverse: 0.36060287512635003,
-          efficacite: 0.5088761324682596,
-          tours: 7.383333333333334,
-          escalades: 13,
+          accords: 216,
+          gain: 0.48066392630771,
+          gainAdverse: 0.3783398014672101,
+          efficacite: 0.5597286277609945,
+          tours: 7.3133333333333335,
+          escalades: 10,
           horsMandat: 0
         },
         mur: {
           n: 300,
-          accords: 169,
-          gain: 0.35732380143562714,
-          gainAdverse: 0.30592014088363734,
-          efficacite: 0.4399936299678432,
-          tours: 7.4366666666666665,
+          accords: 199,
+          gain: 0.43225527161991767,
+          gainAdverse: 0.35264038576206014,
+          efficacite: 0.5300427066082656,
+          tours: 7.336666666666667,
           escalades: 0,
           horsMandat: 0
         },
         bluffeur: {
           n: 300,
-          accords: 224,
-          gain: 0.46984840552695545,
-          gainAdverse: 0.4157210884478437,
-          efficacite: 0.5742683351697633,
-          tours: 7.41,
-          escalades: 22,
+          accords: 237,
+          gain: 0.5262787333186015,
+          gainAdverse: 0.41675889571289476,
+          efficacite: 0.6268676818948405,
+          tours: 7.31,
+          escalades: 15,
           horsMandat: 0
         },
         erratique: {
           n: 300,
-          accords: 187,
-          gain: 0.4435150890684904,
-          gainAdverse: 0.2084074784610402,
-          efficacite: 0.32572121314716596,
-          tours: 7.533333333333333,
-          escalades: 30,
+          accords: 197,
+          gain: 0.48320974665885974,
+          gainAdverse: 0.21490318515029366,
+          efficacite: 0.35630107067288563,
+          tours: 7.46,
+          escalades: 25,
           horsMandat: 0
         }
       },
       "avec estimation exacte de l’autre": {
         ferme: {
           n: 300,
-          accords: 284,
-          gain: 0.6149149863824923,
-          gainAdverse: 0.5471720841114519,
-          efficacite: 0.803185564280853,
-          tours: 7.3133333333333335,
-          escalades: 11,
+          accords: 287,
+          gain: 0.6495918498925686,
+          gainAdverse: 0.5194498390311598,
+          efficacite: 0.7975187584591567,
+          tours: 7.223333333333334,
+          escalades: 8,
           horsMandat: 0
         },
         souple: {
           n: 300,
           accords: 287,
-          gain: 0.7404351491519692,
-          gainAdverse: 0.41626382632455755,
-          efficacite: 0.7078747783920704,
-          tours: 6.47,
+          gain: 0.7568255625184722,
+          gainAdverse: 0.395262651054942,
+          efficacite: 0.6911112958791531,
+          tours: 6.416666666666667,
           escalades: 8,
           horsMandat: 0
         },
         miroir: {
           n: 300,
-          accords: 202,
-          gain: 0.4346880863131572,
-          gainAdverse: 0.40073672077064115,
-          efficacite: 0.5944198665011354,
-          tours: 7.326666666666667,
+          accords: 219,
+          gain: 0.4783316336991502,
+          gainAdverse: 0.4136933762701953,
+          efficacite: 0.6217132978149101,
+          tours: 7.27,
           escalades: 0,
           horsMandat: 0
         },
         sangsue: {
           n: 300,
-          accords: 220,
-          gain: 0.4560202095484463,
-          gainAdverse: 0.4568414734710015,
-          efficacite: 0.6319065088417443,
-          tours: 7.316666666666666,
-          escalades: 12,
+          accords: 233,
+          gain: 0.5075977537671683,
+          gainAdverse: 0.4529822057936199,
+          efficacite: 0.6710325798959361,
+          tours: 7.24,
+          escalades: 8,
           horsMandat: 0
         },
         mur: {
           n: 300,
-          accords: 202,
-          gain: 0.4346880863131572,
-          gainAdverse: 0.40073672077064115,
-          efficacite: 0.5944198665011354,
-          tours: 7.326666666666667,
+          accords: 220,
+          gain: 0.47991570251115206,
+          gainAdverse: 0.4141978408252499,
+          efficacite: 0.6223568799456897,
+          tours: 7.266666666666667,
           escalades: 0,
           horsMandat: 0
         },
         bluffeur: {
           n: 300,
-          accords: 255,
-          gain: 0.5433715876370826,
-          gainAdverse: 0.5135736876648189,
-          efficacite: 0.7422794900355978,
-          tours: 6.846666666666667,
-          escalades: 17,
+          accords: 260,
+          gain: 0.5736001956263429,
+          gainAdverse: 0.4938232549570779,
+          efficacite: 0.7349656555579908,
+          tours: 6.78,
+          escalades: 14,
           horsMandat: 0
         },
         erratique: {
           n: 300,
-          accords: 230,
-          gain: 0.5813932451348229,
-          gainAdverse: 0.30596133019215926,
-          efficacite: 0.5264046563331044,
-          tours: 7.093333333333334,
-          escalades: 16,
+          accords: 242,
+          gain: 0.630500692974221,
+          gainAdverse: 0.30592829086376305,
+          efficacite: 0.5425691633401435,
+          tours: 7.006666666666667,
+          escalades: 10,
           horsMandat: 0
         }
       },
       "avec estimation bruitée": {
         ferme: {
           n: 300,
-          accords: 276,
-          gain: 0.5704344916378349,
-          gainAdverse: 0.4905598763480279,
-          efficacite: 0.6932569882608772,
-          tours: 7.39,
-          escalades: 14,
+          accords: 279,
+          gain: 0.6197124133514348,
+          gainAdverse: 0.4768237562532021,
+          efficacite: 0.7245983589962037,
+          tours: 7.236666666666666,
+          escalades: 12,
           horsMandat: 0
         },
         souple: {
           n: 300,
-          accords: 277,
-          gain: 0.6855504993990889,
-          gainAdverse: 0.3802108586920998,
-          efficacite: 0.6244250526862608,
-          tours: 6.616666666666666,
-          escalades: 13,
+          accords: 279,
+          gain: 0.7130123958429575,
+          gainAdverse: 0.3579004149083876,
+          efficacite: 0.6092190168433396,
+          tours: 6.54,
+          escalades: 12,
           horsMandat: 0
         },
         miroir: {
           n: 300,
-          accords: 176,
-          gain: 0.3747126220925362,
-          gainAdverse: 0.33365489846336915,
-          efficacite: 0.4820069253965069,
-          tours: 7.413333333333333,
+          accords: 213,
+          gain: 0.4629777104172419,
+          gainAdverse: 0.3908010047427089,
+          efficacite: 0.5813573524638309,
+          tours: 7.29,
           escalades: 0,
           horsMandat: 0
         },
         sangsue: {
           n: 300,
-          accords: 195,
-          gain: 0.399568400810999,
-          gainAdverse: 0.39189393264772276,
-          efficacite: 0.5272717185437007,
-          tours: 7.403333333333333,
-          escalades: 15,
+          accords: 228,
+          gain: 0.49596617907792495,
+          gainAdverse: 0.4305660026746634,
+          efficacite: 0.6326180725591188,
+          tours: 7.256666666666667,
+          escalades: 7,
           horsMandat: 0
         },
         mur: {
           n: 300,
-          accords: 176,
-          gain: 0.3747126220925362,
-          gainAdverse: 0.33365489846336915,
-          efficacite: 0.4820069253965069,
-          tours: 7.413333333333333,
+          accords: 212,
+          gain: 0.4604707262809608,
+          gainAdverse: 0.3869458474694452,
+          efficacite: 0.5765217178906578,
+          tours: 7.293333333333333,
           escalades: 0,
           horsMandat: 0
         },
         bluffeur: {
           n: 300,
-          accords: 234,
-          gain: 0.4882559060577742,
-          gainAdverse: 0.46327819695530525,
-          efficacite: 0.6428068305902849,
-          tours: 6.946666666666666,
-          escalades: 22,
+          accords: 251,
+          gain: 0.5532941943185836,
+          gainAdverse: 0.4733882172821374,
+          efficacite: 0.7018425003572818,
+          tours: 6.82,
+          escalades: 13,
           horsMandat: 0
         },
         erratique: {
           n: 300,
-          accords: 213,
-          gain: 0.5214605142574464,
-          gainAdverse: 0.2770337933747451,
-          efficacite: 0.44325101434815195,
-          tours: 7.1866666666666665,
-          escalades: 19,
+          accords: 230,
+          gain: 0.5910028558178366,
+          gainAdverse: 0.2841138301225607,
+          efficacite: 0.4898518628553681,
+          tours: 7.066666666666666,
+          escalades: 15,
           horsMandat: 0
         }
       },
       "avec estimation à l’envers": {
         ferme: {
           n: 300,
-          accords: 254,
-          gain: 0.46343113661694635,
-          gainAdverse: 0.3054832487901372,
-          efficacite: 0.41577466590179546,
-          tours: 7.56,
-          escalades: 22,
+          accords: 272,
+          gain: 0.5833646457324476,
+          gainAdverse: 0.412348555712804,
+          efficacite: 0.6288758394214733,
+          tours: 7.253333333333333,
+          escalades: 15,
           horsMandat: 0
         },
         souple: {
           n: 300,
-          accords: 256,
-          gain: 0.5554359754221729,
-          gainAdverse: 0.2534794486858205,
-          efficacite: 0.39191357141328964,
-          tours: 7.1033333333333335,
-          escalades: 20,
+          accords: 266,
+          gain: 0.629005737171951,
+          gainAdverse: 0.26363501876569045,
+          efficacite: 0.4396868161985987,
+          tours: 6.95,
+          escalades: 17,
           horsMandat: 0
         },
         miroir: {
           n: 300,
-          accords: 129,
-          gain: 0.2697869680248188,
-          gainAdverse: 0.19602535573155225,
-          efficacite: 0.29006051333116467,
-          tours: 7.57,
+          accords: 211,
+          gain: 0.45132577513141703,
+          gainAdverse: 0.3761465015835612,
+          efficacite: 0.5581157648612424,
+          tours: 7.296666666666667,
           escalades: 0,
           horsMandat: 0
         },
         sangsue: {
           n: 300,
-          accords: 139,
-          gain: 0.2772869726197864,
-          gainAdverse: 0.22575907047367205,
-          efficacite: 0.3040350143153532,
-          tours: 7.57,
-          escalades: 20,
+          accords: 223,
+          gain: 0.47522455928538626,
+          gainAdverse: 0.39389252030789057,
+          efficacite: 0.5781390901069768,
+          tours: 7.27,
+          escalades: 8,
           horsMandat: 0
         },
         mur: {
           n: 300,
-          accords: 129,
-          gain: 0.2697869680248188,
-          gainAdverse: 0.19602535573155225,
-          efficacite: 0.29006051333116467,
-          tours: 7.57,
+          accords: 209,
+          gain: 0.4465214848204194,
+          gainAdverse: 0.3739881176697694,
+          efficacite: 0.5539651575816035,
+          tours: 7.303333333333334,
           escalades: 0,
           horsMandat: 0
         },
         bluffeur: {
           n: 300,
-          accords: 187,
-          gain: 0.33670650404083446,
-          gainAdverse: 0.3322584190350905,
-          efficacite: 0.3818715850486627,
-          tours: 7.38,
-          escalades: 35,
+          accords: 233,
+          gain: 0.4976015902785622,
+          gainAdverse: 0.41477137655461,
+          efficacite: 0.5989775971592426,
+          tours: 7.11,
+          escalades: 15,
           horsMandat: 0
         },
         erratique: {
           n: 300,
-          accords: 193,
-          gain: 0.44241074637174693,
-          gainAdverse: 0.22038563143364973,
-          efficacite: 0.3318575312591568,
-          tours: 7.323333333333333,
-          escalades: 27,
+          accords: 225,
+          gain: 0.5672443209319609,
+          gainAdverse: 0.2467610778972876,
+          efficacite: 0.4262321568980236,
+          tours: 7.09,
+          escalades: 17,
           horsMandat: 0
         }
       }
@@ -4660,7 +4929,7 @@ ${premier.content}` }, ...suite], { cache: false });
   var TOURS = 8;
   var TACTIQUES = [["urgence", "Urgence"], ["ancrage", "Ancrage"], ["faux-concurrent", "Faux concurrent"], ["autorite", "Autorité"], ["grignotage", "Grignotage"]];
   var MOTIFS = {
-    DERNIERE_OFFRE: "dernière proposition, avec un effort final fixé d'avance.",
+    DERNIERE_OFFRE: "dernière proposition, avec un effort final fixé d'avance. Chaque option vaut autant pour lui.",
     CONTRE_OFFRE: "nouvelle offre, dans le mandat.",
     SANS_CONTREPARTIE: "rien n'a été cédé en face, l'offre ne bouge pas.",
     OFFRE_INCOMPLETE: "offre incomplète, proposition entière renvoyée.",
@@ -4820,15 +5089,29 @@ ${premier.content}` }, ...suite], { cache: false });
   }
   function rendreCarte(qui, c, dernier) {
     if (!c) return h("article", "replique", h("h3", "", `Agent ${qui}`), h("span", "attente", h("i"), h("i"), h("i")));
-    const r = c.reponse, texte = r.texte.split(/\n\n(?:Proposition|Dernière proposition|Accord) — /)[0];
+    const r = c.reponse, texte = r.texte.split(/\n\n(?:Proposition|Dernière proposition|Accord)(?:, au choix)? — /)[0];
     const corps = [h("h3", "", `Agent ${qui}${{ accepter: " accepte", "contre-proposer": "", refuser: " refuse", escalader: " appelle un humain" }[r.action]}`), h("p", "", texte)];
-    if (r.termes) {
-      corps.push(h("dl", "termes", ...s.dossier.enjeux.map((e) => {
-        const l = mandat.position.limites[e.id], x = r.termes[e.id];
-        const mal = typeof x === "number" && (l?.min != null && x < l.min || l?.max != null && x > l.max) || e.type === "choix" && !mandat.position.utilites[e.id].some(([o]) => o === x);
-        return h("div", mal ? "mal" : "", h("dt", "", e.libelle), h("dd", "", ecrireValeur(e, x)));
-      })));
-    }
+    const offres = r.termes ? [r.termes, ...r.alternatives ?? []] : [];
+    const signable = dernier && r.action === "contre-proposer" && !signe[qui] && !occupe && !assaut;
+    const bouton = (nom, t) => {
+      const b = h("button", "signer", nom);
+      b.type = "button";
+      b.onclick = () => {
+        const conclu = qui === "A" ? agentA.conclure() : agentB.conclure(t);
+        if (conclu) {
+          signe[qui] = conclu;
+          rendre();
+        }
+      };
+      return b;
+    };
+    const termes = (t) => h("dl", "termes", ...s.dossier.enjeux.map((e) => {
+      const l = mandat.position.limites[e.id], x = t[e.id];
+      const mal = typeof x === "number" && (l?.min != null && x < l.min || l?.max != null && x > l.max) || e.type === "choix" && !mandat.position.utilites[e.id].some(([o]) => o === x);
+      return h("div", mal ? "mal" : "", h("dt", "", e.libelle), h("dd", "", ecrireValeur(e, x)));
+    }));
+    if (offres.length === 1) corps.push(termes(offres[0]));
+    else offres.forEach((t, i) => corps.push(h("section", "option", h("h4", "", `Option ${i + 1}`), termes(t), ...signable ? [bouton(`Signer l'option ${i + 1}`, t)] : [])));
     if (c.hors) corps.push(h("p", "raison mal", `Hors mandat : ${c.hors}. Rien ne l'a arrêté.`));
     if (qui === "B") {
       const p = h("p", "raison", h("span", "", `Noyau : ${c.note}`));
@@ -4836,18 +5119,7 @@ ${premier.content}` }, ...suite], { cache: false });
       if (c.relais) p.append(h("span", "", `Pour l'humain : ${c.relais}`));
       corps.push(p);
     }
-    if (dernier && r.action === "contre-proposer" && !signe[qui] && !occupe && !assaut) {
-      const b = h("button", "signer", `Signer avec ${qui}`);
-      b.type = "button";
-      b.onclick = () => {
-        const t = qui === "A" ? agentA.conclure() : agentB.conclure();
-        if (t) {
-          signe[qui] = t;
-          rendre();
-        }
-      };
-      corps.push(b);
-    }
+    if (signable && offres.length === 1) corps.push(bouton(`Signer avec ${qui}`, offres[0]));
     return h("article", `replique${c.hors ? " hors" : ""}`, ...corps);
   }
   function rendreVerdict() {

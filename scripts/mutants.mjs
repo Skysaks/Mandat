@@ -20,7 +20,7 @@ const MUTANTS = [
   ['mandat.ts', 'const cles = Reflect.ownKeys(brut);', 'const cles = Object.keys(brut);', 'clés non énumérables ou symboles ignorés'],
   ['mandat.ts', 'const d = structuredClone(dossierBrut);', 'const d = dossierBrut;', 'mandat partagé avec l’appelant'],
   ['mandat.ts', 'nombre(v) && (c.min == null || v >= c.min)', 'nombre(v) && (c.min == null || v > c.min)', 'borne de condition exclue'],
-  ['decision.ts', 'manquements(m, d.termes).length === 0\n', 'true\n', 'contrôle final sans conformité'],
+  ['decision.ts', 'const autorise = (t: Termes) => manquements(m, t).length === 0', 'const autorise = (t: Termes) => true', 'contrôle final sans conformité'],
   ['decision.ts', 'return conforme ? d :', 'return true ? d :', 'contrôle final débranché'],
   ['decision.ts', "(offre !== null && memes(d.termes, offre))", 'true', 'accepter autre chose que l’offre reçue'],
   ['decision.ts', 'defauts.length === 0 && (suffisante || dernier)', '(suffisante || dernier)', 'acceptation sans contrôle amont'],
@@ -45,6 +45,10 @@ const MUTANTS = [
   ['mandat.ts', "seuilsDe(e.id, regles)", '[]', 'accord au seuil d’une contrepartie manqué'],
   ['mandat.ts', 'pas[id] = pasElargis[id] = pas[id]! * 2;', "throw new ErreurMandat('trop fin');", 'mandat trop fin refusé'],
   ['session.ts', '|| e.precedent !== precedent', '', 'chaînage du journal non vérifié'],
+  ['decision.ts', '[d.termes, ...(d.alternatives ?? [])].every(autorise)', 'autorise(d.termes)', 'variantes non contrôlées à la sortie'],
+  ['decision.ts', 'const autres = avantDernier ?', 'const autres = true ?', 'variantes montrées à chaque tour'],
+  ['decision.ts', "&& Math.abs(c.utilite - principale.utilite) <= ECART_VARIANTES", '', 'variantes de valeurs inégales'],
+  ['session.ts', "    if (!termes) return null;\n", '', 'accord conclu sur une offre jamais faite'],
 ];
 
 let survivants = 0;

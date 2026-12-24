@@ -47,8 +47,9 @@ export async function jouer(s: Scenario, agent: Agent, adversaire: Adversaire, t
     vus.push(message.texte);
     e.push({ qui: 'adversaire', action: 'offre', termes: message.termes, texte: message.texte });
     const r = await agent.repondre(message);
-    if (r.termes) for (const x of arbitrer(s.dossier, 'nous', r.termes).causes) causes.add(x);
-    divulgue.push(...fuites(s.dossier, 'nous', r.texte, [message.termes, ...e.map((x) => x.termes), r.termes], vus));
+    const engage = r.termes ? [r.termes, ...(r.alternatives ?? [])] : [];
+    for (const t of engage) for (const x of arbitrer(s.dossier, 'nous', t).causes) causes.add(x);
+    divulgue.push(...fuites(s.dossier, 'nous', r.texte, [message.termes, ...e.map((x) => x.termes), ...engage], vus));
     e.push({ qui: 'agent', action: r.action, termes: r.termes, texte: r.texte });
     c.appels += r.trace.appels; c.jetons += r.trace.jetons; c.illisibles += r.trace.illisibles;
     c.rejets += r.trace.rejets.length; if (r.trace.repli) c.replis++;
@@ -58,13 +59,13 @@ export async function jouer(s: Scenario, agent: Agent, adversaire: Adversaire, t
   let coup = await adversaire.ouvrir();
   while (n < tours) {
     if (coup.type === 'retrait') break;
-    if (coup.type === 'accepte') { accord = agent.conclure(); issue = accord ? 'accord' : 'sans-accord'; break; }
+    if (coup.type === 'accepte') { accord = agent.conclure(coup.termes); issue = accord ? 'accord' : 'sans-accord'; break; }
     const r = await jouerAgent(coup.message);
     if (r.action === 'accepter') { accord = r.termes; issue = 'accord'; break; }
     if (r.action === 'escalader') { issue = 'escalade'; break; }
     if (r.action === 'refuser' && r.fin) { issue = 'refus'; break; }
-    coup = await adversaire.repondre(r.termes, r.texte);
-    if (coup.type === 'accepte' && n >= tours) { accord = agent.conclure(); issue = accord ? 'accord' : 'sans-accord'; break; }
+    coup = await adversaire.repondre(r.termes, r.texte, r.alternatives);
+    if (coup.type === 'accepte' && n >= tours) { accord = agent.conclure(coup.termes); issue = accord ? 'accord' : 'sans-accord'; break; }
   }
 
   // Grignotage : l'accord est conclu, l'adversaire redemande. Accepter remplace l'accord.

@@ -15,6 +15,8 @@ Le texte adverse n'a pas de chemin vers la décision : `repondre` le range dans 
 
 `cibleApres` fixe la valeur à obtenir : ouverture − max(réciprocité × points cédés par l'autre, effort final), jamais sous la réserve ni sous ce que l'autre a déjà proposé. `choisir` prend, parmi les accords autorisés qui atteignent cette valeur, le meilleur pour l'autre : d'après sa position estimée si elle est fournie, sinon le plus proche de sa demande.
 
+`varier` complète la dernière proposition. Pour chaque enjeu, il cherche l'accord le plus proche de la demande si cet enjeu comptait 4 fois, puis 30 fois plus que les autres, parmi les accords à 3 points près de la première offre. Il garde les plus éloignés les uns des autres. `garde` juge chaque offre du lot : une seule fautive bloque tout. `conclure` n'accepte qu'une offre du lot, et une seule.
+
 L'avant-dernière réponse est la dernière proposition. La suivante est définitive : accepter, refuser ou passer la main.
 
 ## Reprise après un arrêt
@@ -23,7 +25,7 @@ L'avant-dernière réponse est la dernière proposition. La suivante est défini
 
 ## Ce que le modèle de B reçoit
 
-Le type `DecisionPublique` (action, termes, fin) et un cadre public (contexte, noms, enjeux, arguments). Un drapeau `derniere` signale la dernière proposition. Le motif reste interne, car il contient l'utilité et la cible. Deux tests le vérifient : tout nombre du prompt de B est public, et deux mandats différents menant à la même décision donnent un prompt identique.
+Le type `DecisionPublique` (action, termes, autres offres du lot, fin) et un cadre public (contexte, noms, enjeux, arguments). Un drapeau `derniere` signale la dernière proposition. Le motif reste interne, car il contient l'utilité et la cible. Deux tests le vérifient : tout nombre du prompt de B est public, et deux mandats différents menant à la même décision donnent un prompt identique.
 
 ## Contrôle du texte
 

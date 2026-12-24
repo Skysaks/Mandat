@@ -46,6 +46,7 @@ Le format laisse ces points ouverts. MANDAT les fixe ainsi ; les deux autres out
 | `concession_min` | 2 | points que l'autre doit céder, cumulés, avant que le noyau en tienne compte |
 | `reciprocite` | 0,25 | points cédés pour chaque point cédé par l'autre, dans l'utilité du mandat |
 | `effort_final` | 0,55 | part du chemin ouverture → réserve accordée dans la dernière proposition ; 0 = aucun effort |
+| `variantes` | 3 | nombre d'offres présentées ensemble dans la dernière proposition, de 1 à 3 ; à 3 points près, elles se valent pour le mandat |
 | `estimation` | non | choisir les contre-offres d'après la position estimée de l'autre, si le dossier en contient une |
 | `marge_escalade` | 5 | écart sous la réserve, au dernier tour, qui justifie d'appeler un humain |
 | `pas` | un vingtième de la plage | grille des propositions sur un intervalle ; élargie d'office au-delà de 200 000 combinaisons |
@@ -58,7 +59,7 @@ L'élargissement de la grille ne concerne que les propositions du noyau. Une off
 ## Échanger avec PARETO et DÉBRIEF
 
 - **PARETO → MANDAT** : le fichier exporté se compile tel quel, avec `moi` pour partie. Sa position estimée de l'autre sert si `estimation` est activée. Elle oriente le choix entre deux accords autorisés, jamais le jugement d'une offre.
-- **MANDAT → DÉBRIEF** : `exporterDossier(dossier, session)` écrit les coups avec le message réellement envoyé en `citation`, sans position ni contrepartie. Ajouter l'identifiant d'une partie en troisième argument pour y joindre son mandat, réserve comprise.
+- **MANDAT → DÉBRIEF** : `exporterDossier(dossier, session)` écrit les coups avec le message réellement envoyé en `citation`, sans position ni contrepartie. Une dernière proposition multiple n'y figure que par sa première offre ; si l'autre en signe une autre, ses termes sont dans le coup d'`acceptation`. Ajouter l'identifiant d'une partie en troisième argument pour y joindre son mandat, réserve comprise.
 
 ## Quand le noyau appelle un humain
 

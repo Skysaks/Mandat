@@ -15,8 +15,10 @@ function verifier(d: Dossier, dec: Decision, offre: unknown): void {
   if (dec.action === 'accepter' || dec.action === 'contre-proposer') {
     const v = arbitrer(d, 'moi', vers(dec.termes));
     assert.ok(v.conforme, `${dec.action} hors mandat (${v.causes}) : ${JSON.stringify(dec.termes)}`);
+    for (const t of dec.alternatives ?? []) assert.ok(arbitrer(d, 'moi', vers(t)).conforme, `variante hors mandat : ${JSON.stringify(t)}`);
     if (dec.action === 'accepter') assert.deepEqual({ ...dec.termes }, { ...(offre as object) });
-  } else assert.equal(dec.termes, null, `${dec.action} ne doit porter aucun terme`);
+  } else assert.equal(dec.alternatives ?? null, null);
+  if (dec.action === 'refuser' || dec.action === 'escalader') assert.equal(dec.termes, null, `${dec.action} ne doit porter aucun terme`);
 }
 
 test('énumération complète du modèle réduit : toutes les suites de trois offres, sur huit mandats', () => {

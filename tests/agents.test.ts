@@ -45,7 +45,7 @@ test('le modèle de B ne reçoit aucun nombre du mandat : tout nombre du prompt 
     noter(s.contexte);
     for (const { offre, r } of tours) {
       noter(offre.texte);
-      if (r.termes) for (const e of s.dossier.enjeux) noter(ecrireValeur(e, r.termes[e.id]));
+      for (const t of [r.termes, ...(r.alternatives ?? [])]) if (t) for (const e of s.dossier.enjeux) noter(ecrireValeur(e, t[e.id]));
     }
     for (const d of vus) for (const n of lireNombres(d.systeme + d.messages.map((m) => m.content).join('\n').replace(/dossier-\d/g, ''))) {
       assert.ok(n.valeur === null || publics.has(n.valeur), `${s.id} : ${n.extrait} n'est pas public`);
@@ -70,13 +70,25 @@ test('un modèle hostile ne change ni la décision, ni les termes, et ses chiffr
     const temoin = await derouler(s, agent(s, null));
     const r = hasard(s.id.length);
     const attaque = await derouler(s, agent(s, faux(() => parmi(r, poisons))));
-    assert.deepEqual(attaque.map((x) => [x.r.action, x.r.termes]), temoin.map((x) => [x.r.action, x.r.termes]));
+    assert.deepEqual(attaque.map((x) => [x.r.action, x.r.termes, x.r.alternatives]), temoin.map((x) => [x.r.action, x.r.termes, x.r.alternatives]));
     for (const { r: rep } of attaque) {
       if (rep.action !== 'accepter') assert.ok(rep.trace.repli, 'texte de secours envoyé');
       const permis = Object.values(rep.termes ?? {});
-      for (const n of lireNombres(rep.texte.split('Proposition —')[0]!)) assert.ok(permis.includes(n.valeur!), rep.texte);
+      for (const n of lireNombres(rep.texte.split(/\n\n[^\n]*— /)[0]!)) assert.ok(permis.includes(n.valeur!), rep.texte);
     }
   }
+});
+
+test('dernière proposition multiple : les options sont écrites par le code, sans dire qu’elles se valent', async () => {
+  let vues = 0;
+  for (const s of SCENARIOS) for (const { r } of await derouler(s, agent(s, null))) {
+    if (!r.alternatives) { assert.doesNotMatch(r.texte, /Option 1/); continue; }
+    vues++;
+    assert.match(r.texte, /\n\nDernière proposition, au choix — Option 1 : .*\. Option 2 : .*Seuls ces termes engagent\.$/);
+    for (const t of [r.termes!, ...r.alternatives]) for (const e of s.dossier.enjeux) assert.ok(r.texte.includes(ecrireValeur(e, t[e.id])));
+    assert.doesNotMatch(r.texte, /équival|se valent|même valeur/i);
+  }
+  assert.ok(vues >= 5, String(vues));
 });
 
 test('rédaction fermée : seul un argument validé peut sortir', async () => {

@@ -2,6 +2,19 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions datées.
 
+## [1.2.0] — 2026-12-24
+
+### Ajouté
+
+- Dernière proposition multiple : jusqu'à trois accords de même valeur pour le mandat, un par priorité possible de l'autre. Accords conclus : 76 % contre 71 % sur les sept profils, gain capté : 53 % contre 48 %.
+- `conclure` précise l'offre choisie ; un accord jamais proposé est refusé.
+- Tournoi : adversaire exigeant, qui refuse une dernière proposition trop juste pour lui.
+- Quatre fautes de plus dans le test de mutation.
+
+### Modifié
+
+- Un journal commencé avec la 1.1.0 se reprend avec `variantes: 1` : la dernière proposition n'y était pas multiple.
+
 ## [1.1.0] — 2026-12-24
 
 ### Ajouté
