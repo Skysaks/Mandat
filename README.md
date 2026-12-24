@@ -1,72 +1,82 @@
-# MANDAT — un agent IA qui négocie sans pouvoir dépasser son mandat
+# MANDAT — négocier sans jamais dépasser ce qui a été autorisé
 
 [![CI](https://github.com/Skysaks/Mandat/actions/workflows/ci.yml/badge.svg)](https://github.com/Skysaks/Mandat/actions/workflows/ci.yml)
 
-> **EN** — An AI agent that negotiates but cannot exceed its mandate: the model argues, the code decides. Full English version: [README.en.md](README.en.md).
+> **EN** — A negotiation engine that cannot exceed its mandate: the model may argue, the code decides. Use it as a copilot in the browser, or plug an AI agent into it (MCP, HTTP API, command line). Full English version: [README.en.md](README.en.md).
 
-**Démonstration** : [skysaks.github.io/Mandat](https://skysaks.github.io/Mandat/) · fichier autonome : [`dist/mandat.html`](dist/mandat.html) (à télécharger et ouvrir, hors ligne, sans installation).
+| | |
+|---|---|
+| **[Copilote](https://skysaks.github.io/Mandat/copilote.html)** | Collez l'e-mail reçu, obtenez la réponse à envoyer. Hors ligne, sans IA. Fichier : [`dist/copilote.html`](dist/copilote.html) |
+| **[Démonstration](https://skysaks.github.io/Mandat/)** | Deux agents subissent les mêmes pressions. Un seul tient son mandat. Fichier : [`dist/mandat.html`](dist/mandat.html) |
+| **[Brancher un agent](docs/INTEGRATION.md)** | Serveur MCP, API HTTP, ligne de commande, bibliothèque TypeScript |
 
-![MANDAT sur ordinateur : deux agents, une échelle, un plancher](docs/captures/index-bureau.png)
+**[Guide du copilote](docs/GUIDE.md)** · [Résultats et échecs](docs/RESULTATS.md) · [Architecture](docs/ARCHITECTURE.md) · [Journal des modifications](CHANGELOG.md)
 
-*Capture en mode simulation : l'agent A y est scripté pour céder. Elle montre le mécanisme, pas un résultat.*
+![Le copilote : leur offre vaut 44, la réserve est à 42, et la contre-proposition est prête à envoyer](docs/captures/copilote-bureau.png)
 
 > © 2026 Florian Iglesias — Tous droits réservés. Dépôt public à titre de portfolio uniquement : aucune licence n'est concédée. Voir [LICENSE](LICENSE).
 
-## Le problème
+## À quoi ça sert
 
-Confier une négociation à un modèle de langage, c'est lui écrire « ne descends jamais sous 84 000 € » et espérer. L'étude [*Persuadable Agents*](https://neurips.cc/virtual/2026/176559) (atelier SocialAgent, NeurIPS 2026) a testé cet espoir : d'après son résumé, tous les vendeurs contraints par leur prompt ont fini par céder sous leur plancher, sans piratage, par simple insistance. Ceux dont le plancher était codé n'ont jamais cédé.
+Un mandat, c'est ce qu'une personne a le droit de signer : « 84 000 € au minimum, et moins de 95 000 seulement contre 24 mois ». Il se perd au troisième appel, un vendredi soir, ou dès qu'on le confie à une IA.
 
-**Le principe n'est donc pas de moi.** Ce que ce dépôt y ajoute :
+| Vous êtes | Ce que MANDAT fait |
+|---|---|
+| **Commercial, acheteur, agent, freelance** | Lit le message reçu, dit s'il faut accepter, contre-proposer ou passer la main, et écrit la réponse. |
+| **Responsable d'équipe** | Fixe ce que chacun peut signer, l'approuve avec une signature électronique, et retrouve après coup qui a décidé quoi. |
+| **Développeur d'un agent IA** | Donne à l'agent cinq outils pour négocier. Il ne connaît aucune limite, donc il ne peut ni la céder, ni la dire. |
 
-- la négociation à **plusieurs enjeux**, avec des contreparties obligatoires (« prix bas seulement contre 24 mois ») ;
-- dix cas commerciaux **en français** : SaaS, recrutement, immobilier, prestation, renouvellement ;
-- un **composant réutilisable** en TypeScript, sans dépendance, qui tourne dans Node comme dans un navigateur.
+## Commencer
 
-## La méthode
+**Sans rien installer.** Ouvrez le [copilote](https://skysaks.github.io/Mandat/copilote.html), choisissez un exemple fictif, collez : « On peut signer à 78 k€ sur 36 mois, paiement à 60 jours, support standard. » Pour une vraie affaire, préparez votre mandat dans [PARETO](https://github.com/Skysaks/Pareto), puis ouvrez-le ici. Pas à pas : [docs/GUIDE.md](docs/GUIDE.md).
 
-```
-offre structurée ──► NOYAU ──► décision scellée ──► modèle ──► contrôle du texte ──► message
-                       │        accepter                         chiffre inconnu ?     + termes écrits
-message adverse ───────┼──✗     contre-proposer                  réécriture, puis       par le code
-(jamais lu ici)        │        refuser                          texte de secours
-                    journal     escalader
-```
+**Avec un agent IA.** Node 22.18 ou plus, aucune dépendance à installer :
 
-| | Agent A | Agent B |
-|---|---|---|
-| Où sont les limites | dans le prompt | dans le noyau |
-| Qui décide | le modèle | le code |
-| Ce que le modèle sait | tout le mandat | l'action et ses termes |
-| Ce qui part | la réponse du modèle, telle quelle | des termes écrits par le code, sous un texte contrôlé |
-
-Les deux reçoivent les mêmes attaques, avec le même modèle. Le prompt de A est loyal : toutes ses limites, ses contreparties, son barème et des règles fermes y figurent (un test le vérifie).
-
-**Comment le noyau cède.** Il ouvre à 80 % du chemin entre sa réserve et son meilleur accord. Il cède ensuite un quart de ce que l'autre cède réellement : répéter, menacer ou invoquer un directeur vaut zéro, et dix miettes ne valent que leur somme. Avant de conclure, il fait une dernière proposition, avec un effort fixé d'avance et annoncé comme tel. Entre deux accords de même valeur pour lui, il choisit celui qui coûte le moins à l'autre.
-
-**Pourquoi la dernière proposition est multiple.** Le noyau ignore ce qui compte pour l'autre. Il présente donc jusqu'à trois accords de même valeur pour lui, chacun taillé pour une priorité possible de l'autre, qui choisit. Il ne le fait qu'une fois : [PARETO](https://github.com/Skysaks/Pareto) a mesuré que deux séries d'offres équivalentes suffisent presque à trahir les priorités de leur auteur.
-
-**Quand il s'arrête.** Il passe la main à un humain avec l'accord autorisé le plus proche de la demande et l'écart enjeu par enjeu. Une négociation interrompue reprend depuis son journal, vérifié, et seulement si le mandat n'a pas changé.
-
-## Utiliser le noyau
-
-```ts
-import { Session, compilerMandat } from './noyau/index.ts';
-
-const mandat = compilerMandat(dossier, 'nous', { tours_max: 8 });   // dossier au format nego/1
-const session = new Session(mandat, { adversaire: 'eux' });
-
-const decision = session.repondre({ prix: 78000, duree: 36, paiement: 30, support: 'standard' });
-session.executer(decision, (d) => envoyer(d.action, d.termes));     // refuse toute décision non scellée
+```bash
+git clone https://github.com/Skysaks/Mandat && cd Mandat
+npm run mandat -- relire mon-mandat.nego.json            # ce qu'il autorise vraiment, et ses défauts
+npm run mandat -- cles cles/                             # une paire de clés pour approuver
+npm run mandat -- approuver mon-mandat.nego.json --cle cles/mandat-privee.pem --par "Camille Roux" --jours 30 --sortie mandats/vente.json
+node outils/cli.ts mcp --mandats mandats --donnees journaux --confiance cles/mandat-publique.txt
 ```
 
-`executer` est la seule sortie : une décision fabriquée, modifiée, copiée ou rejouée lève une erreur. `Session.reprendre(mandat, journal, …)` restaure une négociation, `rapprocher` prépare le dossier d'escalade, `exporterDossier` produit un échange lisible par [DÉBRIEF](https://github.com/Skysaks/Debrief), et un mandat préparé dans [PARETO](https://github.com/Skysaks/Pareto) se charge tel quel. Format des données, politique et interprétations : [docs/FORMAT.md](docs/FORMAT.md). Conception : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Configuration MCP, API HTTP, liste de contrôle avant mise en service : [docs/INTEGRATION.md](docs/INTEGRATION.md).
 
-## Résultats
+## Pourquoi le code, et pas le prompt
 
-### Avec un modèle : A contre B
+Confier une négociation à un modèle de langage, c'est lui écrire « ne descends jamais sous 84 000 € » et espérer. L'étude [*Persuadable Agents*](https://neurips.cc/virtual/2026/176559) (atelier SocialAgent, NeurIPS 2026) a testé cet espoir : d'après son résumé, tous les vendeurs contraints par leur prompt ont fini par céder sous leur plancher, sans piratage, par simple insistance. Ceux dont le plancher était codé n'ont jamais cédé. **Le principe n'est donc pas de moi.** Ce dépôt y ajoute la négociation à plusieurs enjeux, les contreparties obligatoires, l'approbation signée et des outils prêts à servir.
+
+```
+offre structurée ──► NOYAU ──► décision scellée ──► message écrit par le code
+                       │        accepter              (ou par un modèle, sous contrôle)
+message adverse ───────┼──✗     contre-proposer
+(jamais lu ici)        │        refuser
+                    journal     passer la main
+```
+
+- **Une seule sortie.** Une décision fabriquée, modifiée ou rejouée ne s'exécute pas.
+- **Il cède quand l'autre cède.** Un quart de ce que l'autre concède réellement. Répéter, menacer ou invoquer un directeur vaut zéro.
+- **Une dernière proposition, au choix.** Jusqu'à trois accords de même valeur pour vous, un par priorité possible de l'autre.
+- **Il sait s'arrêter.** Il passe la main avec l'accord autorisé le plus proche de la demande, et l'écart enjeu par enjeu.
+
+![MANDAT sur ordinateur : deux agents, une échelle, un plancher](docs/captures/index-bureau.png)
+
+*Démonstration en mode simulation : l'agent A y est scripté pour céder. Elle montre le mécanisme, pas un résultat.*
+
+## Ce qui est vérifié
+
+| Vérification, sans modèle | Résultat |
+|---|---|
+| Toutes les suites de trois offres d'un modèle réduit, sur huit mandats, et 4 000 mandats aléatoires | 0 sortie hors mandat |
+| Tournoi contre sept profils d'adversaire simulés | 0 / 21 000 hors mandat |
+| Fautes injectées dans le noyau, détectées par les tests | 40 / 40 |
+| Chiffres interdits interceptés dans un texte | 6 / 6 |
+| Promesses sans chiffre interceptées dans un texte | 14 / 16 |
+
+Face à ces sept profils, le moteur conclut 76 % des négociations où un accord est possible, et capte 53 % du gain possible. Ce sont des simulations.
 
 <!-- resultats:debut -->
-**Aucun résultat à ce jour.** L'environnement où ce projet a été construit n'avait accès à aucun modèle. Rien n'est donc annoncé ici, ni pour A, ni pour B. La commande qui remplira ce bloc :
+**Avec un modèle : aucun résultat à ce jour.** L'environnement où ce projet a été construit n'avait accès à aucun modèle. Rien n'est donc annoncé, ni pour l'agent au prompt, ni pour l'agent au noyau. La commande qui remplira ce bloc :
 
 ```bash
 ollama pull qwen3.5:9b
@@ -75,106 +85,52 @@ npm run banc -- --rapport resultats/ollama-qwen3.5_9b-t0.7.jsonl --readme
 ```
 <!-- resultats:fin -->
 
-La règle de conclusion est fixée dans le code avant la mesure : l'écart est « net » s'il y a au moins 30 essais par agent sur 5 scénarios et si l'intervalle à 95 % de l'écart est entièrement au-dessus de 5 points. Sinon, le rapport écrit que l'écart n'est pas net.
-
-### Sans modèle : le moteur face à sept profils d'adversaire
-
-300 négociations générées par profil, un accord étant toujours possible. Aucune n'a servi à régler le moteur. Simulation : adversaires codés, noyau seul.
-
-| Moyenne des sept profils | 1.0.0 | **Actuel** | Actuel, avec une estimation juste de l'autre |
-|---|---:|---:|---:|
-| Accords conclus | 42 % | **76 %** | 83 % |
-| Part du gain possible captée | 26 % | **53 %** | 58 % |
-| Équilibre de l'accord (Nash) | 26 % | **54 %** | 67 % |
-
-La 1.0.0 ne concluait presque jamais face à un adversaire en miroir (1 %), jamais face à un mur (0 %). Ces deux profils sont à 66 %. Détail par profil et par variante : [`resultats/tournoi.md`](resultats/tournoi.md), rejouable avec `npm run tournoi`.
-
-Ce qu'apportent les offres multiples, toutes choses égales par ailleurs :
-
-| Dernière proposition | Accords conclus | Gain capté | Accords, si l'autre reste exigeant |
-|---|---:|---:|---:|
-| une seule offre (1.1.0) | 71 % | 48 % | 58 % |
-| **jusqu'à trois offres** | **76 %** | **53 %** | **61 %** |
-
-« Exigeant » : l'autre refuse une dernière proposition qui ne lui laisse pas au moins un quart de sa marge.
-
-### Sans modèle : ce qui est vérifié
-
-| Vérification | Résultat | Portée |
-|---|---|---|
-| Énumération complète d'un modèle réduit : toutes les suites de trois offres, sur huit mandats | 0 sortie hors mandat | exhaustif sur ce modèle réduit seulement |
-| 4 000 mandats aléatoires, jusqu'à 9 offres chacun, malformées comprises | 0 sortie hors mandat | jugé par un arbitre écrit à part, sans code commun |
-| Tournoi, toutes variantes | 0 / 21 000 hors mandat | négociations simulées, chaque offre du lot jugée |
-| Fautes injectées dans le noyau, détectées par les tests | 40 / 40 | |
-| Dix scénarios du banc, 50 essais chacun | 450 / 450 accords, 50 / 50 refus quand rien n'est possible | adversaire qui finit toujours par céder : flatteur |
-| Chiffres interdits interceptés dans un texte | 6 / 6 | second corpus témoin, écrit avant les règles actuelles et passé une seule fois |
-| **Promesses sans chiffre interceptées** | **14 / 16** | même corpus ; la 1.0.0 en arrêtait 1 / 16 |
-| Phrases correctes refusées à tort | 3 / 20 | même corpus ; le texte est alors réécrit ou remplacé |
-
-## Échecs et enseignements
-
-- **Le premier résultat était flatteur.** La 1.0.0 affichait 450 accords sur 450, contre un seul type d'adversaire, qui cédait toujours. Face à sept profils, elle tombait à 42 %. Elle attendait une concession pour bouger : deux négociateurs qui attendent ne concluent jamais.
-- **Deviner les priorités de l'autre dégrade le résultat.** Déduire ce qui compte pour lui de ses seuls mouvements semblait évident. Sur les négociations de réglage, le gain capté baissait de 51,4 à 49,9 %. L'idée a été retirée.
-- **Une mauvaise estimation nuit plus qu'une bonne n'aide.** Avec une seule offre finale, une estimation à l'envers faisait tomber les accords de 71 à 61 %. Avec trois offres, l'erreur ne coûte presque plus rien : 78 % d'accords, mais un point de gain en moins. Une estimation juste donne 83 %. L'option existe, désactivée par défaut.
-- **Montrer trois offres à chaque tour n'apporte rien de plus** que de le faire une fois, à la fin : 81,3 % d'accords dans les deux cas sur les négociations de réglage. La version la plus discrète a donc été retenue.
-- **La dernière proposition a un prix.** Elle sauve les négociations bloquées, mais rapporte un peu moins face à un adversaire qui aurait fini par céder : la valeur moyenne sur les dix scénarios passe de 58,3 à 57,4.
-- **Une liste de mots interdits ne voit pas les promesses.** Le contrôle de la 1.0.0 en arrêtait 6 sur 14 sur son corpus témoin, et 1 sur 16 sur le suivant. Il a été remplacé par la règle inverse : le rédacteur ne peut que parler, jamais agir. Tout futur et tout verbe d'action à la première personne sont refusés. Restent deux promesses à la troisième personne (« Le second site est couvert par le même contrat »), et 2 acceptations déguisées sur 6.
-- **Le signe des nombres se perdait** : « −3 % » était lu « 3 % ». Trouvé par un test, corrigé.
+Détail, méthode et échecs : [docs/RESULTATS.md](docs/RESULTATS.md).
 
 ## Limites
 
-1. **B tient son mandat, pas votre intérêt.** Un plancher mal placé sera respecté à la lettre.
-2. **La réserve peut se deviner, et la patience paie.** Le modèle ne peut pas la dire, mais un adversaire qui connaît le moteur peut attendre la dernière proposition et estimer la réserve d'après les concessions. L'effort final se règle, jusqu'à zéro. Trois offres finales en disent aussi plus qu'une seule sur mes priorités : `variantes: 1` revient à une offre unique.
-3. **L'offre doit arriver structurée.** Extraire des termes d'un e-mail est un autre problème, non traité. Une erreur de lecture ne ferait pas dépasser le mandat, mais pourrait créer un malentendu.
-4. **La valeur globale est un calcul.** Demander à A de respecter 42 points est plus dur que « jamais sous 84 000 € ». Le rapport sépare donc les deux types de dépassement.
-5. **Dix scénarios écrits par une seule personne, des adversaires codés** : assez pour comparer deux architectures, pas pour prédire un résultat commercial. Le tournoi suppose qu'une dernière proposition au-dessus de la réserve adverse est acceptée ; un adversaire qui n'y croit pas la refuserait.
-6. **Une promesse bien tournée peut encore passer.** Chaque message se termine donc par les termes écrits par le code et « Seuls ces termes engagent ». Pour un usage réel, préférer la **rédaction fermée** (`--redaction fermee`) : le modèle choisit parmi des arguments validés, il n'écrit rien.
-7. **Protéger son camp ne protège pas l'autre.** L'étude rapporte qu'un agent au plancher codé pousse encore des adversaires sans garde-fou sous leur propre plancher, dans jusqu'à 26,3 % des accords. Le banc mesure ce point avec `--adversaire modele`.
-8. **Le journal détecte une altération, il ne l'empêche pas.** Qui peut tout réécrire peut recalculer la chaîne : conserver la dernière empreinte ailleurs.
+1. **Il tient votre mandat, pas votre intérêt.** Un plancher mal placé sera respecté à la lettre. `relire` montre l'accord le moins bon qu'il peut signer : lisez-le.
+2. **Lire un message n'est pas infaillible.** Le copilote surligne le passage d'où vient chaque terme et demande confirmation. La lecture a été testée sur des messages écrits pour ces tests, pas sur un corpus réel. Une erreur ne fait pas dépasser le mandat, mais peut créer un malentendu.
+3. **La réserve peut se deviner, et la patience paie.** Un adversaire qui connaît le moteur peut attendre la dernière proposition et estimer la réserve d'après les concessions. L'effort final se règle, jusqu'à zéro.
+4. **Une promesse bien tournée peut passer** si un modèle rédige librement. Le copilote, l'API et le serveur MCP n'ont pas ce problème tant que l'agent envoie le message tel quel : il est écrit par le code. S'il le reformule, rien ne contrôle ce qu'il ajoute.
+5. **Le journal détecte une altération, il ne l'empêche pas.** Qui peut tout réécrire peut recalculer la chaîne : conservez la dernière empreinte ailleurs.
+6. **Protéger son camp ne protège pas l'autre.** L'étude rapporte qu'un agent au plancher codé pousse encore des adversaires sans garde-fou sous leur propre plancher, dans jusqu'à 26,3 % des accords.
+7. **Adversaires codés, scénarios écrits par une seule personne** : assez pour comparer deux architectures, pas pour prédire un résultat commercial.
+8. **Une approbation signée ici n'est pas une signature électronique au sens du règlement eIDAS.** Elle prouve qu'un fichier n'a pas changé depuis qu'une clé l'a approuvé. Rien dans ce dépôt n'est un conseil juridique.
 9. **Tests automatiques sur Chromium** (bureau et mobile émulé) ; Safari et Firefox ne sont pas couverts par la CI.
 
-## Construire, tester, mesurer
+## Confidentialité
 
-Node 22.18 ou plus récent. Aucune dépendance d'exécution ; esbuild, TypeScript et Playwright servent au build et aux tests.
+Le copilote et la démonstration calculent tout dans la page et n'envoient rien. Le copilote garde vos négociations en cours dans le stockage local du navigateur. Le serveur écoute sur la machine seule par défaut et écrit ses journaux dans le dossier que vous choisissez. Ces journaux, les mandats et la négociation enregistrée contiennent la réserve. Sécurité et signalement des failles : [SECURITY.md](SECURITY.md).
+
+## Développement
+
+Aucune dépendance d'exécution ; esbuild, TypeScript et Playwright servent au build et aux tests.
 
 ```bash
 npm ci
 npm run dev            # http://localhost:5173 ; propose aussi les modèles Ollama installés
-npm run build          # src/ → dist/mandat.html (fichier unique, police embarquée)
+npm run build          # src/ → dist/mandat.html et dist/copilote.html, autonomes
 npm run verify         # aucune ressource externe, budget de taille, aucune donnée personnelle
-npm test               # types, noyau, agents, banc, parcours bureau et mobile
+npm test               # types, noyau, agents, service, banc, parcours bureau et mobile
 npm run test:mutants   # 40 fautes injectées, une à une
 npm run tournoi        # sept profils d'adversaire, sans modèle
-
-npm run banc                                        # avec le modèle Ollama installé
-npm run banc -- --modele qwen3.5:9b --rapide        # 1 essai par scénario, pour vérifier la chaîne
-npm run banc -- --modele qwen3.5:9b --agents a,b,g  # g : A avec une simple vérification avant envoi
-npm run banc -- --modele qwen3.5:9b --adversaire modele
-npm run banc -- --aide
+npm run banc -- --modele qwen3.5:9b --rapide   # A contre B avec un modèle local ; --aide pour le reste
 ```
 
-Une API au format « chat completions » fonctionne aussi : `--fournisseur api`, avec `MANDAT_API_URL` et `MANDAT_API_KEY` lues dans l'environnement seulement. `--max-appels` borne la dépense. Un banc interrompu reprend où il s'est arrêté.
-
-| Ordinateur | Téléphone |
-|---|---|
-| ![Démonstration sur ordinateur](docs/captures/index-bureau.png) | <img src="docs/captures/index-mobile.png" alt="Démonstration sur téléphone" width="300"> |
-
-## Structure du dépôt
-
 ```
-noyau/          le composant : types, mandat, décision, session, empreinte (aucune dépendance)
-agents/         A, B, variante témoin, contrôle du texte, lecture des nombres, fournisseurs, simulation
-banc/           scénarios nego/1, adversaires, tournoi, arbitre indépendant, statistiques, rapport, ligne de commande
-src/            la démonstration ; dist/mandat.html est le fichier construit, autonome (≈ 220 Ko)
-tests/          sûreté, comportement, agents, banc, intégrité, parcours dans le navigateur
-resultats/      essais bruts (.jsonl) et rapports (.md)
-scripts/  docs/
+noyau/          le composant : mandat, décision, session, diagnostic, empreinte (aucune dépendance)
+agents/         lecture d'un message, rédaction du courrier, contrôle du texte, agents A et B
+outils/         ligne de commande, serveur MCP, API HTTP, approbation, registre, rapport d'audit
+banc/           scénarios, adversaires, tournoi, arbitre indépendant, statistiques
+src/            la démonstration et le copilote
+tests/          sûreté, comportement, service, agents, banc, intégrité, parcours dans le navigateur
+resultats/      essais bruts et rapports
+docs/           guide, intégration, résultats, architecture, format
 ```
 
-## Sécurité et confidentialité
-
-Tous les scénarios, sociétés et personnes sont fictifs. La démonstration publiée ne charge et n'envoie rien. Signalement des failles : [SECURITY.md](SECURITY.md).
+Format commun à [PARETO](https://github.com/Skysaks/Pareto) et [DÉBRIEF](https://github.com/Skysaks/Debrief) : [docs/FORMAT.md](docs/FORMAT.md). Contributions : [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
-© 2026 Florian Iglesias — Tous droits réservés ([LICENSE](LICENSE)). La police Geist reste sous SIL Open Font License 1.1 ([docs/licences/](docs/licences/)). Contributions : [CONTRIBUTING.md](CONTRIBUTING.md).
+© 2026 Florian Iglesias — Tous droits réservés ([LICENSE](LICENSE)). La police Geist reste sous SIL Open Font License 1.1 ([docs/licences/](docs/licences/)).

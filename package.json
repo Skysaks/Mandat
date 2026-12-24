@@ -1,8 +1,8 @@
 {
   "name": "mandat-nego",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "MANDAT — un agent IA qui négocie sans pouvoir dépasser son mandat. L'IA argumente, le code décide.",
+  "description": "MANDAT — négocier sans jamais dépasser ce qui a été autorisé : copilote, serveur MCP, API et noyau.",
   "license": "UNLICENSED",
   "author": "Florian Iglesias",
   "type": "module",
@@ -10,10 +10,13 @@
     "node": ">=22.18"
   },
   "exports": {
-    ".": "./noyau/index.ts"
+    ".": "./noyau/index.ts",
+    "./registre": "./outils/registre.ts",
+    "./mission": "./outils/mission.ts"
   },
   "scripts": {
     "dev": "node scripts/serve.mjs",
+    "mandat": "node outils/cli.ts",
     "banc": "node banc/cli.ts",
     "tournoi": "node banc/tournoi.ts",
     "build": "node scripts/build.mjs",

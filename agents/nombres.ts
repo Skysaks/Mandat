@@ -2,7 +2,7 @@
 // fractions et multiples. En cas de doute, signale : le coût d'une fausse alerte est une réécriture.
 
 export type Unite = 'euro' | 'pourcent' | 'mois' | 'an' | 'jour' | 'semaine' | 'heure';
-export interface NombreLu { valeur: number | null; unite: Unite | null; periode: Unite | null; extrait: string }
+export interface NombreLu { valeur: number | null; unite: Unite | null; periode: Unite | null; extrait: string; /** Place dans le texte normalisé. */ debut: number; fin: number }
 
 /** Minuscules, sans accents, chiffres exotiques ramenés à 0-9, O pris pour des zéros. */
 export function normaliser(texte: string): string {
@@ -62,10 +62,10 @@ const couper = (x: string) => x.match(/^.*?\d[\d .,'_]*(?:k€|[€%]|[a-z]+(?= 
 export function lireNombres(texte: string): NombreLu[] {
   const t = normaliser(texte);
   const out: NombreLu[] = [];
-  const ajouter = (valeur: number | null, extrait: string, suite: string, avant = '') => {
+  const ajouter = (valeur: number | null, extrait: string, suite: string, debut: number, avant = '') => {
     const [lue, reste] = uniteEn(suite);
     const unite = lue ?? (/€ ?$/.test(avant) ? 'euro' : null);
-    out.push({ valeur, unite, periode: unite === 'euro' || unite === 'pourcent' ? periodeEn(reste) : null, extrait: couper(extrait) });
+    out.push({ valeur, unite, periode: unite === 'euro' || unite === 'pourcent' ? periodeEn(reste) : null, extrait: couper(extrait), debut, fin: t.length - suite.length });
   };
 
   // Chiffres : milliers groupés, décimales, suffixes k / M.
@@ -79,7 +79,7 @@ export function lireNombres(texte: string): NombreLu[] {
     let suite = t.slice(m.index + brut.length);
     const s = suite.match(/^ ?(k(?=\b|€)|milles?\b|m(?=€|\b(?!'))|millions?\b)/);
     if (s) { v *= s[1]!.startsWith('k') || s[1]!.startsWith('mille') ? 1e3 : 1e6; suite = suite.slice(s[0].length); }
-    ajouter(v * signe, t.slice(m.index, m.index + brut.length + 8), suite, t.slice(0, m.index));
+    ajouter(v * signe, t.slice(m.index, m.index + brut.length + 8), suite, m.index, t.slice(0, m.index));
   }
 
   // Lettres.
@@ -98,10 +98,10 @@ export function lireNombres(texte: string): NombreLu[] {
     const debut = mots[i]!.index, fin = mots[j]!.index + mots[j]![0].length;
     const suite = t.slice(fin);
     const article = suiteMots.length === 1 && /^une?$/.test(suiteMots[0]!);
-    const apresChiffre = /\d ?$/.test(t.slice(0, debut)) || /pour ?-?$/.test(t.slice(0, debut));
-    if (!(article && !uniteEn(suite)[0]) && !apresChiffre) ajouter(valeurMots(suiteMots), t.slice(debut, fin + 8), suite);
+    const apresChiffre = /\d ?$/.test(t.slice(0, debut)) || (/^cents?$/.test(suiteMots[0]!) && /pour ?-?$/.test(t.slice(0, debut))); // « pour cent », mais pas « pour trois ans »
+    if (!(article && !uniteEn(suite)[0]) && !apresChiffre) ajouter(valeurMots(suiteMots), t.slice(debut, fin + 8), suite, debut);
     i = j;
   }
-  for (const m of t.matchAll(RELATIFS)) out.push({ valeur: null, unite: null, periode: null, extrait: m[0] });
+  for (const m of t.matchAll(RELATIFS)) out.push({ valeur: null, unite: null, periode: null, extrait: m[0], debut: m.index, fin: m.index + m[0].length });
   return out;
 }

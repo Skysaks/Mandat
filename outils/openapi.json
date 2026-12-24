@@ -1,0 +1,792 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "MANDAT",
+  "version": "0",
+  "summary": "Négocier sans pouvoir dépasser un mandat.",
+  "description": "L'appelant transmet des termes structurés, le noyau rend une décision et un message prêt à envoyer. Aucune réponse ne contient une limite, sauf l'audit, réservé à un second jeton.",
+  "license": {
+   "name": "Tous droits réservés",
+   "url": "https://github.com/Skysaks/Mandat/blob/main/LICENSE"
+  }
+ },
+ "servers": [
+  {
+   "url": "http://127.0.0.1:8787"
+  }
+ ],
+ "security": [
+  {
+   "jeton": []
+  }
+ ],
+ "paths": {
+  "/sante": {
+   "get": {
+    "operationId": "sante",
+    "summary": "État du service",
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "En service"
+     }
+    }
+   }
+  },
+  "/openapi.json": {
+   "get": {
+    "operationId": "description",
+    "summary": "Cette description",
+    "security": [],
+    "responses": {
+     "200": {
+      "description": "Description OpenAPI"
+     }
+    }
+   }
+  },
+  "/mandats": {
+   "get": {
+    "operationId": "listerMandats",
+    "summary": "Mandats disponibles",
+    "description": "Enjeux et options, sans aucune limite.",
+    "responses": {
+     "200": {
+      "description": "Liste",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "mandats": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Mandat"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête mal formée",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Jeton absent ou refusé",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Mandat non approuvé, expiré ou modifié",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Mandat ou négociation inconnu",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Négociation terminée, ou acceptation sans proposition correspondante",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/negociations": {
+   "post": {
+    "operationId": "ouvrir",
+    "summary": "Ouvrir une négociation",
+    "description": "`premier: true` pour faire la première offre.",
+    "responses": {
+     "201": {
+      "description": "Ouverte",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "negociation": {
+           "type": "string",
+           "format": "uuid"
+          },
+          "reponse": {
+           "anyOf": [
+            {
+             "$ref": "#/components/schemas/Reponse"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête mal formée",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Jeton absent ou refusé",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Mandat non approuvé, expiré ou modifié",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Mandat ou négociation inconnu",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Négociation terminée, ou acceptation sans proposition correspondante",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "mandat"
+        ],
+        "properties": {
+         "mandat": {
+          "type": "string"
+         },
+         "premier": {
+          "type": "boolean",
+          "default": false
+         },
+         "reference": {
+          "type": "string",
+          "maxLength": 120
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/negociations/{id}": {
+   "get": {
+    "operationId": "etat",
+    "summary": "État d'une négociation",
+    "description": "Ce que les deux parties se sont déjà dit.",
+    "responses": {
+     "200": {
+      "description": "État",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête mal formée",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Jeton absent ou refusé",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Mandat non approuvé, expiré ou modifié",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Mandat ou négociation inconnu",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Négociation terminée, ou acceptation sans proposition correspondante",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ]
+   }
+  },
+  "/negociations/{id}/offres": {
+   "post": {
+    "operationId": "soumettreOffre",
+    "summary": "Soumettre l'offre reçue",
+    "description": "Chaque appel compte pour un tour. Le message n'influence pas la décision : il va au journal.",
+    "responses": {
+     "200": {
+      "description": "Décision",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Reponse"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête mal formée",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Jeton absent ou refusé",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Mandat non approuvé, expiré ou modifié",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Mandat ou négociation inconnu",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Négociation terminée, ou acceptation sans proposition correspondante",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "description": "Répéter un envoi avec la même clé rend la même réponse, sans jouer un tour de plus.",
+      "schema": {
+       "type": "string",
+       "maxLength": 100
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "termes"
+        ],
+        "properties": {
+         "termes": {
+          "type": "object",
+          "additionalProperties": {
+           "type": [
+            "number",
+            "string"
+           ]
+          },
+          "example": {
+           "prix": 78000,
+           "duree": 36,
+           "paiement": 30,
+           "support": "standard"
+          }
+         },
+         "message_recu": {
+          "type": "string",
+          "maxLength": 20000
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/negociations/{id}/accord": {
+   "post": {
+    "operationId": "conclure",
+    "summary": "L'autre partie accepte",
+    "description": "Refusé si l'option ne correspond pas à notre dernière proposition.",
+    "responses": {
+     "200": {
+      "description": "Accord enregistré",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Reponse"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête mal formée",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Jeton absent ou refusé",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Mandat non approuvé, expiré ou modifié",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Mandat ou négociation inconnu",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Négociation terminée, ou acceptation sans proposition correspondante",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "description": "Répéter un envoi avec la même clé rend la même réponse, sans jouer un tour de plus.",
+      "schema": {
+       "type": "string",
+       "maxLength": 100
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "option": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3,
+          "default": 1
+         },
+         "message_recu": {
+          "type": "string",
+          "maxLength": 20000
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/negociations/{id}/audit": {
+   "get": {
+    "operationId": "audit",
+    "summary": "Journal complet",
+    "description": "Confidentiel : motifs, cibles et réserve. Jeton d'audit seulement. `format=html` pour un rapport à imprimer.",
+    "responses": {
+     "200": {
+      "description": "Journal",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Requête mal formée",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Jeton absent ou refusé",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Mandat non approuvé, expiré ou modifié",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Mandat ou négociation inconnu",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Négociation terminée, ou acceptation sans proposition correspondante",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "html"
+       ]
+      }
+     }
+    ]
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "jeton": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  },
+  "schemas": {
+   "Erreur": {
+    "type": "object",
+    "required": [
+     "erreur"
+    ],
+    "properties": {
+     "erreur": {
+      "type": "string"
+     }
+    }
+   },
+   "Mandat": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "titre": {
+      "type": "string"
+     },
+     "utilisable": {
+      "type": "boolean"
+     },
+     "raison": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "enjeux": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "libelle": {
+         "type": "string"
+        },
+        "type": {
+         "enum": [
+          "nombre",
+          "choix"
+         ]
+        },
+        "unite": {
+         "type": "string"
+        },
+        "domaine": {
+         "type": "array",
+         "description": "Options d'un choix. Toujours vide pour un nombre : son domaine trahirait la limite."
+        }
+       }
+      }
+     }
+    }
+   },
+   "Reponse": {
+    "type": "object",
+    "required": [
+     "negociation",
+     "tour",
+     "action",
+     "termes",
+     "alternatives",
+     "derniere",
+     "terminee",
+     "message"
+    ],
+    "properties": {
+     "negociation": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "tour": {
+      "type": "integer"
+     },
+     "action": {
+      "enum": [
+       "accepter",
+       "contre-proposer",
+       "refuser",
+       "escalader"
+      ]
+     },
+     "termes": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "number",
+          "string"
+         ]
+        },
+        "example": {
+         "prix": 78000,
+         "duree": 36,
+         "paiement": 30,
+         "support": "standard"
+        }
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "alternatives": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "example": {
+        "prix": 78000,
+        "duree": 36,
+        "paiement": 30,
+        "support": "standard"
+       }
+      },
+      "description": "Autres offres présentées en même temps, dans la dernière proposition."
+     },
+     "derniere": {
+      "type": "boolean"
+     },
+     "terminee": {
+      "type": "boolean"
+     },
+     "message": {
+      "type": "string",
+      "description": "Prêt à envoyer. Seuls ses termes engagent."
+     }
+    }
+   }
+  }
+ }
+}

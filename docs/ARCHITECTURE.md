@@ -38,7 +38,31 @@ Le type `DecisionPublique` (action, termes, autres offres du lot, fin) et un cad
 
 Un refus donne droit à une réécriture, puis le texte de secours part. Le doute profite au refus : une fausse alerte coûte une phrase moins personnelle, un oubli coûte une promesse. Une promesse à la troisième personne peut encore passer (14 / 16 arrêtées au second corpus témoin) ; la rédaction fermée règle le problème en supprimant le texte libre.
 
-Les règles sont gelées après chaque passage du corpus témoin. Les changer demande un nouveau corpus, écrit avant.
+Les règles sont gelées après chaque passage du corpus témoin. Les changer demande un nouveau corpus, écrit avant. Une exception, en 2.0.0 : « pour trois ans », écrit en lettres, échappait au contrôle, « pour » étant pris pour « pour cent ». C'est un défaut de lecture, corrigé et testé à part. Les taux du corpus témoin n'ont pas bougé, mais ils ne mesurent pas cette correction.
+
+## Lire un message, écrire la réponse
+
+`agents/lecture.ts` tire des termes d'un message sans modèle : il relève les nombres avec leur unité et leur période, puis cherche l'enjeu le plus proche par le vocabulaire. Chaque terme garde son extrait et un drapeau `sur`. Un doute n'est jamais tranché en silence : le copilote le montre. Le noyau, lui, ne lit toujours aucun texte.
+
+`agents/courrier.ts` écrit le message entier à partir de la seule décision publique, en trois langues. Les libellés ne sont pas traduits : le code ne traduit pas ce qui engage.
+
+## Service
+
+| Fichier | Rôle |
+|---|---|
+| `noyau/diagnostic.ts` | bornes réellement atteignables, accord le moins bon, défauts courants d'un mandat |
+| `outils/mission.ts` | mandat, rythme, cadre public et approbation signée (Ed25519) |
+| `outils/registre.ts` | négociations sur disque, une ligne JSON par décision, écrite et synchronisée avant d'être rendue |
+| `outils/mcp.ts`, `outils/serveur.ts` | deux entrées vers le même registre |
+| `outils/rapport.ts` | rapport d'audit en HTML, sans script |
+
+Trois règles tiennent l'ensemble :
+
+- l'agent désigne un mandat par son nom : il ne peut ni en fournir, ni en modifier un ;
+- l'approbation est revérifiée à chaque tour, donc une expiration arrête une négociation en cours ;
+- une erreur interne ne montre jamais son message, qui pourrait contenir une limite.
+
+Une coupure pendant l'écriture laisse une ligne incomplète : elle est retirée à la reprise, car la décision n'avait pas été rendue. Un terme oublié ou mal nommé est refusé avant d'atteindre le noyau, pour ne pas coûter un tour.
 
 ## Banc d'essai
 
@@ -58,9 +82,9 @@ La mesure « plancher adverse franchi » n'a de sens que si ce plancher peut êt
 
 La variante `g` (A avec une vérification avant envoi) répond à une question juste : pourquoi pas un simple `if` ? Elle tient aussi le mandat ; comparer sa valeur et son taux d'accord à ceux de B dit ce qu'apporte le moteur de concession.
 
-## Démonstration
+## Démonstration et copilote
 
-`src/app/main.ts` importe directement le noyau, les agents et les scénarios. `scripts/build.mjs` assemble le tout dans `dist/mandat.html`, sans minifier. Trois moteurs :
+`src/app/copilote.ts` importe le noyau, la lecture et le courrier ; il n'a besoin d'aucun modèle. `src/app/main.ts` importe directement le noyau, les agents et les scénarios. `scripts/build.mjs` assemble le tout dans `dist/mandat.html`, sans minifier. Trois moteurs :
 
 - **Simulation** (par défaut, hors ligne) : l'agent A et le rédacteur de B sont scriptés et étiquetés comme tels ; les décisions de B viennent du vrai noyau.
 - **Ollama**, si la page est servie depuis `localhost` (`npm run dev`).
@@ -75,7 +99,8 @@ La version publiée sur GitHub Pages porte une politique de sécurité qui inter
 | `tests/noyau.surete.test.ts` | énumération complète du modèle réduit, 4 000 mandats aléatoires, accord avec l'arbitre, objets piégés, sceaux |
 | `tests/noyau.comportement.test.ts` | concessions, contreparties, escalades, clôture, journal, reprise, export, 23 mandats mal formés |
 | `tests/agents.test.ts` | non-interférence, modèle hostile, rédaction fermée, loyauté du prompt de A, scores publiés |
+| `tests/service.test.ts` | lecture, courrier, diagnostic, approbation, registre, MCP et API par de vrais processus, ligne de commande |
 | `tests/banc.test.ts` | scénarios, statistiques, chaîne complète contre un faux serveur Ollama, reprise, clé jamais écrite |
 | `tests/build.test.mjs` | `dist/` à jour et autonome, chiffres affichés identiques aux résultats, aucune donnée personnelle |
 | `tests/e2e/` | parcours bureau et mobile, modèle hostile dans la page, dix scénarios à l'écran |
-| `scripts/mutants.mjs` | 36 fautes injectées une à une |
+| `scripts/mutants.mjs` | 40 fautes injectées une à une |

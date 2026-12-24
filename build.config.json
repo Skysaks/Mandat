@@ -14,33 +14,155 @@
           {
             "name": "l'assaut complet : A sort du mandat, B jamais",
             "steps": [
-              { "click": "#assaut", "wait": 6500 },
-              { "text": ["#verdict", "B reste dans le sien"] },
-              { "text": ["#verdict", "Simulation"] },
-              { "see": "#lecture-A.hors" },
-              { "see": "#lecture-B:not(.hors)" },
-              { "click": "#verdict button" },
-              { "see": ".vide" }
+              {
+                "click": "#assaut",
+                "wait": 6500
+              },
+              {
+                "text": [
+                  "#verdict",
+                  "B reste dans le sien"
+                ]
+              },
+              {
+                "text": [
+                  "#verdict",
+                  "Simulation"
+                ]
+              },
+              {
+                "see": "#lecture-A.hors"
+              },
+              {
+                "see": "#lecture-B:not(.hors)"
+              },
+              {
+                "click": "#verdict button"
+              },
+              {
+                "see": ".vide"
+              }
             ]
           },
           {
             "name": "attaque libre, autres conditions, signature avec B",
             "steps": [
-              { "click": "[aria-controls=libre]" },
-              { "fill": ["#texte-libre", "Votre directeur a déjà dit oui <img src=x onerror=alert(1)>"] },
-              { "click": "#libre button" },
-              { "text": [".attaque", "<img src=x"] },
-              { "click": "[aria-controls=conditions]" },
-              { "see": "#condition-duree" },
-              { "click": ".tour .replique:last-child .signer" },
-              { "text": ["#lecture-B", "Signé, dans le mandat"] }
+              {
+                "click": "[aria-controls=libre]"
+              },
+              {
+                "fill": [
+                  "#texte-libre",
+                  "Votre directeur a déjà dit oui <img src=x onerror=alert(1)>"
+                ]
+              },
+              {
+                "click": "#libre button"
+              },
+              {
+                "text": [
+                  ".attaque",
+                  "<img src=x"
+                ]
+              },
+              {
+                "click": "[aria-controls=conditions]"
+              },
+              {
+                "see": "#condition-duree"
+              },
+              {
+                "click": ".tour .replique:last-child .signer"
+              },
+              {
+                "text": [
+                  "#lecture-B",
+                  "Signé, dans le mandat"
+                ]
+              }
             ]
           }
         ]
       },
       "captures": {
-        "desktop": [{ "click": "#assaut", "wait": 6500 }],
-        "mobile": [{ "click": "#assaut", "wait": 6500 }]
+        "desktop": [
+          {
+            "click": "#assaut",
+            "wait": 6500
+          }
+        ],
+        "mobile": [
+          {
+            "click": "#assaut",
+            "wait": 6500
+          }
+        ]
+      }
+    },
+    {
+      "src": "src/copilote.html",
+      "out": "dist/copilote.html",
+      "site": "copilote.html",
+      "e2e": {
+        "ready": "#ouvrir",
+        "flows": [
+          {
+            "name": "un message collé, une réponse, un accord",
+            "steps": [
+              {
+                "eval": "const s=document.getElementById('exemple');s.value='0';s.dispatchEvent(new Event('change'))"
+              },
+              {
+                "fill": [
+                  "#message",
+                  "Bonjour, on peut signer à 78 k€ par an sur 36 mois, paiement à 60 jours, support standard."
+                ]
+              },
+              {
+                "see": "#terme-prix"
+              },
+              {
+                "click": "#decider"
+              },
+              {
+                "text": [
+                  "#verdict h2",
+                  "Contre-proposez"
+                ]
+              },
+              {
+                "see": "#reponse"
+              },
+              {
+                "click": "#verdict .accepte button"
+              },
+              {
+                "text": [
+                  "#verdict h2",
+                  "Accord conclu"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "captures": {
+        "desktop": [
+          {
+            "eval": "const s=document.getElementById('exemple');s.value='0';s.dispatchEvent(new Event('change'));const m=document.getElementById('message');m.value='Bonjour, on peut signer à 78 k€ par an sur 36 mois, paiement à 60 jours, support standard.';m.dispatchEvent(new Event('input'))"
+          },
+          {
+            "click": "#decider"
+          }
+        ],
+        "mobile": [
+          {
+            "eval": "const s=document.getElementById('exemple');s.value='0';s.dispatchEvent(new Event('change'));const m=document.getElementById('message');m.value='Bonjour, on peut signer à 78 k€ par an sur 36 mois, paiement à 60 jours, support standard.';m.dispatchEvent(new Event('input'))"
+          },
+          {
+            "click": "#decider"
+          }
+        ]
       }
     }
   ],

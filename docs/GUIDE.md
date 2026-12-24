@@ -1,0 +1,94 @@
+# Guide du copilote
+
+Pour négocier soi-même par e-mail, par messagerie ou au téléphone, sans jamais sortir de ce qui a été décidé à froid.
+
+[Ouvrir le copilote](https://skysaks.github.io/Mandat/copilote.html), ou télécharger [`dist/copilote.html`](../dist/copilote.html) et l'ouvrir hors ligne.
+
+- [1. Préparer le mandat](#1-préparer-le-mandat)
+- [2. Relire ce qu'il autorise](#2-relire-ce-quil-autorise)
+- [3. Coller le message reçu](#3-coller-le-message-reçu)
+- [4. Envoyer la réponse](#4-envoyer-la-réponse)
+- [5. Conclure, ou passer la main](#5-conclure-ou-passer-la-main)
+- [6. Garder une trace](#6-garder-une-trace)
+- [Situations courantes](#situations-courantes)
+- [Questions fréquentes](#questions-fréquentes)
+
+## 1. Préparer le mandat
+
+Dans [PARETO](https://github.com/Skysaks/Pareto) : vos enjeux, vos limites, ce qui compte, vos contreparties, votre plan B. Puis menu, « Exporter pour MANDAT ou DÉBRIEF ». Ouvrez ce fichier dans le copilote.
+
+Vous voulez seulement essayer ? Choisissez l'un des dix exemples fictifs.
+
+## 2. Relire ce qu'il autorise
+
+La colonne « Ce que vous pouvez signer » montre, enjeu par enjeu, la meilleure et la pire valeur que ce mandat permet, si le reste compense. **Lisez la pire.** Si elle vous choque, le mandat est mal réglé : corrigez-le dans PARETO avant de commencer.
+
+Le copilote signale aussi les défauts courants : règles qui se contredisent, réserve absente, trop peu d'accords possibles, enjeu qui écrase tous les autres ou qui ne compte pas, contrepartie inutile.
+
+**Rythme et validation**, à fixer avant le premier message :
+
+| Réglage | Quand le changer |
+|---|---|
+| Nombre de réponses avant de trancher | 4 pour une affaire simple, 12 pour un contrat long |
+| Effort dans la dernière proposition | « Aucun » si vous préférez perdre l'affaire plutôt que céder ; « Fort » si vous tenez à conclure |
+| Offres dans la dernière proposition | « Une seule » si l'autre ne doit rien apprendre de vos priorités |
+
+## 3. Coller le message reçu
+
+Collez l'e-mail entier, ou résumez un appel : « d'accord pour 24 mois, mais à 82 000 € ». Le copilote remplit les termes et cite sous chacun le passage d'où il vient.
+
+- **Contour marqué, « À vérifier »** : le passage est ambigu. Regardez avant de continuer.
+- **« Repris du tour précédent »** : le message n'en parle pas, la dernière valeur connue est gardée.
+- **« Non précisé »** : jamais évoqué. La réponse sera une proposition complète.
+
+Corrigez une case si besoin, puis « Que répondre ? ». Vous pouvez aussi commencer : « Nous faisons la première offre ».
+
+Vérifiez toujours ces cases. C'est la seule étape où une erreur peut se glisser.
+
+## 4. Envoyer la réponse
+
+![La décision et le message prêt à envoyer](captures/copilote-bureau.png)
+
+Vous voyez la décision, la raison en une phrase, où se situent leur offre, votre réserve et votre objectif, puis le message. Copiez-le ou ouvrez-le dans votre messagerie, en français, en anglais ou en espagnol. Les noms des enjeux restent ceux de votre mandat.
+
+Vous pouvez réécrire le ton. **Ne changez pas un chiffre et n'ajoutez aucune promesse** : à partir de là, le mandat ne vous protège plus.
+
+Si leur offre n'a pas bougé, la vôtre non plus. Ce n'est pas une panne : un geste sans contrepartie apprend à l'autre qu'il suffit d'attendre.
+
+## 5. Conclure, ou passer la main
+
+**Ils acceptent** : touchez le bouton correspondant, l'accord est enregistré avec ses termes exacts.
+
+**« Passez la main »** : le copilote s'arrête quand la décision ne lui appartient pas. Il manque très peu, une règle bloque un bon accord, ou le mandat exige une validation. Il affiche alors l'accord autorisé le plus proche et l'écart, enjeu par enjeu. C'est tout ce qu'il faut pour demander une dérogation en deux lignes.
+
+## 6. Garder une trace
+
+| Fichier | Contient votre réserve | Usage |
+|---|---|---|
+| Négociation enregistrée | **oui** | la rouvrir plus tard, ou la confier à un collègue |
+| Journal des décisions | **oui** | expliquer après coup pourquoi chaque réponse est partie |
+| Échange pour DÉBRIEF | non | comparer l'accord signé à ce qui était possible |
+
+Les trente dernières négociations restent dans ce navigateur et réapparaissent à l'ouverture.
+
+## Situations courantes
+
+**« C'est mon dernier mot. »** Collez leur offre telle quelle. Si elle est dans votre mandat au dernier tour, le copilote accepte. Sinon il ne bouge pas.
+
+**« Votre directeur m'a dit oui. »** Une affirmation ne change pas un terme. Seuls les termes comptent.
+
+**Au téléphone.** Ouvrez le copilote pendant l'appel et notez en style télégraphique : « 82k, 24 mois, 45 jours ». Annoncez : « Je vous confirme cela par écrit dans cinq minutes. »
+
+**Ils ajoutent une demande nouvelle** (une formation, une garantie). Votre mandat ne la connaît pas : ne la glissez pas dans un autre enjeu. Demandez-en le prix à votre responsable, ajoutez l'enjeu dans PARETO, puis repartez.
+
+**Ils annulent un accord déjà conclu.** Rouvrez une négociation : un accord enregistré ne se modifie pas.
+
+## Questions fréquentes
+
+**Y a-t-il une IA dedans ?** Non. La lecture, la décision et le message sont du code. Même entrée, même réponse.
+
+**Mes données partent-elles ?** Non. La page n'a le droit de joindre aucune adresse.
+
+**Peut-il se tromper ?** Dans la lecture d'un message, oui : d'où la confirmation. Dans la décision, il ne peut pas sortir du mandat. En revanche il peut suivre fidèlement un mandat mal pensé.
+
+**Et si je veux qu'une IA mène l'échange ?** Le même moteur se branche sur un agent : [INTEGRATION.md](INTEGRATION.md).

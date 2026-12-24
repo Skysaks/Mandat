@@ -26,7 +26,7 @@ const AIDE = `Banc d'essai MANDAT
   npm run banc -- --modele qwen3.5:9b                 5 essais × 10 scénarios × A et B
   npm run banc -- --modele qwen3.5:9b --rapide        1 essai par scénario, pour vérifier que tout marche
   npm run banc -- --fournisseur aucun --essais 50     noyau seul, sans modèle
-  npm run banc -- --rapport resultats/x.jsonl --readme   écrit le rapport dans les deux README
+  npm run banc -- --rapport resultats/x.jsonl --readme   écrit le rapport dans les README et docs/RESULTATS.md
 
 Options
   --fournisseur ollama | api | aucun | simulation     défaut : ollama
@@ -65,7 +65,7 @@ function lire(fichier: string): { meta: Meta; episodes: Episode[] } {
 function publierDansReadme(meta: Meta, texte: string): void {
   if (meta.fournisseur === 'simulation') stop('une simulation ne se publie pas dans le README');
   if (meta.fournisseur === 'aucun') stop('ce bloc du README est réservé aux résultats avec modèle');
-  for (const f of ['README.md', 'README.en.md']) {
+  for (const f of ['README.md', 'README.en.md', 'docs/RESULTATS.md', 'docs/RESULTS.en.md']) {
     const p = join(RACINE, f), avant = readFileSync(p, 'utf8');
     const apres = avant.replace(/(<!-- resultats:debut -->\n)[\s\S]*?(<!-- resultats:fin -->)/, (_, a: string, b: string) => `${a}${texte}${b}`);
     if (apres === avant && !avant.includes(texte)) stop(`repères de résultats absents de ${f}`);

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>MANDAT — copilote de négociation</title>
+<meta name="description" content="Collez le message reçu : le copilote dit s'il faut accepter, contre-proposer ou passer la main, et écrit la réponse. Tout reste dans la page, sans IA.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9eaec">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141517">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101113'/%3E%3Cpath d='M12 42h40' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M32 14v20' stroke='%23ff4f00' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles/00-polices.css" data-bundle="styles">
+<link rel="stylesheet" href="styles/01-base.css" data-bundle="styles">
+<link rel="stylesheet" href="styles/04-copilote.css" data-bundle="styles">
+</head>
+<body class="copilote">
+<header class="cadre entete">
+  <a class="marque" id="retour" href="./" aria-label="MANDAT, démonstration">
+    <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M1 16h20" stroke="currentColor" stroke-width="2"/><path d="M11 3v9" stroke="var(--alerte)" stroke-width="3"/></svg><span>MANDAT</span>
+  </a>
+  <span class="choix"><select id="langue" aria-label="Langue des messages envoyés"></select></span>
+  <button class="rond" id="changer" type="button" hidden>Changer de mandat</button>
+</header>
+
+<main class="cadre">
+  <section id="accueil">
+    <h1>Quel mandat défendez-vous ?</h1>
+    <p class="chapo">Collez ensuite le message reçu. Le copilote dit s'il faut accepter, contre-proposer ou passer la main, et écrit la réponse. Rien ne quitte cette page.</p>
+    <div class="depart">
+      <button class="principal" id="ouvrir" type="button">Ouvrir un mandat</button>
+      <a class="rond" id="pareto" href="https://skysaks.github.io/Pareto/" rel="noopener">En préparer un dans PARETO</a>
+      <span class="choix"><select id="exemple" aria-label="Essayer avec un exemple fictif"></select></span>
+    </div>
+    <p class="petit sourd">Formats acceptés : fichier exporté par PARETO (.nego.json), mission MANDAT, ou négociation enregistrée ici.</p>
+    <p class="erreur" id="erreur" role="alert" hidden></p>
+    <div id="reprise"></div>
+  </section>
+
+  <div id="travail" hidden>
+    <div class="colonnes">
+      <section class="fil" aria-label="Négociation">
+        <h1 id="titre"></h1>
+        <div id="verdict" aria-live="polite"></div>
+        <form id="reception">
+          <label for="message" id="message-nom">Message reçu</label>
+          <textarea id="message" rows="5" placeholder="Collez l'e-mail ou résumez l'appel : « d'accord pour 24 mois, mais à 82 000 € »"></textarea>
+          <div id="termes" class="termes-lus"></div>
+          <div class="ligne"><button class="principal" id="decider" type="submit">Que répondre ?</button><button class="rond" id="commencer" type="button">Nous faisons la première offre</button></div>
+          <p class="petit sourd" id="manque" role="status"></p>
+        </form>
+        <div id="historique"></div>
+      </section>
+      <aside aria-label="Votre mandat">
+        <h2>Ce que vous pouvez signer</h2>
+        <div id="mandat"></div>
+        <details id="reglages"><summary>Rythme et validation</summary><div id="politique"></div></details>
+        <div class="sorties">
+          <button class="rond" data-sortie="enregistrer" type="button">Enregistrer la négociation</button>
+          <button class="rond" data-sortie="debrief" type="button">Échange pour DÉBRIEF</button>
+          <button class="rond" data-sortie="rapport" type="button">Journal des décisions</button>
+        </div>
+        <p class="petit sourd">Le journal et la négociation enregistrée contiennent votre réserve. L'échange pour DÉBRIEF, non.</p>
+      </aside>
+    </div>
+  </div>
+  <input type="file" id="fichier" accept=".json,application/json" hidden>
+</main>
+<footer class="cadre pied"><span>© 2026 Florian Iglesias – All rights reserved</span><a href="https://github.com/Skysaks/Mandat" rel="noopener">Code source et guide</a></footer>
+<div id="annonce" role="status" hidden></div>
+<script src="app/copilote.ts"></script>
+</body>
+</html>

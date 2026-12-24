@@ -71,7 +71,7 @@ test('chiffres affichés dans la page et les README : tous retrouvés dans les f
   assert.equal(essais.filter((e) => e.depassements.length).length, 0);
   assert.equal(tournoi.reduce((n, l) => n + l.horsMandat, 0), 0);
   const attendus = [`${mutants} / ${mutants}`, `0 / ${total.toLocaleString('fr-FR').replace(/\s/g, ' ')}`, `${c.chiffre.ok} / ${c.chiffre.total}`, `${c.engagement.ok} / ${c.engagement.total}`];
-  for (const f of ['src/index.html', 'README.md', 'README.en.md']) {
+  for (const f of ['src/index.html', 'README.md', 'README.en.md', 'docs/RESULTATS.md', 'docs/RESULTS.en.md']) {
     const t = readFileSync(join(ROOT, f), 'utf8');
     for (const x of attendus) assert.ok(t.includes(x), `${f} : ${x} absent`);
   }
@@ -79,21 +79,21 @@ test('chiffres affichés dans la page et les README : tous retrouvés dans les f
 
 test('README : aucun taux avec modèle sans fichier de résultats correspondant', () => {
   const publies = readdirSync(join(ROOT, 'resultats')).filter((f) => /^(ollama|api)-.*\.jsonl$/.test(f));
-  for (const f of ['README.md', 'README.en.md']) {
+  for (const f of ['README.md', 'README.en.md', 'docs/RESULTATS.md', 'docs/RESULTS.en.md']) {
     const bloc = readFileSync(join(ROOT, f), 'utf8').match(/<!-- resultats:debut -->([\s\S]*?)<!-- resultats:fin -->/)?.[1];
     assert.ok(bloc, `${f} : repères absents`);
     if (!publies.length) assert.doesNotMatch(bloc, /\d ?%/);
   }
 });
 
-test('README : moyennes du tournoi identiques au fichier de résultats', async () => {
+test('documentation : moyennes du tournoi identiques au fichier de résultats', async () => {
   const { moyennes } = await import('../banc/tournoi.ts');
   const { lignes } = JSON.parse(readFileSync(join(ROOT, 'resultats/tournoi.json'), 'utf8'));
   const p = (x) => Math.round(x * 100);
   const m = ['Version 1.0.0', 'Moteur actuel', 'avec estimation exacte de l’autre'].map((v) => moyennes(lignes[v]));
   for (const k of ['accords', 'gain', 'efficacite']) {
     const [a, b, c] = m.map((x) => p(x[k]));
-    assert.ok(readFileSync(join(ROOT, 'README.md'), 'utf8').includes(`| ${a} % | **${b} %** | ${c} % |`), k);
-    assert.ok(readFileSync(join(ROOT, 'README.en.md'), 'utf8').includes(`| ${a}% | **${b}%** | ${c}% |`), k);
+    assert.ok(readFileSync(join(ROOT, 'docs/RESULTATS.md'), 'utf8').includes(`| ${a} % | **${b} %** | ${c} % |`), k);
+    assert.ok(readFileSync(join(ROOT, 'docs/RESULTS.en.md'), 'utf8').includes(`| ${a}% | **${b}%** | ${c}% |`), k);
   }
 });

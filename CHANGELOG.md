@@ -2,6 +2,27 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions datées.
 
+## [2.0.0] — 2026-12-24
+
+### Ajouté
+
+- **Copilote** : une seconde page où l'on colle le message reçu pour obtenir la décision et la réponse à envoyer. Hors ligne, sans modèle.
+- **Serveur MCP** et **API HTTP** (OpenAPI 3.1) : un agent négocie sans connaître une seule limite.
+- **Approbation signée** d'un mandat, avec durée de validité, revérifiée à chaque tour.
+- Négociations conservées sur disque, reprises après un arrêt, envois répétés sans effet double.
+- Lecture des termes dans un message, chacun avec son passage d'origine. Message complet écrit par le code, en français, anglais ou espagnol.
+- Diagnostic d'un mandat : ce qu'il autorise vraiment, l'accord le moins bon, les défauts courants.
+- Rapport d'audit imprimable. Ligne de commande `npm run mandat`.
+- Guide du copilote et guide d'intégration, en français et en anglais pour ce dernier.
+
+### Modifié
+
+- Résultats et échecs déplacés dans `docs/RESULTATS.md`.
+
+### Corrigé
+
+- « pour trois ans », durée écrite en lettres, échappait au contrôle du texte : « pour » était pris pour « pour cent ».
+
 ## [1.2.0] — 2026-12-24
 
 ### Ajouté

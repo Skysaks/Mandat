@@ -34,6 +34,7 @@ async function run(page, steps = []) {
         await page.waitForTimeout(250);
       }
     }
+    if (step.eval) await page.evaluate(step.eval);
     if (step.click) await page.locator(step.click).first().click();
     if (step.fill) await page.locator(step.fill[0]).first().fill(step.fill[1]);
     if (step.press) await page.keyboard.press(step.press);

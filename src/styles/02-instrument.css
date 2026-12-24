@@ -64,3 +64,4 @@
   .termes div{display:block}
   .termes dd{text-align:left}
 }
+.titre .vers{grid-column:1/-1;max-width:none}.vers a{display:inline-flex;align-items:center;min-height:44px;color:var(--encre);font-weight:600}

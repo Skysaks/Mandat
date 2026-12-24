@@ -6,3 +6,5 @@ export type { Analyse, Rapprochement } from './decision.ts';
 export { Session, exporterDossier, rendrePublique, verifierJournal, ErreurSceau, ORIGINE } from './session.ts';
 export { sha256, canonique } from './empreinte.ts';
 export type * from './types.ts';
+export { diagnostiquer, partieParDefaut } from './diagnostic.ts';
+export type { Alerte, CodeAlerte, Diagnostic, Extreme } from './diagnostic.ts';

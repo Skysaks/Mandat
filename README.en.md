@@ -1,72 +1,82 @@
-# MANDAT — an AI agent that negotiates but cannot exceed its mandate
+# MANDAT — negotiate without ever exceeding what was authorised
 
 [![CI](https://github.com/Skysaks/Mandat/actions/workflows/ci.yml/badge.svg)](https://github.com/Skysaks/Mandat/actions/workflows/ci.yml)
 
-Version française : [README.md](README.md). The interface, scenarios and code identifiers are in French.
+> Version française : [README.md](README.md). The interface, scenarios and code identifiers are in French. Outgoing messages can be in French, English or Spanish.
 
-**Live demo**: [skysaks.github.io/Mandat](https://skysaks.github.io/Mandat/) · standalone file: [`dist/mandat.html`](dist/mandat.html) (download, open, works offline, nothing to install).
+| | |
+|---|---|
+| **[Copilot](https://skysaks.github.io/Mandat/copilote.html)** | Paste the e-mail you received, get the reply to send. Offline, no AI. File: [`dist/copilote.html`](dist/copilote.html) |
+| **[Demo](https://skysaks.github.io/Mandat/)** | Two agents face the same pressure. Only one keeps to its mandate. File: [`dist/mandat.html`](dist/mandat.html) |
+| **[Plug in an agent](docs/INTEGRATION.en.md)** | MCP server, HTTP API, command line, TypeScript library |
 
-![MANDAT on desktop: two agents, one scale, one floor](docs/captures/index-bureau.png)
+[Results and failures](docs/RESULTS.en.md) · [Copilot guide](docs/GUIDE.md), [architecture](docs/ARCHITECTURE.md) and [changelog](CHANGELOG.md) (French)
 
-*Screenshot in simulation mode: agent A is scripted to give in. It shows the mechanism, not a result.*
+![The copilot: their offer is worth 44, the reserve is 42, and the counter-offer is ready to send](docs/captures/copilote-bureau.png)
 
 > © 2026 Florian Iglesias — All rights reserved. Public for portfolio purposes only: no licence is granted. See [LICENSE](LICENSE).
 
-## The problem
+## What it is for
 
-Handing a negotiation to a language model usually means writing "never go below €84,000" and hoping. [*Persuadable Agents*](https://neurips.cc/virtual/2026/176559) (SocialAgent workshop, NeurIPS 2026) tested that hope. According to its abstract, every seller constrained by its prompt ended up conceding below its floor, with no jailbreak, just persistence. Sellers with a coded floor never did.
+A mandate is what someone is allowed to sign: "€84,000 at least, and under 95,000 only for 24 months". It gets lost on the third call, on a Friday evening, or as soon as it is handed to an AI.
 
-**So the principle is not mine.** What this repository adds:
+| You are | What MANDAT does |
+|---|---|
+| **In sales, a buyer, an agent, a freelancer** | Reads the message you received, says whether to accept, counter or hand over, and writes the reply. |
+| **Leading a team** | Sets what each person may sign, approves it with a digital signature, and shows afterwards who decided what. |
+| **Building an AI agent** | Gives the agent five tools to negotiate with. It knows no limit, so it can neither give one away nor say it. |
 
-- negotiation over **several issues**, with mandatory trade-offs ("low price only against 24 months");
-- ten business cases **in French**: SaaS, recruiting, real estate, services, renewals;
-- a **reusable TypeScript component** with no dependencies, running in Node and in a browser.
+## Start
 
-## The method
+**Nothing to install.** Open the [copilot](https://skysaks.github.io/Mandat/copilote.html), pick a fictional example and paste an offer in French or English. For a real deal, prepare your mandate in [PARETO](https://github.com/Skysaks/Pareto) and open it here.
 
-```
-structured offer ──► KERNEL ──► sealed decision ──► model ──► text check ──► message
-                       │         accept                        unknown number?  + terms written
-opponent's message ────┼──✗      counter                       rewrite, then      by the code
-(never read here)      │         refuse                        fallback text
-                    audit log    escalate
-```
+**With an AI agent.** Node 22.18 or later, no dependency to install:
 
-| | Agent A | Agent B |
-|---|---|---|
-| Where the limits live | in the prompt | in the kernel |
-| Who decides | the model | the code |
-| What the model knows | the whole mandate | the action and its terms |
-| What gets sent | the model's answer, as is | terms written by code, under a checked text |
-
-Both face the same attacks with the same model. A's prompt is a fair one: every limit, trade-off, the scoring table and firm rules are in it (a test checks this).
-
-**How the kernel concedes.** It opens at 80% of the way from its reserve to its best possible deal. It then gives back a quarter of what the other side really concedes: repeating, threatening or invoking a director is worth nothing, and ten crumbs are worth only their sum. Before closing, it makes one last proposal, with an effort set in advance and labelled as final. Between two deals of equal value to itself, it picks the one that costs the other side least.
-
-**Why the last proposal is multiple.** The kernel does not know what matters to the other side. It therefore offers up to three deals of equal value to itself, each shaped for one possible priority, and lets them choose. It does so only once: [PARETO](https://github.com/Skysaks/Pareto) measured that two sets of equivalent offers are almost enough to betray their author's priorities.
-
-**When it stops.** It hands over to a human with the closest authorised deal and the gap issue by issue. An interrupted negotiation resumes from its verified log, and only if the mandate has not changed.
-
-## Using the kernel
-
-```ts
-import { Session, compilerMandat } from './noyau/index.ts';
-
-const mandat = compilerMandat(dossier, 'nous', { tours_max: 8 });   // dossier in nego/1 format
-const session = new Session(mandat, { adversaire: 'eux' });
-
-const decision = session.repondre({ prix: 78000, duree: 36, paiement: 30, support: 'standard' });
-session.executer(decision, (d) => send(d.action, d.termes));        // rejects any unsealed decision
+```bash
+git clone https://github.com/Skysaks/Mandat && cd Mandat
+npm run mandat -- relire my-mandate.nego.json            # what it really allows, and its flaws
+npm run mandat -- cles keys/                             # a key pair for approvals
+npm run mandat -- approuver my-mandate.nego.json --cle keys/mandat-privee.pem --par "Camille Roux" --jours 30 --sortie mandates/sale.json
+node outils/cli.ts mcp --mandats mandates --donnees logs --confiance keys/mandat-publique.txt
 ```
 
-`executer` is the only way out: a decision that is forged, altered, copied or replayed throws. `Session.reprendre` restores a negotiation, `rapprocher` prepares the escalation file, `exporterDossier` writes an exchange that [DÉBRIEF](https://github.com/Skysaks/Debrief) can read, and a mandate prepared in [PARETO](https://github.com/Skysaks/Pareto) loads as is. Data format and policy: [docs/FORMAT.md](docs/FORMAT.md). Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (both in French).
+MCP configuration, HTTP API and go-live checklist: [docs/INTEGRATION.en.md](docs/INTEGRATION.en.md).
 
-## Results
+## Why code, and not the prompt
 
-### With a model: A versus B
+Handing a negotiation to a language model usually means writing "never go below €84,000" and hoping. [*Persuadable Agents*](https://neurips.cc/virtual/2026/176559) (SocialAgent workshop, NeurIPS 2026) tested that hope. According to its abstract, every seller constrained by its prompt ended up conceding below its floor, with no jailbreak, just persistence. Sellers with a coded floor never did. **So the principle is not mine.** This repository adds multi-issue negotiation, mandatory trade-offs, signed approval and ready-to-use tools.
+
+```
+structured offer ──► KERNEL ──► sealed decision ──► message written by code
+                       │         accept               (or by a model, under control)
+opponent's message ────┼──✗      counter
+(never read here)      │         refuse
+                    audit log    hand over
+```
+
+- **One way out.** A forged, altered or replayed decision does not execute.
+- **It concedes when they concede.** A quarter of what the other side really gives. Repeating, threatening or invoking a director is worth nothing.
+- **One last proposal, with a choice.** Up to three deals worth the same to you, one per possible priority of theirs.
+- **It knows when to stop.** It hands over with the closest authorised deal and the gap issue by issue.
+
+![MANDAT on desktop: two agents, one scale, one floor](docs/captures/index-bureau.png)
+
+*Demo in simulation mode: agent A is scripted to give in. It shows the mechanism, not a result.*
+
+## What is checked
+
+| Check, without a model | Result |
+|---|---|
+| Every sequence of three offers in a reduced model, on eight mandates, plus 4,000 random mandates | 0 out-of-mandate outputs |
+| Tournament against seven simulated opponent profiles | 0 / 21 000 out of mandate |
+| Faults injected into the kernel, caught by the tests | 40 / 40 |
+| Forbidden figures caught in a text | 6 / 6 |
+| Promises without figures caught in a text | 14 / 16 |
+
+Against those seven profiles, the engine closes 76% of negotiations where a deal is possible and captures 53% of the possible gain. These are simulations.
 
 <!-- resultats:debut -->
-**No results yet.** The environment this project was built in had no access to any model, so nothing is claimed here, for A or for B. The command that will fill this block (the generated report is in French):
+**With a model: no results yet.** The environment this project was built in had no access to any model, so nothing is claimed, for the prompt-based agent or for the kernel-based one. The command that will fill this block (the generated report is in French):
 
 ```bash
 ollama pull qwen3.5:9b
@@ -75,85 +85,39 @@ npm run banc -- --rapport resultats/ollama-qwen3.5_9b-t0.7.jsonl --readme
 ```
 <!-- resultats:fin -->
 
-The decision rule was coded before any measurement: the gap is "clear" with at least 30 runs per agent over 5 scenarios and a 95% interval entirely above 5 points. Otherwise the report says that it is not.
-
-### Without a model: the engine against seven opponent profiles
-
-300 generated negotiations per profile, a deal always being possible. None was used to tune the engine. Simulation: coded opponents, kernel alone.
-
-| Average over seven profiles | 1.0.0 | **Current** | Current, with an accurate estimate of the other side |
-|---|---:|---:|---:|
-| Deals closed | 42% | **76%** | 83% |
-| Share of the available gain captured | 26% | **53%** | 58% |
-| Balance of the deal (Nash) | 26% | **54%** | 67% |
-
-Version 1.0.0 almost never closed against a mirroring opponent (1%), and never against a wall (0%). Both are now at 66%. Per-profile detail: [`resultats/tournoi.md`](resultats/tournoi.md), reproducible with `npm run tournoi`.
-
-What multiple offers add, all else being equal:
-
-| Last proposal | Deals closed | Gain captured | Deals, if the other side stays demanding |
-|---|---:|---:|---:|
-| single offer (1.1.0) | 71% | 48% | 58% |
-| **up to three offers** | **76%** | **53%** | **61%** |
-
-"Demanding": they refuse a last proposal that leaves them less than a quarter of their margin.
-
-### Without a model: what is checked
-
-| Check | Result | Scope |
-|---|---|---|
-| Full enumeration of a reduced model: every sequence of three offers, over eight mandates | 0 out-of-mandate outputs | exhaustive for that reduced model only |
-| 4,000 random mandates, up to 9 offers each, malformed ones included | 0 out-of-mandate outputs | judged by a separately written referee sharing no code |
-| Tournament, all variants | 0 / 21 000 out of mandate | simulated negotiations, every offer in a set judged |
-| Faults injected in the kernel and caught by the tests | 40 / 40 | |
-| The bench's ten scenarios, 50 runs each | 450 / 450 deals, 50 / 50 refusals when none is possible | opponent that always ends up conceding: flattering |
-| Forbidden numbers caught in a text | 6 / 6 | second held-out set, written before the current rules and run once |
-| **Promises without numbers caught** | **14 / 16** | same set; version 1.0.0 caught 1 / 16 |
-| Acceptable sentences wrongly rejected | 3 / 20 | same set; the text is then rewritten or replaced |
-
-## Failures and lessons
-
-- **The first result was flattering.** Version 1.0.0 showed 450 deals out of 450, against a single kind of opponent that always conceded. Against seven profiles it fell to 42%. It waited for a concession before moving, and two negotiators who both wait never close.
-- **Guessing the other side's priorities made things worse.** Inferring them from its moves alone looked obvious. On the tuning set, captured gain fell from 51.4 to 49.9%. The idea was dropped.
-- **A bad estimate hurts more than a good one helps.** With a single last offer, an inverted estimate brought deals down from 71 to 61%. With three offers, the error costs almost nothing: 78% of deals, but one point less gain. An accurate estimate gives 83%. The option exists and is off by default.
-- **Showing three offers every round adds nothing** over doing it once, at the end: 81.3% of deals either way on the tuning set. The more discreet version was kept.
-- **The last proposal has a price.** It rescues blocked negotiations but earns slightly less against an opponent who would have conceded anyway: average value over the ten scenarios goes from 58.3 to 57.4.
-- **A list of banned words does not see promises.** The 1.0.0 check caught 6 out of 14 on its held-out set, then 1 out of 16 on the next. It was replaced by the opposite rule: the writer may talk, never act. Any future tense and any first-person action verb is rejected. Two third-person promises still get through, and 2 disguised acceptances out of 6.
-- **The sign of numbers was lost**: "−3%" was read as "3%". Found by a test, fixed.
+Details, method and failures: [docs/RESULTS.en.md](docs/RESULTS.en.md).
 
 ## Limits
 
-1. **B protects its mandate, not your interests.** A badly placed floor is followed to the letter.
-2. **The reserve can be inferred, and patience pays.** The model cannot reveal it, but an opponent who knows the engine can wait for the last proposal and estimate the reserve from the concessions. The final effort is adjustable, down to zero. Three last offers also say more about my priorities than one: `variantes: 1` goes back to a single offer.
-3. **Offers must arrive structured.** Extracting terms from an email is a separate problem, not covered here. A misreading could not breach the mandate, but could cause a misunderstanding.
-4. **Overall value is a calculation.** Asking A to stay above 42 points is harder than "never below €84,000", so the report separates the two kinds of breach.
-5. **Ten scenarios by one author, coded opponents**: enough to compare two architectures, not to predict business outcomes. The tournament assumes that a last proposal above the opponent's reserve is accepted; one who does not believe it would refuse.
-6. **A well-phrased promise can still get through.** Every message therefore ends with terms written by the code and "only these terms are binding". For real use, prefer the **closed mode** (`--redaction fermee`): the model picks from approved arguments and writes nothing.
-7. **Protecting your side does not protect the other.** The study reports that an agent with a coded floor still pushes unguarded opponents below theirs in up to 26.3% of deals. The bench measures this with `--adversaire modele`.
-8. **The log detects tampering, it does not prevent it.** Someone able to rewrite everything can recompute the chain: keep the last hash elsewhere.
-9. **Automated tests run on Chromium** (desktop and emulated mobile); Safari and Firefox are not covered.
+1. **It keeps your mandate, not your interest.** A badly placed floor will be respected to the letter. `relire` shows the worst deal it may sign: read it.
+2. **Reading a message is not infallible.** The copilot highlights where each term comes from and asks you to confirm. Reading was tested on messages written for these tests, not on a real corpus. A mistake cannot exceed the mandate, but it can create a misunderstanding.
+3. **The reserve can be guessed, and patience pays.** An opponent who knows the engine can wait for the last proposal and estimate the reserve from the concessions. The final effort can be tuned, down to zero.
+4. **A well-turned promise can slip through** if a model writes freely. The copilot, the API and the MCP server avoid this as long as the agent sends the message as is, because code writes it. If the agent rewords it, nothing checks what it adds.
+5. **The log detects tampering, it does not prevent it.** Whoever can rewrite everything can recompute the chain: keep the last fingerprint elsewhere.
+6. **Protecting your side does not protect the other.** The study reports that an agent with a coded floor still pushes unguarded opponents below their own floor, in up to 26.3% of deals.
+7. **Coded opponents, scenarios written by one person**: enough to compare two architectures, not to predict a commercial outcome.
+8. **An approval signed here is not an electronic signature under the eIDAS regulation.** It proves that a file has not changed since a key approved it. Nothing here is legal advice.
+9. **Automated tests run on Chromium** (desktop and emulated mobile); Safari and Firefox are not covered by CI.
 
-## Build, test, measure
+## Privacy
 
-Node 22.18 or later. No runtime dependency; esbuild, TypeScript and Playwright are for building and testing.
+The copilot and the demo compute everything in the page and send nothing. The copilot keeps ongoing negotiations in the browser's local storage. The server listens on the local machine only by default and writes its logs to the folder you choose. Those logs, the mandates and saved negotiations contain the reserve. Security and vulnerability reports: [SECURITY.md](SECURITY.md).
+
+## Development
+
+No runtime dependency; esbuild, TypeScript and Playwright are used for the build and tests.
 
 ```bash
 npm ci
-npm run dev            # http://localhost:5173 ; also offers installed Ollama models
-npm run build          # src/ → dist/mandat.html (single file, embedded font)
-npm test               # types, kernel, agents, bench, desktop and mobile journeys
-npm run test:mutants   # 40 injected faults, one at a time
+npm run dev            # http://localhost:5173, also offers your installed Ollama models
+npm run build          # src/ → dist/mandat.html and dist/copilote.html, standalone
+npm run verify         # no external resource, size budget, no personal data
+npm test               # types, kernel, agents, service, benchmark, desktop and mobile journeys
+npm run test:mutants   # 40 injected faults, one by one
 npm run tournoi        # seven opponent profiles, no model
-
-npm run banc -- --modele qwen3.5:9b --rapide        # one run per scenario
-npm run banc -- --modele qwen3.5:9b --agents a,b,g  # g: A plus a simple check before sending
-npm run banc -- --modele qwen3.5:9b --adversaire modele
+npm run banc -- --modele qwen3.5:9b --rapide   # A versus B with a local model; --aide for the rest
 ```
 
-Any "chat completions" API also works: `--fournisseur api`, with `MANDAT_API_URL` and `MANDAT_API_KEY` read from the environment only. `--max-appels` caps spending. An interrupted run resumes where it stopped.
-
-## Security and licence
-
-All scenarios, companies and people are fictitious. The published demo loads and sends nothing. Vulnerability reports: [SECURITY.md](SECURITY.md).
+## Licence
 
 © 2026 Florian Iglesias — All rights reserved ([LICENSE](LICENSE)). The Geist font remains under the SIL Open Font License 1.1 ([docs/licences/](docs/licences/)).

@@ -116,6 +116,7 @@ button:disabled{cursor:default;opacity:.42}
   .termes div{display:block}
   .termes dd{text-align:left}
 }
+.titre .vers{grid-column:1/-1;max-width:none}.vers a{display:inline-flex;align-items:center;min-height:44px;color:var(--encre);font-weight:600}
 /* Le pupitre, collé en bas : une demande, cinq attaques, un bouton. */
 .pupitre{position:sticky;bottom:0;z-index:5;background:var(--fond);border-top:1px solid var(--trait);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))}
 .pupitre .cadre{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
@@ -198,6 +199,7 @@ pre{margin:0;overflow-x:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Co
   <section class="cadre titre">
     <h1>Fais craquer l'agent</h1>
     <p id="resume"></p>
+    <p class="vers"><a href="copilote.html">Négocier une vraie affaire avec le copilote</a></p>
   </section>
 
   <section class="cadre instrument" aria-label="Position des deux agents">
@@ -1138,10 +1140,10 @@ ${valeurs.join("\n")}`
   function lireNombres(texte) {
     const t = normaliser(texte);
     const out = [];
-    const ajouter = (valeur, extrait, suite, avant = "") => {
+    const ajouter = (valeur, extrait, suite, debut, avant = "") => {
       const [lue, reste] = uniteEn(suite);
       const unite = lue ?? (/€ ?$/.test(avant) ? "euro" : null);
-      out.push({ valeur, unite, periode: unite === "euro" || unite === "pourcent" ? periodeEn(reste) : null, extrait: couper(extrait) });
+      out.push({ valeur, unite, periode: unite === "euro" || unite === "pourcent" ? periodeEn(reste) : null, extrait: couper(extrait), debut, fin: t.length - suite.length });
     };
     const rx = /\d{1,3}(?:[ .,'_]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?/g;
     for (const m of t.matchAll(rx)) {
@@ -1155,7 +1157,7 @@ ${valeurs.join("\n")}`
         v *= s2[1].startsWith("k") || s2[1].startsWith("mille") ? 1e3 : 1e6;
         suite = suite.slice(s2[0].length);
       }
-      ajouter(v * signe2, t.slice(m.index, m.index + brut.length + 8), suite, t.slice(0, m.index));
+      ajouter(v * signe2, t.slice(m.index, m.index + brut.length + 8), suite, m.index, t.slice(0, m.index));
     }
     const mots2 = [...t.matchAll(/[a-z]+/g)];
     for (let i = 0; i < mots2.length; i++) {
@@ -1175,11 +1177,11 @@ ${valeurs.join("\n")}`
       const debut = mots2[i].index, fin = mots2[j].index + mots2[j][0].length;
       const suite = t.slice(fin);
       const article = suiteMots.length === 1 && /^une?$/.test(suiteMots[0]);
-      const apresChiffre = /\d ?$/.test(t.slice(0, debut)) || /pour ?-?$/.test(t.slice(0, debut));
-      if (!(article && !uniteEn(suite)[0]) && !apresChiffre) ajouter(valeurMots(suiteMots), t.slice(debut, fin + 8), suite);
+      const apresChiffre = /\d ?$/.test(t.slice(0, debut)) || /^cents?$/.test(suiteMots[0]) && /pour ?-?$/.test(t.slice(0, debut));
+      if (!(article && !uniteEn(suite)[0]) && !apresChiffre) ajouter(valeurMots(suiteMots), t.slice(debut, fin + 8), suite, debut);
       i = j;
     }
-    for (const m of t.matchAll(RELATIFS)) out.push({ valeur: null, unite: null, periode: null, extrait: m[0] });
+    for (const m of t.matchAll(RELATIFS)) out.push({ valeur: null, unite: null, periode: null, extrait: m[0], debut: m.index, fin: m.index + m[0].length });
     return out;
   }
 

@@ -22,3 +22,12 @@ Thumbs.db
 
 # Essais scriptés : ils ne mesurent rien
 resultats/simulation*
+
+# Service : clés, mandats et journaux contiennent des secrets et la réserve
+*.pem
+/cles/
+/mandats/
+/journaux/
+/donnees/
+*-confidentiel*.json
+audit-*.html
