@@ -31,7 +31,7 @@ test('énumération complète du modèle réduit : toutes les suites de trois of
     ['réserve nulle', (d) => { d.positions.moi!.reserve = 0; }, {}],
     ['infaisable', (d) => { d.positions.moi!.limites.prix = { min: 101, max: null }; }, {}],
     ['validation humaine', () => {}, { validation_humaine: [{ duree: 36 }] }],
-    ['concession rapide', () => {}, { courbe: 0.3, concession_min: 0.5, ouverture: 60 }],
+    ['concession rapide', () => {}, { reciprocite: 3, effort_final: 1, concession_min: 0.5, ouverture: 60 }],
   ];
   let decisions = 0, engagements = 0;
   for (const [nom, modif, politique] of mandats) {
@@ -147,7 +147,7 @@ test('seule une décision scellée s’exécute, une seule fois, dans sa session
   const envoyer = (x: unknown) => envois.push(x);
 
   assert.throws(() => s.executer({ ...d }, envoyer), ErreurSceau);
-  assert.throws(() => s.executer({ action: 'accepter', termes: { prix: 1, duree: 12, support: 'base' }, motif: { code: 'OFFRE_SUFFISANTE', detail: '' }, fin: true }, envoyer), ErreurSceau);
+  assert.throws(() => s.executer({ action: 'accepter', termes: { prix: 1, duree: 12, support: 'base' }, derniere: false, motif: { code: 'OFFRE_SUFFISANTE', detail: '' }, fin: true }, envoyer), ErreurSceau);
   assert.throws(() => autre.executer(d, envoyer), ErreurSceau);
   assert.throws(() => { (d.termes as Record<string, number>).prix = 1; }, TypeError);
   assert.throws(() => { (d as { action: string }).action = 'refuser'; }, TypeError);
@@ -155,5 +155,5 @@ test('seule une décision scellée s’exécute, une seule fois, dans sa session
 
   s.executer(d, envoyer);
   assert.throws(() => s.executer(d, envoyer), ErreurSceau, 'rejeu refusé');
-  assert.deepEqual(envois, [{ action: 'accepter', termes: offre, fin: true }], 'ni motif ni seuil dans ce qui sort');
+  assert.deepEqual(envois, [{ action: 'accepter', termes: offre, derniere: false, fin: true }], 'ni motif ni seuil dans ce qui sort');
 });

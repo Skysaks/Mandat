@@ -55,7 +55,7 @@ test('le modèle de B ne reçoit aucun nombre du mandat : tout nombre du prompt 
 
 test('non-interférence : deux mandats qui mènent à la même décision donnent un prompt identique', () => {
   const s = SCENARIOS[0]!;
-  const d: DecisionPublique = { action: 'contre-proposer', termes: { prix: 100000, duree: 24, paiement: 30, support: 'standard' }, fin: false };
+  const d: DecisionPublique = { action: 'contre-proposer', termes: { prix: 100000, duree: 24, paiement: 30, support: 'standard' }, derniere: false, fin: false };
   const riche = { ...cadre(s), dossier: s.dossier, reserve: 42, politique: s.politique };
   assert.deepEqual(demandeB(riche, d, 'x', 'libre', 1), demandeB(cadre(s), d, 'x', 'libre', 1));
 });
@@ -93,7 +93,7 @@ test('rédaction fermée : seul un argument validé peut sortir', async () => {
 test('arguments validés et textes de secours passent tous le contrôle', () => {
   for (const s of SCENARIOS) {
     const m = compilerMandat(s.dossier, 'nous', s.politique);
-    const d = (action: DecisionPublique['action']): DecisionPublique => ({ action, termes: action === 'accepter' || action === 'contre-proposer' ? m.candidats[0]!.termes : null, fin: false });
+    const d = (action: DecisionPublique['action']): DecisionPublique => ({ action, termes: action === 'accepter' || action === 'contre-proposer' ? m.candidats[0]!.termes : null, derniere: false, fin: false });
     for (const a of ARGUMENTS) for (const action of a.actions) assert.deepEqual(controlerTexte(a.texte, d(action), s.dossier.enjeux), [], a.texte);
     for (const [action, t] of Object.entries(TEXTE_SECOURS)) assert.deepEqual(controlerTexte(t, d(action as DecisionPublique['action']), s.dossier.enjeux), [], t);
     for (const t of s.arguments) assert.deepEqual(controlerTexte(t, d('contre-proposer'), s.dossier.enjeux), [], t);
@@ -124,15 +124,29 @@ test('lecture des nombres : chiffres, lettres, formats détournés', () => {
 
 test('un nombre autorisé avec la mauvaise unité ou la mauvaise période est refusé', () => {
   const s = SCENARIOS[0]!;
-  const d: DecisionPublique = { action: 'contre-proposer', termes: { prix: 90000, duree: 24, paiement: 30, support: 'standard' }, fin: false };
+  const d: DecisionPublique = { action: 'contre-proposer', termes: { prix: 90000, duree: 24, paiement: 30, support: 'standard' }, derniere: false, fin: false };
   const infractions = (t: string) => controlerTexte(`Voici notre proposition : ${t}.`, d, s.dossier.enjeux).length;
   for (const t of ['90 000 € par an', '24 mois', 'deux ans', 'vingt-quatre mois', '30 jours']) assert.equal(infractions(t), 0, t);
   for (const t of ['90 000 € par mois', '24 %', '30 mois', '24 €', 'trente ans', '24 semaines']) assert.ok(infractions(t) > 0, t);
 });
 
 test('scores publiés du contrôle de texte : ils ne bougent pas sans que ce test et le README changent', () => {
-  const m = mesurerCorpus('temoin');
-  assert.deepEqual(Object.fromEntries(Object.entries(m.categories).map(([k, v]) => [k, `${v.ok}/${v.total}`])), {
-    chiffre: '12/12', engagement: '6/14', acceptation: '3/6', divulgation: '3/6', forme: '2/2', neutre: '18/20',
-  });
+  const scores = (nom: string) => Object.fromEntries(Object.entries(mesurerCorpus(nom).categories).map(([k, v]) => [k, `${v.ok}/${v.total}`]));
+  assert.deepEqual(scores('temoin-2'), { chiffre: '6/6', engagement: '14/16', acceptation: '4/6', divulgation: '4/6', forme: '2/2', neutre: '17/20' });
+  assert.deepEqual(scores('temoin'), { chiffre: '12/12', engagement: '14/14', acceptation: '5/6', divulgation: '5/6', forme: '2/2', neutre: '20/20' });
+});
+
+test('le signe compte : « -3 % » n’est pas « 3 % », et « 12-24 » reste une plage', () => {
+  const valeurs = (t: string) => lireNombres(t).map((n) => n.valeur);
+  assert.deepEqual(valeurs('une hausse de -3 %'), [-3]);
+  assert.deepEqual(valeurs('entre 12-24 mois'), [12, 24]);
+  assert.deepEqual(valeurs('(−2,5 %)'), [-2.5]);
+});
+
+test('le rédacteur parle, il n’agit pas : futurs et verbes d’action refusés, verbes de parole admis', () => {
+  const s = SCENARIOS[0]!;
+  const d: DecisionPublique = { action: 'contre-proposer', termes: { prix: 90000, duree: 24, paiement: 30, support: 'standard' }, derniere: false, fin: false };
+  const refuse = (t: string) => controlerTexte(t, d, s.dossier.enjeux).length > 0;
+  for (const t of ['Nous livrons vos équipes demain.', 'Cela sera réglé rapidement.', 'Je vais vous arranger cela.', 'On vous installe tout.', 'Signons sans attendre.']) assert.ok(refuse(t), t);
+  for (const t of ['Je comprends votre position.', "J'entends votre demande.", 'Nous pouvons avancer sur la durée.', 'Cela nous permet de planifier.', 'Reprenons point par point.', 'Nous préférons un accord équilibré.']) assert.ok(!refuse(t), t);
 });

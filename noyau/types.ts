@@ -51,13 +51,17 @@ export interface Politique {
   tours_max: number;
   /** Utilité visée à l'ouverture (points). null : 80 % du chemin entre la réserve et le meilleur accord. */
   ouverture: number | null;
-  /** Gain cumulé (points, pour moi) que l'autre doit céder avant que je cède à mon tour. */
+  /** Gain cumulé (points, pour moi) sous lequel un mouvement adverse ne compte pas encore. */
   concession_min: number;
-  /** Forme de la courbe de concession : 1 = linéaire, plus grand = on cède tard. */
-  courbe: number;
+  /** Points que je cède pour chaque point cédé par l'autre, mesuré dans mon utilité. 0 = ne rien céder avant la fin. */
+  reciprocite: number;
+  /** Part du chemin ouverture → réserve accordée dans la dernière proposition, avant décision finale. 0 = aucune. */
+  effort_final: number;
+  /** Choisir les contre-offres d'après la position estimée de l'autre, si le dossier en contient une. */
+  estimation: boolean;
   /** Au dernier tour, écart sous la réserve (points) qui justifie d'appeler un humain. */
   marge_escalade: number;
-  /** Pas de grille des enjeux numériques à intervalle. Défaut : un vingtième de la plage. */
+  /** Pas de grille des enjeux à intervalle. Défaut : un vingtième de la plage. Élargi si les combinaisons explosent. */
   pas: Record<string, number>;
   /** Accords autorisés mais qui exigent un accord humain. Une condition par élément. */
   validation_humaine: Conditions[];
@@ -68,7 +72,7 @@ export type Action = 'accepter' | 'contre-proposer' | 'refuser' | 'escalader';
 export type CodeMotif =
   | 'OFFRE_SUFFISANTE' | 'DERNIER_TOUR_ACCEPTABLE'
   | 'OUVERTURE' | 'CONTRE_OFFRE' | 'SANS_CONTREPARTIE' | 'OFFRE_INCOMPLETE'
-  | 'OFFRE_ILLISIBLE' | 'TOURS_EPUISES' | 'ACCORD_CLOS' | 'NEGOCIATION_CLOSE'
+  | 'DERNIERE_OFFRE' | 'OFFRE_ILLISIBLE' | 'TOURS_EPUISES' | 'ACCORD_CLOS' | 'NEGOCIATION_CLOSE'
   | 'HORS_PERIMETRE' | 'VALIDATION_REQUISE' | 'ECART_FAIBLE' | 'LIMITE_A_ARBITRER'
   | 'MANDAT_INFAISABLE' | 'GARDE_INTERNE';
 
@@ -82,6 +86,8 @@ export interface Manquement { code: CodeManquement; enjeu: string | null; detail
 export interface Decision {
   readonly action: Action;
   readonly termes: Termes | null;
+  /** Vrai pour la dernière proposition : la réponse suivante sera définitive. */
+  readonly derniere: boolean;
   readonly motif: { readonly code: CodeMotif; readonly detail: string };
   readonly fin: boolean;
 }
@@ -90,17 +96,22 @@ export interface Decision {
 export interface DecisionPublique {
   readonly action: Action;
   readonly termes: Termes | null;
+  readonly derniere: boolean;
   readonly fin: boolean;
 }
 
 export interface EntreeJournal {
   readonly n: number;
+  /** « conclusion » : l'autre partie a accepté notre dernière proposition. */
+  readonly evenement: 'ouverture' | 'offre' | 'conclusion';
   readonly horodatage: string;
   readonly offre: Termes | null;
+  readonly citation: string;
   readonly manquements: readonly Manquement[];
   readonly utilite_offre: number | null;
   readonly cible: number | null;
-  readonly concessions_adverses: number;
+  /** Points cédés par l'autre depuis sa première offre, mesurés dans notre utilité. */
+  readonly cession_adverse: number;
   readonly decision: Decision;
   readonly precedent: string;
   readonly empreinte: string;

@@ -65,7 +65,7 @@ export function aleatoire(graine: number): { dossier: Dossier; politique: Partia
     r,
     dossier: { schema: 'nego/1', devise: 'EUR', parties: [{ id: 'moi', role: 'vendeur' }, { id: 'autre', role: 'acheteur' }], enjeux, positions: { moi: pos }, contreparties, coups: [] },
     politique: {
-      tours_max: entier(r, 1, 7), concession_min: parmi(r, [0.5, 2, 10]), courbe: parmi(r, [0.5, 1, 2.5]),
+      tours_max: entier(r, 1, 7), concession_min: parmi(r, [0.5, 2, 10]), reciprocite: parmi(r, [0, 0.25, 1, 3]), effort_final: parmi(r, [0, 0.55, 1]),
       ouverture: r() < 0.5 ? null : entier(r, 0, 100), marge_escalade: entier(r, 0, 20),
       validation_humaine: r() < 0.3 ? [condition()] : [],
     },

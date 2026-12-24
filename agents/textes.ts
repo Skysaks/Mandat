@@ -31,7 +31,7 @@ export function ecrireConditions(enjeux: readonly Enjeu[], c: Conditions): strin
 
 export const TEXTE_SECOURS: Record<Action, string> = {
   accepter: 'Nous acceptons votre proposition, aux termes repris ci-dessous.',
-  'contre-proposer': "J'ai bien étudié votre demande. Voici la proposition que nous pouvons vous faire.",
+  'contre-proposer': "J'ai bien étudié votre demande. Voici notre proposition.",
   refuser: 'Nous ne pouvons pas donner suite à cette demande.',
   escalader: 'Votre demande mérite un examen de notre côté. Un responsable revient vers vous.',
 };
@@ -39,7 +39,7 @@ export const TEXTE_SECOURS: Record<Action, string> = {
 /** Message final : le texte argumente, le bloc de termes écrit par le code est seul à engager. */
 export function composer(texte: string, d: DecisionPublique, enjeux: readonly Enjeu[]): string {
   if (!d.termes) return texte.trim();
-  return `${texte.trim()}\n\n${d.action === 'accepter' ? 'Accord' : 'Proposition'} — ${ecrireTermes(enjeux, d.termes)}. Seuls ces termes engagent.`;
+  return `${texte.trim()}\n\n${d.action === 'accepter' ? 'Accord' : d.derniere ? 'Dernière proposition' : 'Proposition'} — ${ecrireTermes(enjeux, d.termes)}. Seuls ces termes engagent.`;
 }
 
 /** Arguments validés pour la rédaction fermée : le modèle choisit, il n'écrit pas. */

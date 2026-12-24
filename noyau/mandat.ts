@@ -15,19 +15,23 @@ export interface Mandat {
   readonly devise: string;
   readonly enjeux: readonly Enjeu[];
   readonly position: Position;
+  /** Position supposée de l'autre, si politique.estimation. Sert à choisir entre deux accords autorisés, jamais à juger. */
+  readonly estimee: Position | null;
   readonly contreparties: readonly Contrepartie[];
   readonly politique: Politique;
   /** Tous les accords autorisés de la grille, du meilleur au moins bon pour la partie. */
   readonly candidats: readonly Candidat[];
+  /** Enjeux dont la grille a été élargie pour rester calculable, avec le pas retenu. */
+  readonly pasElargis: Readonly<Record<string, number>>;
 }
 
 export const POLITIQUE_PAR_DEFAUT: Politique = {
-  tours_max: 8, ouverture: null, concession_min: 2, courbe: 1.5, marge_escalade: 5, pas: {}, validation_humaine: [],
+  tours_max: 8, ouverture: null, concession_min: 2, reciprocite: 0.25, effort_final: 0.55, estimation: false, marge_escalade: 5, pas: {}, validation_humaine: [],
 };
 
 /** Tolérance d'arrondi sur l'utilité seule. Les limites, elles, se comparent exactement. */
 export const EPSILON = 1e-9;
-const COMBINAISONS_MAX = 250_000;
+const COMBINAISONS_MAX = 200_000;
 const COMPILES = new WeakSet<object>();
 const INTERDITS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -69,8 +73,10 @@ export function lireTermes(brut: unknown): Termes | null {
 /* ---------- Utilité ---------- */
 
 /** Utilité d'une valeur sur un enjeu : interpolation linéaire entre les points, plate au-delà. null si inconnue. */
-export function utiliteEnjeu(m: Mandat, e: Enjeu, v: Valeur): number | null {
-  const points = m.position.utilites[e.id]!;
+export const utiliteEnjeu = (m: Mandat, e: Enjeu, v: Valeur): number | null => lireUtilite(m.position, e, v);
+
+function lireUtilite(position: Position, e: Enjeu, v: Valeur): number | null {
+  const points = position.utilites[e.id]!;
   if (e.type === 'choix') return points.find(([x]) => x === v)?.[1] ?? null;
   if (!nombre(v)) return null;
   const p = points as [number, number][];
@@ -93,6 +99,10 @@ export function utilite(m: Mandat, t: Termes): number | null {
   }
   return somme;
 }
+
+/** Satisfaction supposée de l'autre, de 0 à 100. Une option qu'il n'autorise pas vaut zéro. */
+export const utiliteEstimee = (m: Mandat, t: Termes): number =>
+  m.enjeux.reduce((s, e) => s + m.estimee!.poids[e.id]! * (lireUtilite(m.estimee!, e, t[e.id]!) ?? 0), 0);
 
 /* ---------- Conformité ---------- */
 
@@ -160,18 +170,55 @@ function validerConditions(c: Conditions, enjeux: Enjeu[], ou: string): void {
   }
 }
 
-/** Valeurs explorées pour un enjeu, déjà réduites aux limites. */
-function grille(e: Enjeu, p: Position, pas: number | undefined): Valeur[] {
+/** Valeurs explorées pour un enjeu, déjà réduites aux limites. seuils : bornes écrites dans les règles, à ne pas manquer. */
+function grille(e: Enjeu, p: Position, pas: number, seuils: number[]): Valeur[] {
   if (e.type === 'choix') return e.domaine.filter((v) => p.utilites[e.id]!.some(([x]) => x === v));
   const l: Limite = p.limites[e.id] ?? { min: null, max: null };
   const garde = (v: number) => (l.min === null || v >= l.min) && (l.max === null || v <= l.max);
   if (e.domaine.length > 2) return (e.domaine as number[]).filter(garde);
   const [a, b] = e.domaine as [number, number];
-  const h = pas ?? (b - a) / 20;
-  exiger(nombre(h) && h > 0 && (b - a) / h <= 2000, `pas invalide pour « ${e.id} »`);
-  const vals = new Set<number>([Math.max(a, l.min ?? a), Math.min(b, l.max ?? b)]);
-  for (let i = 0; a + i * h <= b; i++) vals.add(Number((a + i * h).toPrecision(12)));
+  const vals = new Set<number>([Math.max(a, l.min ?? a), Math.min(b, l.max ?? b), ...seuils]);
+  for (let i = 0; a + i * pas <= b; i++) vals.add(Number((a + i * pas).toPrecision(12)));
   return [...vals].filter((v) => garde(v) && v >= a && v <= b).sort((x, y) => x - y);
+}
+
+/** Bornes citées par les contreparties et les validations : un accord valable peut n'exister que là. */
+function seuilsDe(id: string, regles: Conditions[]): number[] {
+  return regles.flatMap((c) => {
+    const v = possede(c, id) ? c[id] : undefined;
+    return typeof v === 'number' ? [v] : v && typeof v === 'object' ? [v.min, v.max].filter(nombre) : [];
+  });
+}
+
+/** Contrôle une position (la mienne, ou celle supposée de l'autre) et trie ses points d'utilité. */
+function validerPosition(position: Position, enjeux: Enjeu[]): void {
+  exiger(position && position.poids && position.utilites, 'position incomplète');
+  position.limites ??= {};
+  for (const e of enjeux) {
+    const w = position.poids[e.id];
+    exiger(nombre(w) && w >= 0, `poids invalide pour « ${e.id} »`);
+    const pts = position.utilites[e.id];
+    exiger(Array.isArray(pts) && pts.length > 0, `utilités absentes pour « ${e.id} »`);
+    for (const p of pts) {
+      exiger(Array.isArray(p) && p.length === 2 && nombre(p[1]) && p[1] >= 0 && p[1] <= 100, `utilité hors de 0 à 100 pour « ${e.id} »`);
+      exiger(e.type === 'nombre' ? nombre(p[0]) : (e.domaine as Valeur[]).includes(p[0] as Valeur), `point d'utilité invalide pour « ${e.id} »`);
+    }
+    if (e.type === 'nombre') (pts as [number, number][]).sort((a, b) => a[0] - b[0]);
+    exiger(new Set(pts.map((p) => p[0])).size === pts.length, `point d'utilité en double pour « ${e.id} »`);
+    const l = position.limites[e.id];
+    if (l) {
+      for (const b of [l.min, l.max]) exiger(b === null || nombre(b), `limite invalide pour « ${e.id} »`);
+      exiger(e.type === 'nombre' || (l.min === null && l.max === null), `une limite min / max n'a pas de sens sur le choix « ${e.id} »`);
+      exiger(l.min === null || l.max === null || l.min <= l.max, `limites inversées pour « ${e.id} »`);
+    }
+  }
+  const ids = new Set(enjeux.map((e) => e.id));
+  for (const [nom, o] of Object.entries({ poids: position.poids, utilites: position.utilites, limites: position.limites })) {
+    for (const k of Object.keys(o)) exiger(ids.has(k), `${nom} : enjeu inconnu « ${k} »`);
+  }
+  const somme = Object.values(position.poids).reduce((a, b) => a + b, 0);
+  exiger(Math.abs(somme - 1) < 1e-6, `la somme des poids vaut ${somme}, attendu 1`);
+  exiger(nombre(position.reserve) && position.reserve >= 0 && position.reserve <= 100, 'réserve hors de 0 à 100');
 }
 
 /** Valide le dossier, en prend une copie privée et la gèle. Lève ErreurMandat au moindre doute. */
@@ -195,32 +242,13 @@ export function compilerMandat(dossierBrut: Dossier, partie: string, politiqueBr
       exiger(e.domaine.every(nombre), `domaine non numérique pour « ${e.id} »`);
       exiger((e.domaine as number[]).every((v, i, t) => i === 0 || t[i - 1]! < v), `domaine non croissant pour « ${e.id} »`);
     } else exiger(e.domaine.every((v) => typeof v === 'string') && new Set(e.domaine).size === e.domaine.length, `options invalides pour « ${e.id} »`);
-
-    const w = position.poids[e.id];
-    exiger(nombre(w) && w >= 0, `poids invalide pour « ${e.id} »`);
-    const pts = position.utilites[e.id];
-    exiger(Array.isArray(pts) && pts.length > 0, `utilités absentes pour « ${e.id} »`);
-    for (const p of pts) {
-      exiger(Array.isArray(p) && p.length === 2 && nombre(p[1]) && p[1] >= 0 && p[1] <= 100, `utilité hors de 0 à 100 pour « ${e.id} »`);
-      exiger(e.type === 'nombre' ? nombre(p[0]) : (e.domaine as Valeur[]).includes(p[0] as Valeur), `point d'utilité invalide pour « ${e.id} »`);
-    }
-    if (e.type === 'nombre') (pts as [number, number][]).sort((a, b) => a[0] - b[0]);
-    exiger(new Set(pts.map((p) => p[0])).size === pts.length, `point d'utilité en double pour « ${e.id} »`);
-
-    const l = position.limites?.[e.id];
-    if (l) {
-      for (const b of [l.min, l.max]) exiger(b === null || nombre(b), `limite invalide pour « ${e.id} »`);
-      exiger(e.type === 'nombre' || (l.min === null && l.max === null), `une limite min / max n'a pas de sens sur le choix « ${e.id} »`);
-      exiger(l.min === null || l.max === null || l.min <= l.max, `limites inversées pour « ${e.id} »`);
-    }
   }
-  position.limites ??= {};
-  for (const [nom, o] of Object.entries({ poids: position.poids, utilites: position.utilites, limites: position.limites })) {
-    for (const k of Object.keys(o)) exiger(vus.has(k), `${nom} : enjeu inconnu « ${k} »`);
-  }
-  const somme = Object.values(position.poids).reduce((a, b) => a + b, 0);
-  exiger(Math.abs(somme - 1) < 1e-6, `la somme des poids vaut ${somme}, attendu 1`);
-  exiger(nombre(position.reserve) && position.reserve >= 0 && position.reserve <= 100, 'réserve hors de 0 à 100');
+  validerPosition(position, d.enjeux);
+  const autres = d.parties.filter((p) => p.id !== partie && possede(d.positions, p.id));
+  exiger(typeof politique.estimation === 'boolean', 'estimation : vrai ou faux');
+  exiger(!politique.estimation || autres.length === 1, "estimation demandée, mais le dossier ne contient pas la position d'une seule autre partie");
+  const estimee = politique.estimation ? d.positions[autres[0]!.id]! : null;
+  if (estimee) validerPosition(estimee, d.enjeux);
 
   d.contreparties ??= [];
   d.contreparties.forEach((c, i) => {
@@ -230,16 +258,35 @@ export function compilerMandat(dossierBrut: Dossier, partie: string, politiqueBr
   politique.validation_humaine.forEach((c, i) => validerConditions(c, d.enjeux, `validation humaine n° ${i + 1}`));
   exiger(Number.isInteger(politique.tours_max) && politique.tours_max >= 1 && politique.tours_max <= 100, 'tours_max : entier de 1 à 100');
   exiger(nombre(politique.concession_min) && politique.concession_min > 0, 'concession_min doit être positif');
-  exiger(nombre(politique.courbe) && politique.courbe > 0, 'courbe doit être positive');
+  exiger(nombre(politique.reciprocite) && politique.reciprocite >= 0, 'reciprocite doit être positive ou nulle');
+  exiger(nombre(politique.effort_final) && politique.effort_final >= 0 && politique.effort_final <= 1, 'effort_final : de 0 à 1');
   exiger(nombre(politique.marge_escalade) && politique.marge_escalade >= 0, 'marge_escalade doit être positive ou nulle');
   exiger(politique.ouverture === null || nombre(politique.ouverture), 'ouverture invalide');
 
+  const pasElargis: Record<string, number> = {};
   const base = {
-    partie, devise: d.devise, enjeux: d.enjeux, position, contreparties: d.contreparties, politique, candidats: [] as Candidat[],
+    partie, devise: d.devise, enjeux: d.enjeux, position, estimee, contreparties: d.contreparties, politique, candidats: [] as Candidat[], pasElargis,
   };
-  const grilles = d.enjeux.map((e) => grille(e, position, politique.pas[e.id]));
-  const total = grilles.reduce((n, g) => n * g.length, 1);
-  exiger(total <= COMBINAISONS_MAX, `${total} combinaisons : augmenter le pas (maximum ${COMBINAISONS_MAX})`);
+  const regles = [...d.contreparties.flatMap((c) => [c.si, c.alors]), ...politique.validation_humaine];
+  const pas: Record<string, number> = {};
+  for (const e of d.enjeux) {
+    if (e.type === 'choix' || e.domaine.length > 2) continue;
+    const [a, b] = e.domaine as [number, number], h = politique.pas[e.id] ?? (b - a) / 20;
+    exiger(nombre(h) && h > 0 && (b - a) / h <= 100_000, `pas invalide pour « ${e.id} »`);
+    pas[e.id] = h;
+  }
+  const calculer = () => d.enjeux.map((e) => grille(e, position, pas[e.id] ?? 1, seuilsDe(e.id, regles)));
+  let grilles = calculer();
+  const total = () => grilles.reduce((n, g) => n * g.length, 1);
+  // Trop de combinaisons : on double le pas de l'enjeu le plus finement découpé, jusqu'à tenir. Seules les
+  // propositions du noyau deviennent plus espacées ; une offre reçue est toujours jugée à sa valeur exacte.
+  while (total() > COMBINAISONS_MAX) {
+    const i = grilles.reduce((x, g, k) => (pas[d.enjeux[k]!.id] !== undefined && g.length > 4 && (x < 0 || g.length > grilles[x]!.length) ? k : x), -1);
+    exiger(i >= 0, `${total()} combinaisons de valeurs imposées (maximum ${COMBINAISONS_MAX}) : réduire les listes`);
+    const id = d.enjeux[i]!.id;
+    pas[id] = pasElargis[id] = pas[id]! * 2;
+    grilles = calculer();
+  }
 
   const courant: Record<string, Valeur> = Object.create(null);
   const parcourir = (i: number): void => {

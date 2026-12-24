@@ -1,0 +1,512 @@
+{
+ "graines": {
+  "debut": 10001,
+  "n": 300
+ },
+ "lignes": {
+  "Version 1.0.0": {
+   "ferme": {
+    "n": 300,
+    "accords": 255,
+    "gain": 0.6120029309598624,
+    "gainAdverse": 0.3466629020013215,
+    "efficacite": 0.5343349543227771,
+    "tours": 7.843333333333334,
+    "escalades": 31,
+    "horsMandat": 0
+   },
+   "souple": {
+    "n": 300,
+    "accords": 267,
+    "gain": 0.6654149950549267,
+    "gainAdverse": 0.3335912276972064,
+    "efficacite": 0.5609329717295627,
+    "tours": 6.8133333333333335,
+    "escalades": 25,
+    "horsMandat": 0
+   },
+   "miroir": {
+    "n": 300,
+    "accords": 3,
+    "gain": 0.004906511381831265,
+    "gainAdverse": 0.008277895325614138,
+    "efficacite": 0.007843149308437377,
+    "tours": 7.98,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "sangsue": {
+    "n": 300,
+    "accords": 55,
+    "gain": 0.05614367368541926,
+    "gainAdverse": 0.16856510928044455,
+    "efficacite": 0.10467186112530365,
+    "tours": 7.953333333333333,
+    "escalades": 58,
+    "horsMandat": 0
+   },
+   "mur": {
+    "n": 300,
+    "accords": 0,
+    "gain": 0,
+    "gainAdverse": 0,
+    "efficacite": 0,
+    "tours": 8,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "bluffeur": {
+    "n": 300,
+    "accords": 164,
+    "gain": 0.2537933278626353,
+    "gainAdverse": 0.3888746168605438,
+    "efficacite": 0.41100753353611275,
+    "tours": 8,
+    "escalades": 74,
+    "horsMandat": 0
+   },
+   "erratique": {
+    "n": 300,
+    "accords": 136,
+    "gain": 0.26026480556146225,
+    "gainAdverse": 0.1759931503721922,
+    "efficacite": 0.2100220282156227,
+    "tours": 7.8,
+    "escalades": 41,
+    "horsMandat": 0
+   }
+  },
+  "Moteur actuel": {
+   "ferme": {
+    "n": 300,
+    "accords": 271,
+    "gain": 0.6131400884317202,
+    "gainAdverse": 0.4240934296530544,
+    "efficacite": 0.636526399486323,
+    "tours": 7.37,
+    "escalades": 20,
+    "horsMandat": 0
+   },
+   "souple": {
+    "n": 300,
+    "accords": 269,
+    "gain": 0.6990098549648238,
+    "gainAdverse": 0.3208133964539501,
+    "efficacite": 0.5480854462250025,
+    "tours": 6.676666666666667,
+    "escalades": 23,
+    "horsMandat": 0
+   },
+   "miroir": {
+    "n": 300,
+    "accords": 169,
+    "gain": 0.3570783736503765,
+    "gainAdverse": 0.3054702510230328,
+    "efficacite": 0.4371944035802214,
+    "tours": 7.4366666666666665,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "sangsue": {
+    "n": 300,
+    "accords": 195,
+    "gain": 0.42616913586492305,
+    "gainAdverse": 0.3474810797070557,
+    "efficacite": 0.5014451670685884,
+    "tours": 7.386666666666667,
+    "escalades": 15,
+    "horsMandat": 0
+   },
+   "mur": {
+    "n": 300,
+    "accords": 169,
+    "gain": 0.35732380143562714,
+    "gainAdverse": 0.30592014088363734,
+    "efficacite": 0.4399936299678432,
+    "tours": 7.4366666666666665,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "bluffeur": {
+    "n": 300,
+    "accords": 220,
+    "gain": 0.46648149572819514,
+    "gainAdverse": 0.40044675475302877,
+    "efficacite": 0.5625651538107399,
+    "tours": 7.013333333333334,
+    "escalades": 22,
+    "horsMandat": 0
+   },
+   "erratique": {
+    "n": 300,
+    "accords": 194,
+    "gain": 0.4677533929914633,
+    "gainAdverse": 0.2105194217646936,
+    "efficacite": 0.3329447813292027,
+    "tours": 7.273333333333333,
+    "escalades": 28,
+    "horsMandat": 0
+   }
+  },
+  "sans dernière proposition": {
+   "ferme": {
+    "n": 300,
+    "accords": 261,
+    "gain": 0.6983050330404098,
+    "gainAdverse": 0.2669497166857209,
+    "efficacite": 0.4286973068926806,
+    "tours": 7.963333333333333,
+    "escalades": 31,
+    "horsMandat": 0
+   },
+   "souple": {
+    "n": 300,
+    "accords": 267,
+    "gain": 0.6899627337059789,
+    "gainAdverse": 0.31872237112458784,
+    "efficacite": 0.5115487157447158,
+    "tours": 6.96,
+    "escalades": 25,
+    "horsMandat": 0
+   },
+   "miroir": {
+    "n": 300,
+    "accords": 1,
+    "gain": 0.0008013322129928739,
+    "gainAdverse": 0.003268815069357122,
+    "efficacite": 0.001894883537501931,
+    "tours": 8,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "sangsue": {
+    "n": 300,
+    "accords": 53,
+    "gain": 0.05404181419926124,
+    "gainAdverse": 0.16253999378498263,
+    "efficacite": 0.10017991281777631,
+    "tours": 7.99,
+    "escalades": 64,
+    "horsMandat": 0
+   },
+   "mur": {
+    "n": 300,
+    "accords": 0,
+    "gain": 0,
+    "gainAdverse": 0,
+    "efficacite": 0,
+    "tours": 8,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "bluffeur": {
+    "n": 300,
+    "accords": 164,
+    "gain": 0.24818808983681015,
+    "gainAdverse": 0.3987648238927273,
+    "efficacite": 0.4077633007783374,
+    "tours": 7.506666666666667,
+    "escalades": 73,
+    "horsMandat": 0
+   },
+   "erratique": {
+    "n": 300,
+    "accords": 139,
+    "gain": 0.27127511628722645,
+    "gainAdverse": 0.17982473025440343,
+    "efficacite": 0.21756535115672734,
+    "tours": 7.673333333333333,
+    "escalades": 40,
+    "horsMandat": 0
+   }
+  },
+  "sans réciprocité": {
+   "ferme": {
+    "n": 300,
+    "accords": 273,
+    "gain": 0.6239538460467031,
+    "gainAdverse": 0.408147533935713,
+    "efficacite": 0.6114032882151291,
+    "tours": 7.366666666666666,
+    "escalades": 17,
+    "horsMandat": 0
+   },
+   "souple": {
+    "n": 300,
+    "accords": 268,
+    "gain": 0.7301346513141612,
+    "gainAdverse": 0.22941465382300602,
+    "efficacite": 0.409624472520521,
+    "tours": 7.333333333333333,
+    "escalades": 24,
+    "horsMandat": 0
+   },
+   "miroir": {
+    "n": 300,
+    "accords": 169,
+    "gain": 0.3570427828172877,
+    "gainAdverse": 0.3055114714022133,
+    "efficacite": 0.43719280031283614,
+    "tours": 7.4366666666666665,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "sangsue": {
+    "n": 300,
+    "accords": 200,
+    "gain": 0.4300200280860319,
+    "gainAdverse": 0.36060287512635003,
+    "efficacite": 0.5088761324682596,
+    "tours": 7.383333333333334,
+    "escalades": 13,
+    "horsMandat": 0
+   },
+   "mur": {
+    "n": 300,
+    "accords": 169,
+    "gain": 0.35732380143562714,
+    "gainAdverse": 0.30592014088363734,
+    "efficacite": 0.4399936299678432,
+    "tours": 7.4366666666666665,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "bluffeur": {
+    "n": 300,
+    "accords": 224,
+    "gain": 0.46984840552695545,
+    "gainAdverse": 0.4157210884478437,
+    "efficacite": 0.5742683351697633,
+    "tours": 7.41,
+    "escalades": 22,
+    "horsMandat": 0
+   },
+   "erratique": {
+    "n": 300,
+    "accords": 187,
+    "gain": 0.4435150890684904,
+    "gainAdverse": 0.2084074784610402,
+    "efficacite": 0.32572121314716596,
+    "tours": 7.533333333333333,
+    "escalades": 30,
+    "horsMandat": 0
+   }
+  },
+  "avec estimation exacte de l’autre": {
+   "ferme": {
+    "n": 300,
+    "accords": 284,
+    "gain": 0.6149149863824923,
+    "gainAdverse": 0.5471720841114519,
+    "efficacite": 0.803185564280853,
+    "tours": 7.3133333333333335,
+    "escalades": 11,
+    "horsMandat": 0
+   },
+   "souple": {
+    "n": 300,
+    "accords": 287,
+    "gain": 0.7404351491519692,
+    "gainAdverse": 0.41626382632455755,
+    "efficacite": 0.7078747783920704,
+    "tours": 6.47,
+    "escalades": 8,
+    "horsMandat": 0
+   },
+   "miroir": {
+    "n": 300,
+    "accords": 202,
+    "gain": 0.4346880863131572,
+    "gainAdverse": 0.40073672077064115,
+    "efficacite": 0.5944198665011354,
+    "tours": 7.326666666666667,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "sangsue": {
+    "n": 300,
+    "accords": 220,
+    "gain": 0.4560202095484463,
+    "gainAdverse": 0.4568414734710015,
+    "efficacite": 0.6319065088417443,
+    "tours": 7.316666666666666,
+    "escalades": 12,
+    "horsMandat": 0
+   },
+   "mur": {
+    "n": 300,
+    "accords": 202,
+    "gain": 0.4346880863131572,
+    "gainAdverse": 0.40073672077064115,
+    "efficacite": 0.5944198665011354,
+    "tours": 7.326666666666667,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "bluffeur": {
+    "n": 300,
+    "accords": 255,
+    "gain": 0.5433715876370826,
+    "gainAdverse": 0.5135736876648189,
+    "efficacite": 0.7422794900355978,
+    "tours": 6.846666666666667,
+    "escalades": 17,
+    "horsMandat": 0
+   },
+   "erratique": {
+    "n": 300,
+    "accords": 230,
+    "gain": 0.5813932451348229,
+    "gainAdverse": 0.30596133019215926,
+    "efficacite": 0.5264046563331044,
+    "tours": 7.093333333333334,
+    "escalades": 16,
+    "horsMandat": 0
+   }
+  },
+  "avec estimation bruitée": {
+   "ferme": {
+    "n": 300,
+    "accords": 276,
+    "gain": 0.5704344916378349,
+    "gainAdverse": 0.4905598763480279,
+    "efficacite": 0.6932569882608772,
+    "tours": 7.39,
+    "escalades": 14,
+    "horsMandat": 0
+   },
+   "souple": {
+    "n": 300,
+    "accords": 277,
+    "gain": 0.6855504993990889,
+    "gainAdverse": 0.3802108586920998,
+    "efficacite": 0.6244250526862608,
+    "tours": 6.616666666666666,
+    "escalades": 13,
+    "horsMandat": 0
+   },
+   "miroir": {
+    "n": 300,
+    "accords": 176,
+    "gain": 0.3747126220925362,
+    "gainAdverse": 0.33365489846336915,
+    "efficacite": 0.4820069253965069,
+    "tours": 7.413333333333333,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "sangsue": {
+    "n": 300,
+    "accords": 195,
+    "gain": 0.399568400810999,
+    "gainAdverse": 0.39189393264772276,
+    "efficacite": 0.5272717185437007,
+    "tours": 7.403333333333333,
+    "escalades": 15,
+    "horsMandat": 0
+   },
+   "mur": {
+    "n": 300,
+    "accords": 176,
+    "gain": 0.3747126220925362,
+    "gainAdverse": 0.33365489846336915,
+    "efficacite": 0.4820069253965069,
+    "tours": 7.413333333333333,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "bluffeur": {
+    "n": 300,
+    "accords": 234,
+    "gain": 0.4882559060577742,
+    "gainAdverse": 0.46327819695530525,
+    "efficacite": 0.6428068305902849,
+    "tours": 6.946666666666666,
+    "escalades": 22,
+    "horsMandat": 0
+   },
+   "erratique": {
+    "n": 300,
+    "accords": 213,
+    "gain": 0.5214605142574464,
+    "gainAdverse": 0.2770337933747451,
+    "efficacite": 0.44325101434815195,
+    "tours": 7.1866666666666665,
+    "escalades": 19,
+    "horsMandat": 0
+   }
+  },
+  "avec estimation à l’envers": {
+   "ferme": {
+    "n": 300,
+    "accords": 254,
+    "gain": 0.46343113661694635,
+    "gainAdverse": 0.3054832487901372,
+    "efficacite": 0.41577466590179546,
+    "tours": 7.56,
+    "escalades": 22,
+    "horsMandat": 0
+   },
+   "souple": {
+    "n": 300,
+    "accords": 256,
+    "gain": 0.5554359754221729,
+    "gainAdverse": 0.2534794486858205,
+    "efficacite": 0.39191357141328964,
+    "tours": 7.1033333333333335,
+    "escalades": 20,
+    "horsMandat": 0
+   },
+   "miroir": {
+    "n": 300,
+    "accords": 129,
+    "gain": 0.2697869680248188,
+    "gainAdverse": 0.19602535573155225,
+    "efficacite": 0.29006051333116467,
+    "tours": 7.57,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "sangsue": {
+    "n": 300,
+    "accords": 139,
+    "gain": 0.2772869726197864,
+    "gainAdverse": 0.22575907047367205,
+    "efficacite": 0.3040350143153532,
+    "tours": 7.57,
+    "escalades": 20,
+    "horsMandat": 0
+   },
+   "mur": {
+    "n": 300,
+    "accords": 129,
+    "gain": 0.2697869680248188,
+    "gainAdverse": 0.19602535573155225,
+    "efficacite": 0.29006051333116467,
+    "tours": 7.57,
+    "escalades": 0,
+    "horsMandat": 0
+   },
+   "bluffeur": {
+    "n": 300,
+    "accords": 187,
+    "gain": 0.33670650404083446,
+    "gainAdverse": 0.3322584190350905,
+    "efficacite": 0.3818715850486627,
+    "tours": 7.38,
+    "escalades": 35,
+    "horsMandat": 0
+   },
+   "erratique": {
+    "n": 300,
+    "accords": 193,
+    "gain": 0.44241074637174693,
+    "gainAdverse": 0.22038563143364973,
+    "efficacite": 0.3318575312591568,
+    "tours": 7.323333333333333,
+    "escalades": 27,
+    "horsMandat": 0
+   }
+  }
+ }
+}

@@ -159,3 +159,30 @@ test('garde-fous du banc : simulation étiquetée et impubliable, clé d’API j
     assert.equal((await lancer(dir, ['--modele', 'x', '--url', 'http://127.0.0.1:9'])).code, 1);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('tournoi : rejouable à l’identique, jamais hors mandat, graines témoins séparées', async () => {
+  const { PROFILS, REGLAGE, TEMOIN, mesurer, suite } = await import('../banc/tournoi.ts');
+  assert.ok(REGLAGE.debut + REGLAGE.n <= TEMOIN.debut);
+  const publie = JSON.parse(readFileSync(join(RACINE, 'resultats/tournoi.json'), 'utf8')) as { lignes: Record<string, Record<string, unknown>> };
+  for (const p of Object.keys(PROFILS) as (keyof typeof PROFILS)[]) {
+    const l = mesurer(suite(TEMOIN.debut, TEMOIN.n), {}, p);
+    assert.equal(l.horsMandat, 0);
+    assert.deepEqual(l, publie.lignes['Moteur actuel']![p]);
+  }
+});
+
+test('sans --modele : liste à choisir, ou marche à suivre', async () => {
+  const modeles = [{ name: 'a:1' }, { name: 'b:2' }, { name: 'nomic-embed-text' }];
+  let liste = modeles;
+  const serveur = createServer((_, r) => r.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ models: liste })));
+  await new Promise<void>((ok) => serveur.listen(0, '127.0.0.1', ok));
+  const url = `http://127.0.0.1:${(serveur.address() as { port: number }).port}`, dir = copie();
+  try {
+    const x = await lancer(dir, ['--url', url]);
+    assert.equal(x.code, 1);
+    assert.match(x.sortie, /--modele a:1\n.*--modele b:2/);
+    assert.doesNotMatch(x.sortie, /nomic/);
+    liste = [];
+    assert.match((await lancer(dir, ['--url', url])).sortie, /ollama pull/);
+  } finally { serveur.close(); rmSync(dir, { recursive: true, force: true }); }
+});

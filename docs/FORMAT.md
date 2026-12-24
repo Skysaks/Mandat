@@ -43,11 +43,22 @@ Le format laisse ces points ouverts. MANDAT les fixe ainsi ; les deux autres out
 |---|---|---|
 | `tours_max` | 8 | nombre de réponses avant décision finale |
 | `ouverture` | 80 % du chemin réserve → meilleur accord | utilité visée au premier tour |
-| `concession_min` | 2 | points que l'autre doit céder, cumulés, avant que le noyau cède |
-| `courbe` | 1,5 | 1 = linéaire ; plus grand = céder tard |
+| `concession_min` | 2 | points que l'autre doit céder, cumulés, avant que le noyau en tienne compte |
+| `reciprocite` | 0,25 | points cédés pour chaque point cédé par l'autre, dans l'utilité du mandat |
+| `effort_final` | 0,55 | part du chemin ouverture → réserve accordée dans la dernière proposition ; 0 = aucun effort |
+| `estimation` | non | choisir les contre-offres d'après la position estimée de l'autre, si le dossier en contient une |
 | `marge_escalade` | 5 | écart sous la réserve, au dernier tour, qui justifie d'appeler un humain |
-| `pas` | un vingtième de la plage | grille des enjeux à intervalle |
+| `pas` | un vingtième de la plage | grille des propositions sur un intervalle ; élargie d'office au-delà de 200 000 combinaisons |
 | `validation_humaine` | aucune | accords autorisés mais soumis à un humain |
+
+`reciprocite` et `effort_final` ont été choisis sur les négociations de réglage du tournoi (graines 1 à 150), puis mesurés sur d'autres (graines 10001 à 10300). Céder zéro avant la fin rapporte à peine plus, mais donne des accords moins équilibrés.
+
+L'élargissement de la grille ne concerne que les propositions du noyau. Une offre reçue est toujours jugée à sa valeur exacte. Les bornes citées par les limites et les contreparties sont toujours explorées.
+
+## Échanger avec PARETO et DÉBRIEF
+
+- **PARETO → MANDAT** : le fichier exporté se compile tel quel, avec `moi` pour partie. Sa position estimée de l'autre sert si `estimation` est activée. Elle oriente le choix entre deux accords autorisés, jamais le jugement d'une offre.
+- **MANDAT → DÉBRIEF** : `exporterDossier(dossier, session)` écrit les coups avec le message réellement envoyé en `citation`, sans position ni contrepartie. Ajouter l'identifiant d'une partie en troisième argument pour y joindre son mandat, réserve comprise.
 
 ## Quand le noyau appelle un humain
 

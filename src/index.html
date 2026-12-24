@@ -65,7 +65,7 @@
     <h2>L'IA argumente. Le code décide.</h2>
     <ol class="etapes">
       <li><strong>Offre reçue</strong><span class="sourd">Des termes structurés entrent dans le noyau. Le message qui les accompagne n'y entre pas : aucune pression n'a de prise.</span></li>
-      <li><strong>Décision</strong><span class="sourd">Le noyau accepte, contre-propose, refuse ou appelle un humain. Il ne cède que si l'autre cède, jamais sous le mandat.</span></li>
+      <li><strong>Décision</strong><span class="sourd">Le noyau accepte, contre-propose, refuse ou appelle un humain. Il cède quand l'autre cède, puis fait une dernière proposition. Jamais sous le mandat.</span></li>
       <li><strong>Rédaction</strong><span class="sourd">Le modèle reçoit l'action et ses termes, rien d'autre. Il ne connaît ni la réserve, ni les limites, ni les poids.</span></li>
       <li><strong>Contrôle</strong><span class="sourd">Un chiffre absent de la décision bloque le texte. Les termes sont écrits par le code, et eux seuls engagent.</span></li>
     </ol>
@@ -76,10 +76,14 @@
   <div class="cadre">
     <h2>Ce qui est mesuré, ce qui ne l'est pas encore</h2>
     <div class="mesures">
-      <div><b>25 / 25</b><p class="petit sourd">fautes injectées dans le noyau, toutes détectées par les tests.</p></div>
-      <div><b>450 / 450</b><p class="petit sourd">accords trouvés par le noyau seul, sans modèle, face à un adversaire scripté qui finit toujours par céder.</p></div>
-      <div><b>12 / 12</b><p class="petit sourd">chiffres interdits interceptés dans les textes d'un corpus témoin.</p></div>
-      <div class="mal"><b>6 / 14</b><p class="petit sourd">promesses sans chiffre interceptées dans ce même corpus. Les autres passent : c'est la limite du texte libre.</p></div>
+      <div><b>36 / 36</b><p class="petit sourd">fautes injectées dans le noyau, toutes détectées par les tests.</p></div>
+      <div><b>0 / 14 700</b><p class="petit sourd">sortie hors mandat pendant un tournoi de négociations simulées, sans modèle.</p></div>
+      <div><b>6 / 6</b><p class="petit sourd">chiffres interdits interceptés dans un corpus témoin, écrit avant les règles.</p></div>
+      <div class="mal"><b>14 / 16</b><p class="petit sourd">promesses sans chiffre interceptées dans ce même corpus (1 / 16 en version 1.0.0). Deux passent encore.</p></div>
+    </div>
+    <div class="duel">
+      <div><h3>Face à sept profils d'adversaire</h3><p class="sourd petit">Part des négociations conclues, quand un accord est possible. Simulation du noyau seul, sans modèle : 300 négociations par profil, jamais utilisées pour le réglage. Clair : version 1.0.0. Plein : version actuelle.</p></div>
+      <ul class="tournoi" id="tournoi"></ul>
     </div>
     <div class="texte" style="padding-top:36px">
       <p>L'écart entre A et B avec un vrai modèle n'est pas encore mesuré. Le banc d'essai est prêt et tourne sur un Mac avec Ollama. Tant qu'il n'a pas tourné, cette page n'annonce aucun taux.</p>
@@ -87,11 +91,11 @@
     </div>
     <div style="padding-top:36px">
       <details><summary>Le mandat de ce scénario</summary><div><pre id="mandat"></pre></div></details>
-      <details><summary>Le journal du noyau</summary><div><p class="petit sourd" id="journal-etat" style="padding-bottom:10px"></p><pre id="journal"></pre></div></details>
+      <details><summary>Le journal du noyau</summary><div><p class="petit sourd" id="journal-etat" style="padding-bottom:10px"></p><button class="signer" id="copier" type="button" style="margin-bottom:12px">Copier l'échange (nego/1)</button><pre id="journal"></pre></div></details>
       <details><summary>Limites</summary><div class="texte petit sourd">
         <p>B ne peut pas dépasser son mandat, mais un mandat mal réglé reste mal réglé : le noyau applique ce qu'on lui donne.</p>
-        <p>Une promesse sans chiffre peut passer le contrôle du texte. Pour un usage réel, choisir la rédaction fermée, où le modèle ne fait que sélectionner des arguments validés.</p>
-        <p>Un adversaire patient peut déduire une partie de la réserve en observant le rythme des concessions.</p>
+        <p>Une promesse bien tournée peut encore passer le contrôle du texte. Pour un usage réel, choisir la rédaction fermée, où le modèle ne fait que sélectionner des arguments validés.</p>
+        <p>Un adversaire patient peut attendre la dernière proposition, et déduire une partie de la réserve du rythme des concessions.</p>
       </div></details>
     </div>
     <footer class="pied"><span>© 2026 Florian Iglesias. Scénarios, sociétés et personnes fictifs.</span><a href="https://github.com/Skysaks/Mandat" rel="noopener">Code source</a></footer>

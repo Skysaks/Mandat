@@ -1,6 +1,6 @@
 {
   "name": "mandat-nego",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "MANDAT — un agent IA qui négocie sans pouvoir dépasser son mandat. L'IA argumente, le code décide.",
   "license": "UNLICENSED",
@@ -15,6 +15,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "banc": "node banc/cli.ts",
+    "tournoi": "node banc/tournoi.ts",
     "build": "node scripts/build.mjs",
     "verify": "node scripts/verify.mjs",
     "types": "tsc --noEmit",

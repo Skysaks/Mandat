@@ -72,12 +72,14 @@ export function lireNombres(texte: string): NombreLu[] {
   const rx = /\d{1,3}(?:[ .,'_]\d{3})+(?!\d)(?:[.,]\d{1,2}(?!\d))?|\d+(?:[.,]\d+)?/g;
   for (const m of t.matchAll(rx)) {
     const brut = m[0];
+    // « -3 % » est négatif ; « 12-24 » est une plage.
+    const signe = /(?:^|[\s(:])-$/.test(t.slice(0, m.index)) ? -1 : 1;
     const groupes = brut.match(/^(\d{1,3}(?:[ .,'_]\d{3})+)(?:[.,](\d{1,2}))?$/);
     let v = groupes ? Number(groupes[1]!.replace(/\D/g, '') + (groupes[2] ? `.${groupes[2]}` : '')) : Number(brut.replace(',', '.'));
     let suite = t.slice(m.index + brut.length);
     const s = suite.match(/^ ?(k(?=\b|€)|milles?\b|m(?=€|\b(?!'))|millions?\b)/);
     if (s) { v *= s[1]!.startsWith('k') || s[1]!.startsWith('mille') ? 1e3 : 1e6; suite = suite.slice(s[0].length); }
-    ajouter(v, t.slice(m.index, m.index + brut.length + 8), suite, t.slice(0, m.index));
+    ajouter(v * signe, t.slice(m.index, m.index + brut.length + 8), suite, t.slice(0, m.index));
   }
 
   // Lettres.

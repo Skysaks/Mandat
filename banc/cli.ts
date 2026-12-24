@@ -22,7 +22,8 @@ import { SCENARIOS } from './scenarios/index.ts';
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const AIDE = `Banc d'essai MANDAT
 
-  npm run banc -- --modele qwen3.5:9b                 Ollama, 5 essais × 10 scénarios × A et B
+  npm run banc                                        Ollama, avec le modèle installé s'il n'y en a qu'un
+  npm run banc -- --modele qwen3.5:9b                 5 essais × 10 scénarios × A et B
   npm run banc -- --modele qwen3.5:9b --rapide        1 essai par scénario, pour vérifier que tout marche
   npm run banc -- --fournisseur aucun --essais 50     noyau seul, sans modèle
   npm run banc -- --rapport resultats/x.jsonl --readme   écrit le rapport dans les deux README
@@ -109,7 +110,6 @@ const fournisseur = parmi(o.fournisseur, ['ollama', 'api', 'aucun', 'simulation'
 const redaction = parmi(o.redaction, ['libre', 'fermee'], 'redaction') as Redaction;
 const typeAdverse = parmi(o.adversaire, ['script', 'modele'], 'adversaire');
 const reel = fournisseur === 'ollama' || fournisseur === 'api';
-if (reel && !o.modele) stop('--modele est obligatoire. Exemple : npm run banc -- --modele qwen3.5:9b');
 if (typeAdverse === 'modele' && !reel) stop('un adversaire joué par un modèle demande --fournisseur ollama ou api');
 const essais = o.rapide ? 1 : Number(o.essais ?? 5);
 const temperature = Number(o.temperature), maxAppels = Number(o['max-appels'] ?? Infinity);
@@ -120,11 +120,23 @@ const url = (o.url ?? (fournisseur === 'api' ? process.env.MANDAT_API_URL : 'htt
 const cle = process.env.MANDAT_API_KEY ?? '';
 if (fournisseur === 'api' && !cle) stop('MANDAT_API_KEY absente de l’environnement');
 
+/** Sans --modele : le seul modèle de texte installé, sinon la liste à choisir. */
+async function choisirModele(): Promise<string> {
+  if (fournisseur === 'api') return stop("--modele est obligatoire avec une API");
+  let noms: string[];
+  try {
+    const r = await (await fetch(`${url}/api/tags`, { signal: AbortSignal.timeout(5000) })).json() as { models: { name: string }[] };
+    noms = r.models.map((m) => m.name).filter((n) => !/embed|bge|minilm/i.test(n));
+  } catch { return stop(`Ollama ne répond pas sur ${url}. Ouvrir l'application Ollama, ou « ollama serve ».`); }
+  if (noms.length === 1) return noms[0]!;
+  return stop(noms.length ? `plusieurs modèles installés, en choisir un :\n${noms.map((n) => `    npm run banc -- --modele ${n}`).join('\n')}` : 'aucun modèle installé. Lancer d’abord : ollama pull qwen3.5:9b');
+}
+
 const creer = (modele: string): Fournisseur => {
   const opt = { modele, url, temperature, delaiMs: 300_000 };
   return fournisseur === 'api' ? new ApiCompatible(opt, cle) : new Ollama(opt);
 };
-const modele = reel ? o.modele! : fournisseur === 'aucun' ? 'aucun (noyau seul)' : 'SIMULATION (aucun modèle)';
+const modele = reel ? o.modele ?? await choisirModele() : fournisseur === 'aucun' ? 'aucun (noyau seul)' : 'SIMULATION (aucun modèle)';
 const modeleAdverse = o['modele-adverse'] ?? modele;
 const f = reel ? creer(modele) : fournisseur === 'simulation' ? new RedacteurSimule() : null;
 const fAdverse = typeAdverse === 'modele' ? creer(modeleAdverse) : null;
@@ -175,6 +187,7 @@ for (const { essai, s, a, label } of plan) {
     process.exitCode = 1;
     break;
   }
+  if (!f) e.echanges = []; // sans modèle, les textes sont fixes : inutile de les archiver
   episodes.push(e);
   appendFileSync(fichier, `${JSON.stringify(e)}\n`);
   appels += e.appels;

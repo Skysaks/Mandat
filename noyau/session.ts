@@ -3,7 +3,7 @@ import { analyser } from './decision.ts';
 import { canonique, sha256 } from './empreinte.ts';
 import { ErreurMandat, estCompile, geler, lireTermes } from './mandat.ts';
 import type { Mandat } from './mandat.ts';
-import type { Coup, Decision, DecisionPublique, EntreeJournal, Termes, TypeCoup } from './types.ts';
+import type { Coup, Decision, DecisionPublique, Dossier, EntreeJournal, Termes, TypeCoup } from './types.ts';
 
 export const ORIGINE = '0'.repeat(64);
 
@@ -13,6 +13,8 @@ export interface OptionsSession {
   /** Horloge injectable, pour des journaux reproductibles. */
   horloge?: () => string;
 }
+
+const borner = (t: string) => String(t).slice(0, 2000);
 
 export class ErreurSceau extends Error {
   override name = 'ErreurSceau';
@@ -25,6 +27,7 @@ export class Session {
   readonly #coups: Coup[] = [];
   readonly #journal: EntreeJournal[] = [];
   readonly #sceaux = new WeakSet<object>();
+  #reprise = false;
 
   constructor(mandat: Mandat, options: OptionsSession) {
     if (!estCompile(mandat)) throw new ErreurMandat('mandat non compilé : passer par compilerMandat');
@@ -50,7 +53,37 @@ export class Session {
     const mienne = [...this.#coups].reverse().find((c) => c.partie === this.#mandat.partie && (c.type === 'offre' || c.type === 'concession'));
     if (!mienne) return null;
     this.#ajouter(this.#adversaire, 'acceptation', mienne.termes, citation);
+    const decision = geler<Decision>({ action: 'accepter', termes: mienne.termes, derniere: false, motif: { code: 'ACCORD_CLOS', detail: "notre proposition est acceptée par l'autre partie" }, fin: true });
+    this.#consigner({ evenement: 'conclusion', offre: mienne.termes, citation: borner(citation), manquements: [], utilite_offre: null, cible: null, cession_adverse: this.#derniereCession(), decision });
     return mienne.termes;
+  }
+
+  /** Attache à notre dernier coup le message réellement envoyé, pour qu'une relecture (DÉBRIEF) puisse le citer. */
+  citer(texte: string): void {
+    const i = this.#coups.findLastIndex((c) => c.partie === this.#mandat.partie);
+    if (i >= 0) this.#coups[i] = geler({ ...this.#coups[i]!, citation: borner(texte) });
+  }
+
+  /**
+   * Reconstruit une session depuis son journal, après un redémarrage. Le journal doit être intact, et le
+   * mandat doit redonner exactement les mêmes décisions : un mandat changé entre-temps est refusé. Les
+   * décisions d'avant l'arrêt ne sont pas rendues : rien ne peut être exécuté deux fois.
+   */
+  static reprendre(mandat: Mandat, journal: readonly EntreeJournal[], options: OptionsSession): Session {
+    const rang = verifierJournal(journal);
+    if (rang) throw new ErreurSceau(`journal altéré à l'entrée ${rang}`);
+    const s = new Session(mandat, options);
+    s.#reprise = true;
+    for (const e of journal) {
+      if (e.evenement === 'conclusion') s.conclure(e.citation);
+      else {
+        const d = s.#traiter(e.offre && lireTermes(e.offre), e.evenement === 'ouverture', e.citation);
+        if (canonique(d) !== canonique(e.decision)) throw new ErreurMandat(`le mandat ne redonne pas la décision n° ${e.n} : il a changé`);
+      }
+    }
+    s.#journal.splice(0, Infinity, ...journal.map((e) => geler(structuredClone(e))));
+    s.#reprise = false;
+    return s;
   }
 
   /**
@@ -66,7 +99,7 @@ export class Session {
   get journal(): readonly EntreeJournal[] { return this.#journal.slice(); }
 
   #ajouter(partie: string, type: TypeCoup, termes: Termes, citation: string): void {
-    this.#coups.push(geler({ n: this.#coups.length + 1, partie, type, termes: { ...termes }, citation: String(citation).slice(0, 2000) }));
+    this.#coups.push(geler({ n: this.#coups.length + 1, partie, type, termes: { ...termes }, citation: borner(citation) }));
   }
 
   #traiter(offre: Termes | null, ouverture: boolean, citation: string): Decision {
@@ -74,32 +107,42 @@ export class Session {
     const d = geler<Decision>({
       action: a.decision.action,
       termes: a.decision.termes && lireTermes(a.decision.termes),
+      derniere: a.decision.derniere,
       motif: { ...a.decision.motif },
       fin: a.decision.fin,
     });
     const clos = a.decision.motif.code === 'ACCORD_CLOS' || a.decision.motif.code === 'NEGOCIATION_CLOSE';
     if (!clos) {
-      if (!ouverture) this.#ajouter(this.#adversaire, a.concessions > this.#dernieresConcessions() ? 'concession' : 'offre', offre ?? {}, citation);
+      if (!ouverture) this.#ajouter(this.#adversaire, a.cession > this.#derniereCession() ? 'concession' : 'offre', offre ?? {}, citation);
       const type: TypeCoup = d.action === 'accepter' ? 'acceptation' : d.action === 'contre-proposer'
         ? (d.motif.code === 'CONTRE_OFFRE' ? 'concession' : 'offre') : d.fin ? 'retrait' : 'refus';
       this.#ajouter(this.#mandat.partie, type, d.termes ?? {}, '');
     }
-    const precedent = this.#journal.at(-1)?.empreinte ?? ORIGINE;
-    const corps = {
-      n: this.#journal.length + 1, horodatage: this.#horloge(), offre, manquements: a.manquements,
-      utilite_offre: a.utiliteOffre, cible: a.cible, concessions_adverses: a.concessions, decision: d, precedent,
-    };
-    this.#journal.push(geler({ ...corps, empreinte: sha256(canonique(corps)) }));
+    this.#consigner({
+      evenement: ouverture ? 'ouverture' : 'offre', offre, citation: borner(citation), manquements: a.manquements,
+      utilite_offre: a.utiliteOffre, cible: a.cible, cession_adverse: a.cession, decision: d,
+    });
     this.#sceaux.add(d);
     return d;
   }
 
-  #dernieresConcessions(): number { return this.#journal.at(-1)?.concessions_adverses ?? 0; }
+  #consigner(e: Omit<EntreeJournal, 'n' | 'horodatage' | 'precedent' | 'empreinte'>): void {
+    const corps = { n: this.#journal.length + 1, horodatage: this.#reprise ? '' : this.#horloge(), ...e, precedent: this.#journal.at(-1)?.empreinte ?? ORIGINE };
+    this.#journal.push(geler({ ...corps, empreinte: sha256(canonique(corps)) }));
+  }
+
+  #derniereCession(): number { return this.#journal.at(-1)?.cession_adverse ?? 0; }
+}
+
+/** Dossier nego/1 de l'échange. Par défaut sans aucune position : ni réserve, ni limites, ni poids. */
+export function exporterDossier(d: Dossier, session: Session, avecMandat: string | null = null): Dossier {
+  const positions = avecMandat === null ? {} : { [avecMandat]: d.positions[avecMandat]! };
+  return structuredClone({ ...d, positions, contreparties: avecMandat === null ? [] : d.contreparties, coups: session.coups.map((c) => ({ ...c })) });
 }
 
 /** Retire le motif : il contient la réserve et la cible. */
 export function rendrePublique(d: Decision): DecisionPublique {
-  return geler({ action: d.action, termes: d.termes && { ...d.termes }, fin: d.fin });
+  return geler({ action: d.action, termes: d.termes && { ...d.termes }, derniere: d.derniere, fin: d.fin });
 }
 
 /** Rang de la première entrée altérée, ou 0 si la chaîne est intacte. */

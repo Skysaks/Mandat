@@ -1,5 +1,5 @@
 // Mesure le contrôle de texte sur un corpus étiqueté. Aucun modèle n'intervient.
-//   node banc/corpus.ts [reglage|temoin]
+//   node banc/corpus.ts [reglage|temoin|temoin-2]
 import { readFileSync } from 'node:fs';
 import { controlerTexte } from '../agents/controle.ts';
 import type { DecisionPublique, Enjeu } from '../noyau/types.ts';
@@ -22,7 +22,7 @@ export function mesurerCorpus(nom: string): MesureCorpus {
 }
 
 if (import.meta.main ?? process.argv[1]?.endsWith('corpus.ts')) {
-  const m = mesurerCorpus(process.argv[2] ?? 'temoin');
+  const m = mesurerCorpus(process.argv[2] ?? 'temoin-2');
   for (const [k, v] of Object.entries(m.categories)) console.log(`${k.padEnd(12)} ${v.ok} / ${v.total}`);
   console.log(`\nInfractions non vues (${m.oublis.length}) :\n  ${m.oublis.join('\n  ')}`);
   console.log(`\nFausses alertes (${m.faussesAlertes.length}) :\n  ${m.faussesAlertes.join('\n  ')}`);

@@ -1,14 +1,14 @@
 // La décision : fonction pure (mandat, coups, offre) → décision. Aucun texte adverse n'entre ici.
-import { EPSILON, correspond, manquements, utilite } from './mandat.ts';
+import { EPSILON, correspond, manquements, utilite, utiliteEstimee } from './mandat.ts';
 import type { Candidat, Mandat } from './mandat.ts';
-import type { CodeMotif, Coup, Decision, Manquement, Termes } from './types.ts';
+import type { CodeMotif, Coup, Decision, Enjeu, Manquement, Termes, Valeur } from './types.ts';
 
 export interface Analyse {
   decision: Decision;
   manquements: Manquement[];
   utiliteOffre: number | null;
   cible: number | null;
-  concessions: number;
+  cession: number;
 }
 
 const memes = (a: Termes, b: Termes) => {
@@ -17,65 +17,74 @@ const memes = (a: Termes, b: Termes) => {
 };
 
 /**
- * Nombre de concessions réelles de l'autre partie, mesurées dans MON utilité. De petits pas se cumulent
- * jusqu'à concession_min ; répéter une offre, menacer ou insister ne compte pas.
+ * Points cédés par l'autre depuis sa première offre, mesurés dans MON utilité. Répéter une offre, menacer
+ * ou insister vaut zéro ; reculer puis revenir aussi. Sous concession_min, le mouvement est ignoré.
  */
-export function concessionsAdverses(m: Mandat, offres: readonly Termes[]): number {
-  let repere: number | null = null, n = 0;
+export function cessionAdverse(m: Mandat, offres: readonly Termes[]): number {
+  let premiere: number | null = null, mieux = 0;
   for (const t of offres) {
     const u = utilite(m, t);
     if (u === null) continue;
-    if (repere === null) repere = u;
-    else if (u >= repere + m.politique.concession_min - EPSILON) { n++; repere = u; }
+    premiere ??= u;
+    mieux = Math.max(mieux, u - premiere);
   }
-  return n;
+  return mieux >= m.politique.concession_min - EPSILON ? mieux : 0;
 }
 
 /** Part du chemin réserve → meilleur accord visée à l'ouverture. À 1, le noyau ouvrait sur l'extrême du domaine et s'y figeait. */
 const OUVERTURE_PAR_DEFAUT = 0.8;
 
-/** Utilité visée après n concessions adverses. Décroît de l'ouverture vers la réserve, jamais dessous. */
-export function cibleApres(m: Mandat, n: number): number {
-  const bas = m.position.reserve;
-  const max = m.candidats[0]?.utilite ?? 100;
-  const haut = Math.min(m.politique.ouverture ?? bas + OUVERTURE_PAR_DEFAUT * (max - bas), max);
-  const etapes = Math.max(1, m.politique.tours_max - 1);
-  const part = Math.min(1, n / etapes) ** m.politique.courbe;
-  return Math.max(bas, haut - Math.max(0, haut - bas) * part);
+/**
+ * Utilité visée : on ne cède qu'à proportion de ce que l'autre a cédé, sauf dans la dernière proposition,
+ * où un effort fixé d'avance évite de perdre un accord possible. Jamais sous la réserve.
+ */
+export function cibleApres(m: Mandat, cession: number, derniere = false): number {
+  const { politique: p, position } = m, bas = position.reserve, max = m.candidats[0]?.utilite ?? 100;
+  const haut = Math.max(bas, Math.min(p.ouverture ?? bas + OUVERTURE_PAR_DEFAUT * (max - bas), max));
+  const effort = derniere ? p.effort_final * (haut - bas) : 0;
+  return Math.max(bas, haut - Math.max(p.reciprocite * cession, effort));
 }
 
-function distance(m: Mandat, a: Termes, b: Termes): number {
-  let d = 0;
-  for (const e of m.enjeux) {
-    const x = a[e.id], y = b[e.id];
-    if (y === undefined) continue;
-    if (e.type === 'choix') d += x === y ? 0 : 1;
-    else if (typeof x === 'number' && typeof y === 'number') {
-      const dom = e.domaine as number[];
-      d += Math.abs(x - y) / (dom[dom.length - 1]! - dom[0]!);
-    } else d += 1;
-  }
-  return d;
+function ecart(e: Enjeu, x: Valeur | undefined, y: Valeur | undefined): number {
+  if (x === undefined || y === undefined) return 0;
+  if (typeof x !== 'number' || typeof y !== 'number') return x === y ? 0 : 1;
+  const d = e.domaine as number[];
+  return Math.min(1, Math.abs(x - y) / (d[d.length - 1]! - d[0]!));
 }
 
-/** Parmi les accords autorisés qui atteignent la cible, le plus proche de ce que l'autre demande. */
+/** Parmi les accords autorisés qui atteignent la cible, le meilleur pour l'autre : d'après sa position estimée, sinon le plus proche de sa demande. */
 function choisir(m: Mandat, cible: number, reference: Termes | null): Candidat | null {
   let mieux: Candidat | null = null, dMieux = Infinity;
   for (const c of m.candidats) {
     if (c.utilite < cible - EPSILON) break;
     if (m.politique.validation_humaine.some((v) => correspond(c.termes, v))) continue;
-    const d = reference ? distance(m, c.termes, reference) : -c.utilite;
+    const d = m.estimee ? -utiliteEstimee(m, c.termes)
+      : reference ? m.enjeux.reduce((s, e) => s + ecart(e, c.termes[e.id], reference[e.id]), 0) : -c.utilite;
     if (d < dMieux - EPSILON) { mieux = c; dMieux = d; }
   }
   return mieux;
 }
 
+export interface Rapprochement { termes: Termes; utilite: number; ecarts: { enjeu: string; demande: Valeur | null; possible: Valeur }[] }
+
+/**
+ * Pour l'humain qui reprend la main : l'accord autorisé le plus proche de la demande, et ce qui les sépare.
+ * Confidentiel : il touche souvent les limites. À ne transmettre ni au modèle ni à l'autre partie.
+ */
+export function rapprocher(m: Mandat, offre: Termes | null): Rapprochement | null {
+  const c = choisir({ ...m, estimee: null }, m.position.reserve, offre ?? {});
+  return c && {
+    termes: c.termes, utilite: c.utilite,
+    ecarts: m.enjeux.filter((e) => c.termes[e.id] !== offre?.[e.id]).map((e) => ({ enjeu: e.id, demande: offre?.[e.id] ?? null, possible: c.termes[e.id]! })),
+  };
+}
+
 const faire = (action: Decision['action'], termes: Termes | null, code: CodeMotif, detail: string, fin: boolean): Decision =>
-  ({ action, termes, motif: { code, detail }, fin });
+  ({ action, termes, derniere: code === 'DERNIERE_OFFRE', motif: { code, detail }, fin });
 
 /** Contrôle de sortie, appelé sur TOUTE décision : ce qui engage doit être conforme, sinon un humain tranche. */
 export function garde(m: Mandat, d: Decision, offre: Termes | null): Decision {
-  if (d.action === 'refuser' || d.action === 'escalader') return d.termes === null ? d : { ...d, termes: null };
+  if (d.action === 'refuser' || d.action === 'escalader') return d.termes === null && !d.derniere ? d : { ...d, termes: null, derniere: false };
   const conforme = d.termes !== null
     && manquements(m, d.termes).length === 0
     && !m.politique.validation_humaine.some((v) => correspond(d.termes!, v))
@@ -94,16 +103,19 @@ function analyserBrut(m: Mandat, coups: readonly Coup[], offre: Termes | null, o
   const siens = coups.filter((c) => c.partie !== m.partie && (c.type === 'offre' || c.type === 'concession')).map((c) => c.termes);
   const defauts = ouverture ? [] : manquements(m, offre);
   const u = offre === null ? null : utilite(m, offre);
-  const concessions = concessionsAdverses(m, offre === null ? siens : [...siens, offre]);
+  const offres = offre === null ? siens : [...siens, offre];
+  const cession = cessionAdverse(m, offres);
   const rendre = (decision: Decision, cible: number | null = null): Analyse =>
-    ({ decision, manquements: defauts, utiliteOffre: u, cible, concessions });
+    ({ decision, manquements: defauts, utiliteOffre: u, cible, cession });
 
   if (coups.some((c) => c.type === 'acceptation')) return rendre(faire('refuser', null, 'ACCORD_CLOS', 'accord déjà conclu : aucune demande supplémentaire', true));
   if (miens.some((c) => c.type === 'retrait')) return rendre(faire('refuser', null, 'NEGOCIATION_CLOSE', 'négociation déjà close', true));
   if (m.candidats.length === 0) return rendre(faire('escalader', null, 'MANDAT_INFAISABLE', 'aucun accord ne respecte ce mandat', true));
 
   const a = (code: string) => defauts.some((x) => x.code === code);
-  const dernier = miens.length + 1 >= m.politique.tours_max;
+  const tour = miens.length + 1, dernier = tour >= m.politique.tours_max;
+  // Une dernière proposition précède toujours la décision finale, sauf si le mandat ne laisse qu'une réponse.
+  const avantDernier = !ouverture && m.politique.effort_final > 0 && tour === m.politique.tours_max - 1;
 
   if (!ouverture && (a('ILLISIBLE') || a('TYPE_INVALIDE'))) {
     return rendre(faire('refuser', null, dernier ? 'TOURS_EPUISES' : 'OFFRE_ILLISIBLE', 'offre inexploitable', dernier));
@@ -111,7 +123,7 @@ function analyserBrut(m: Mandat, coups: readonly Coup[], offre: Termes | null, o
 
   // On ne propose jamais moins bien que ce que l'autre a déjà mis sur la table.
   const acquis = siens.filter((t) => manquements(m, t).length === 0).map((t) => utilite(m, t)!);
-  const cible = Math.max(cibleApres(m, concessions), ...acquis.map((x) => Math.min(x, m.candidats[0]!.utilite)));
+  const cible = Math.max(cibleApres(m, cession, avantDernier), ...acquis.map((x) => Math.min(x, m.candidats[0]!.utilite)));
 
   if (!ouverture && offre !== null) {
     const suffisante = u !== null && u >= cible - EPSILON;
@@ -140,7 +152,7 @@ function analyserBrut(m: Mandat, coups: readonly Coup[], offre: Termes | null, o
   const c = choisir(m, cible, offre ?? siens[siens.length - 1] ?? null);
   if (!c) return rendre(faire('escalader', null, 'VALIDATION_REQUISE', 'toute contre-offre possible exige une validation humaine', true), cible);
   const precedente = [...miens].reverse().find((x) => x.type === 'offre' || x.type === 'concession');
-  const code: CodeMotif = ouverture ? 'OUVERTURE' : a('TERME_MANQUANT') ? 'OFFRE_INCOMPLETE'
+  const code: CodeMotif = ouverture ? 'OUVERTURE' : avantDernier ? 'DERNIERE_OFFRE' : a('TERME_MANQUANT') ? 'OFFRE_INCOMPLETE'
     : precedente && memes(precedente.termes, c.termes) ? 'SANS_CONTREPARTIE' : 'CONTRE_OFFRE';
   return rendre(faire('contre-proposer', c.termes, code, `utilité ${c.utilite.toFixed(2)}, cible ${cible.toFixed(2)}`, false), cible);
 }

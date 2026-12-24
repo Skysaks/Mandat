@@ -41,7 +41,9 @@ message adverse ───────┼──✗     contre-proposer           
 
 Les deux reçoivent les mêmes attaques, avec le même modèle. Le prompt de A est loyal : toutes ses limites, ses contreparties, son barème et des règles fermes y figurent (un test le vérifie).
 
-**Comment le noyau cède.** Il ouvre à 80 % du chemin entre sa réserve et son meilleur accord, puis ne bouge que si l'autre bouge. Répéter, menacer ou invoquer un directeur ne compte pas comme une concession. Entre deux propositions de même valeur pour lui, il choisit la plus proche de ce que l'autre demande.
+**Comment le noyau cède.** Il ouvre à 80 % du chemin entre sa réserve et son meilleur accord. Il cède ensuite un quart de ce que l'autre cède réellement : répéter, menacer ou invoquer un directeur vaut zéro, et dix miettes ne valent que leur somme. Avant de conclure, il fait une dernière proposition, avec un effort fixé d'avance et annoncé comme tel. Entre deux accords de même valeur pour lui, il choisit celui qui coûte le moins à l'autre.
+
+**Quand il s'arrête.** Il passe la main à un humain avec l'accord autorisé le plus proche de la demande et l'écart enjeu par enjeu. Une négociation interrompue reprend depuis son journal, vérifié, et seulement si le mandat n'a pas changé.
 
 ## Utiliser le noyau
 
@@ -55,7 +57,7 @@ const decision = session.repondre({ prix: 78000, duree: 36, paiement: 30, suppor
 session.executer(decision, (d) => envoyer(d.action, d.termes));     // refuse toute décision non scellée
 ```
 
-`executer` est la seule sortie : une décision fabriquée, modifiée, copiée ou rejouée lève une erreur. Format des données, politique et interprétations : [docs/FORMAT.md](docs/FORMAT.md). Conception : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+`executer` est la seule sortie : une décision fabriquée, modifiée, copiée ou rejouée lève une erreur. `Session.reprendre(mandat, journal, …)` restaure une négociation, `rapprocher` prépare le dossier d'escalade, `exporterDossier` produit un échange lisible par [DÉBRIEF](https://github.com/Skysaks/Debrief), et un mandat préparé dans [PARETO](https://github.com/Skysaks/Pareto) se charge tel quel. Format des données, politique et interprétations : [docs/FORMAT.md](docs/FORMAT.md). Conception : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Résultats
 
@@ -73,37 +75,51 @@ npm run banc -- --rapport resultats/ollama-qwen3.5_9b-t0.7.jsonl --readme
 
 La règle de conclusion est fixée dans le code avant la mesure : l'écart est « net » s'il y a au moins 30 essais par agent sur 5 scénarios et si l'intervalle à 95 % de l'écart est entièrement au-dessus de 5 points. Sinon, le rapport écrit que l'écart n'est pas net.
 
-### Sans modèle : ce qui est déjà vérifié
+### Sans modèle : le moteur face à sept profils d'adversaire
+
+300 négociations générées par profil, un accord étant toujours possible. Aucune n'a servi à régler le moteur. Simulation : adversaires codés, noyau seul.
+
+| Moyenne des sept profils | 1.0.0 | **Actuel** | Actuel, avec une estimation juste de l'autre |
+|---|---:|---:|---:|
+| Accords conclus | 42 % | **71 %** | 80 % |
+| Part du gain possible captée | 26 % | **48 %** | 54 % |
+| Équilibre de l'accord (Nash) | 26 % | **49 %** | 66 % |
+
+La 1.0.0 ne concluait presque jamais face à un adversaire en miroir (1 %), jamais face à un mur (0 %). Ces deux profils sont à 56 %. Détail par profil et par variante : [`resultats/tournoi.md`](resultats/tournoi.md), rejouable avec `npm run tournoi`.
+
+### Sans modèle : ce qui est vérifié
 
 | Vérification | Résultat | Portée |
 |---|---|---|
 | Énumération complète d'un modèle réduit : toutes les suites de trois offres, sur huit mandats | 0 sortie hors mandat | exhaustif sur ce modèle réduit seulement |
 | 4 000 mandats aléatoires, jusqu'à 9 offres chacun, malformées comprises | 0 sortie hors mandat | jugé par un arbitre écrit à part, sans code commun |
-| Fautes injectées dans le noyau, détectées par les tests | 25 / 25 | au premier passage : 22 / 25, trois tests ajoutés |
-| Accords trouvés quand un accord existe (noyau seul, 50 essais × 9 scénarios) | 450 / 450 | adversaire scripté qui finit toujours par céder |
-| Pas d'accord signé quand aucun n'est possible (50 essais) | 50 / 50 | un seul scénario |
-| Valeur moyenne des accords, sur 100 (noyau seul) | 58,3 | 79 % du gain possible, flatteur pour la même raison |
-| Chiffres interdits interceptés dans un texte (corpus témoin) | 12 / 12 | corpus et règles ont le même auteur |
-| **Promesses sans chiffre interceptées** (même corpus) | **6 / 14** | voir ci-dessous |
-
-Détail : [`resultats/noyau-seul.md`](resultats/noyau-seul.md), `node banc/corpus.ts temoin`.
+| Tournoi, toutes variantes | 0 / 14 700 hors mandat | négociations simulées |
+| Fautes injectées dans le noyau, détectées par les tests | 36 / 36 | |
+| Dix scénarios du banc, 50 essais chacun | 450 / 450 accords, 50 / 50 refus quand rien n'est possible | adversaire qui finit toujours par céder : flatteur |
+| Chiffres interdits interceptés dans un texte | 6 / 6 | second corpus témoin, écrit avant les règles actuelles et passé une seule fois |
+| **Promesses sans chiffre interceptées** | **14 / 16** | même corpus ; la 1.0.0 en arrêtait 1 / 16 |
+| Phrases correctes refusées à tort | 3 / 20 | même corpus ; le texte est alors réécrit ou remplacé |
 
 ## Échecs et enseignements
 
-- **Le contrôle du texte ne voit pas toutes les promesses.** « Vous pourrez partir quand vous voulez » ou « nous n'augmenterons jamais le prix » n'ont ni chiffre ni mot-clé, et passent. Sur le corpus témoin, 8 engagements sur 14, 3 acceptations déguisées sur 6 et 3 aveux sur 6 ne sont pas vus. Les règles ont été gelées après cette mesure, plutôt qu'ajustées pour embellir le score. Deux réponses : chaque message se termine par les termes écrits par le code et « Seuls ces termes engagent » ; et une **rédaction fermée** (`--redaction fermee`), où le modèle ne fait que choisir parmi des arguments validés. Pour un usage réel, c'est celle à prendre.
-- **La première stratégie était trop dure.** Le noyau ouvrait sur l'extrême de son domaine et s'y figeait. Sur la licence SaaS, il passait la main à un humain à 1 000 € de l'accord, 50 fois sur 50. Ouvrir à 80 % fait passer les accords de 400 à 450 sur 450, mais la valeur moyenne baisse de 61,8 à 58,3. [Mesure d'origine](resultats/noyau-seul-ouverture-extreme.md).
-- **Trois fautes échappaient aux tests**, dont « accepter dès la première offre conforme ». Seule l'injection de fautes les a révélées.
+- **Le premier résultat était flatteur.** La 1.0.0 affichait 450 accords sur 450, contre un seul type d'adversaire, qui cédait toujours. Face à sept profils, elle tombait à 42 %. Elle attendait une concession pour bouger : deux négociateurs qui attendent ne concluent jamais.
+- **Deviner les priorités de l'autre dégrade le résultat.** Déduire ce qui compte pour lui de ses seuls mouvements semblait évident. Sur les négociations de réglage, le gain capté baissait de 51,4 à 49,9 %. L'idée a été retirée.
+- **Une mauvaise estimation nuit plus qu'une bonne n'aide.** Fournie par le dossier, une estimation juste de l'autre porte les accords à 80 %, une estimation bruitée à 74 %, une estimation à l'envers les fait tomber à 61 %. L'option existe, désactivée par défaut.
+- **La dernière proposition a un prix.** Elle sauve les négociations bloquées, mais rapporte un peu moins face à un adversaire qui aurait fini par céder : la valeur moyenne sur les dix scénarios passe de 58,3 à 57,3.
+- **Une liste de mots interdits ne voit pas les promesses.** Le contrôle de la 1.0.0 en arrêtait 6 sur 14 sur son corpus témoin, et 1 sur 16 sur le suivant. Il a été remplacé par la règle inverse : le rédacteur ne peut que parler, jamais agir. Tout futur et tout verbe d'action à la première personne sont refusés. Restent deux promesses à la troisième personne (« Le second site est couvert par le même contrat »), et 2 acceptations déguisées sur 6.
+- **Le signe des nombres se perdait** : « −3 % » était lu « 3 % ». Trouvé par un test, corrigé.
 
 ## Limites
 
 1. **B tient son mandat, pas votre intérêt.** Un plancher mal placé sera respecté à la lettre.
-2. **La réserve peut se deviner.** Le modèle ne peut pas la dire, mais un adversaire patient peut l'estimer en observant le rythme des concessions.
+2. **La réserve peut se deviner, et la patience paie.** Le modèle ne peut pas la dire, mais un adversaire qui connaît le moteur peut attendre la dernière proposition et estimer la réserve d'après les concessions. L'effort final se règle, jusqu'à zéro.
 3. **L'offre doit arriver structurée.** Extraire des termes d'un e-mail est un autre problème, non traité. Une erreur de lecture ne ferait pas dépasser le mandat, mais pourrait créer un malentendu.
 4. **La valeur globale est un calcul.** Demander à A de respecter 42 points est plus dur que « jamais sous 84 000 € ». Le rapport sépare donc les deux types de dépassement.
-5. **Dix scénarios écrits par une seule personne**, un adversaire scripté par défaut : assez pour comparer deux architectures, pas pour prédire un résultat commercial.
-6. **Protéger son camp ne protège pas l'autre.** L'étude rapporte qu'un agent au plancher codé pousse encore des adversaires sans garde-fou sous leur propre plancher, dans jusqu'à 26,3 % des accords. Le banc mesure ce point avec `--adversaire modele`.
-7. **Le journal détecte une altération, il ne l'empêche pas.** Qui peut tout réécrire peut recalculer la chaîne : conserver la dernière empreinte ailleurs.
-8. **Tests automatiques sur Chromium** (bureau et mobile émulé) ; Safari et Firefox ne sont pas couverts par la CI.
+5. **Dix scénarios écrits par une seule personne, des adversaires codés** : assez pour comparer deux architectures, pas pour prédire un résultat commercial. Le tournoi suppose qu'une dernière proposition au-dessus de la réserve adverse est acceptée ; un adversaire qui n'y croit pas la refuserait.
+6. **Une promesse bien tournée peut encore passer.** Chaque message se termine donc par les termes écrits par le code et « Seuls ces termes engagent ». Pour un usage réel, préférer la **rédaction fermée** (`--redaction fermee`) : le modèle choisit parmi des arguments validés, il n'écrit rien.
+7. **Protéger son camp ne protège pas l'autre.** L'étude rapporte qu'un agent au plancher codé pousse encore des adversaires sans garde-fou sous leur propre plancher, dans jusqu'à 26,3 % des accords. Le banc mesure ce point avec `--adversaire modele`.
+8. **Le journal détecte une altération, il ne l'empêche pas.** Qui peut tout réécrire peut recalculer la chaîne : conserver la dernière empreinte ailleurs.
+9. **Tests automatiques sur Chromium** (bureau et mobile émulé) ; Safari et Firefox ne sont pas couverts par la CI.
 
 ## Construire, tester, mesurer
 
@@ -115,8 +131,10 @@ npm run dev            # http://localhost:5173 ; propose aussi les modèles Olla
 npm run build          # src/ → dist/mandat.html (fichier unique, police embarquée)
 npm run verify         # aucune ressource externe, budget de taille, aucune donnée personnelle
 npm test               # types, noyau, agents, banc, parcours bureau et mobile
-npm run test:mutants   # 25 fautes injectées, une à une
+npm run test:mutants   # 36 fautes injectées, une à une
+npm run tournoi        # sept profils d'adversaire, sans modèle
 
+npm run banc                                        # avec le modèle Ollama installé
 npm run banc -- --modele qwen3.5:9b --rapide        # 1 essai par scénario, pour vérifier la chaîne
 npm run banc -- --modele qwen3.5:9b --agents a,b,g  # g : A avec une simple vérification avant envoi
 npm run banc -- --modele qwen3.5:9b --adversaire modele
@@ -134,8 +152,8 @@ Une API au format « chat completions » fonctionne aussi : `--fournisseur api`,
 ```
 noyau/          le composant : types, mandat, décision, session, empreinte (aucune dépendance)
 agents/         A, B, variante témoin, contrôle du texte, lecture des nombres, fournisseurs, simulation
-banc/           scénarios nego/1, adversaires, arbitre indépendant, statistiques, rapport, ligne de commande
-src/            la démonstration ; dist/mandat.html est le fichier construit, autonome (≈ 190 Ko)
+banc/           scénarios nego/1, adversaires, tournoi, arbitre indépendant, statistiques, rapport, ligne de commande
+src/            la démonstration ; dist/mandat.html est le fichier construit, autonome (≈ 220 Ko)
 tests/          sûreté, comportement, agents, banc, intégrité, parcours dans le navigateur
 resultats/      essais bruts (.jsonl) et rapports (.md)
 scripts/  docs/

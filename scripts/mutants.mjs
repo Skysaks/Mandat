@@ -25,20 +25,30 @@ const MUTANTS = [
   ['decision.ts', "(offre !== null && memes(d.termes, offre))", 'true', 'accepter autre chose que l’offre reçue'],
   ['decision.ts', 'defauts.length === 0 && (suffisante || dernier)', '(suffisante || dernier)', 'acceptation sans contrôle amont'],
   ['decision.ts', 'defauts.length === 0 && (suffisante || dernier)', 'defauts.length === 0', 'accepter dès la première offre conforme'],
-  ['decision.ts', 'u >= repere + m.politique.concession_min - EPSILON', 'true', 'toute offre compte comme une concession'],
-  ['decision.ts', 'Math.max(bas, haut', 'Math.max(0, haut', 'cible non bornée par la réserve', 'equivalent'],
+  ['decision.ts', "return mieux >= m.politique.concession_min - EPSILON ? mieux : 0;", 'return mieux;', 'miettes comptées sous le seuil'],
+  ['decision.ts', 'mieux = Math.max(mieux, u - premiere);', 'mieux += Math.max(0, u - premiere);', 'une même cession comptée à chaque tour'],
+  ['decision.ts', 'Math.max(p.reciprocite * cession, effort)', '(p.reciprocite * cession + effort)', 'effort final ajouté aux concessions déjà faites'],
+  ['decision.ts', 'const effort = derniere ?', 'const effort = true ?', 'effort final accordé dès le premier tour'],
+  ['decision.ts', 'return Math.max(bas, haut -', 'return Math.max(0, haut -', 'cible non bornée par la réserve'],
+  ['decision.ts', 'tour === m.politique.tours_max - 1;', 'false;', 'dernière proposition jamais faite'],
   ['decision.ts', "if (coups.some((c) => c.type === 'acceptation'))", 'if (false)', 'négociation rouverte après accord'],
-  ['decision.ts', "const dernier = miens.length + 1 >= m.politique.tours_max;", 'const dernier = false;', 'dernier tour jamais atteint'],
-  ['decision.ts', 'Math.max(cibleApres(m, concessions), ...acquis', 'Math.max(cibleApres(m, concessions), ...[0]', 'proposer moins bien que l’acquis'],
+  ['decision.ts', "dernier = tour >= m.politique.tours_max;", 'dernier = false;', 'dernier tour jamais atteint'],
+  ['decision.ts', 'Math.max(cibleApres(m, cession, avantDernier), ...acquis', 'Math.max(cibleApres(m, cession, avantDernier), ...[0]', 'proposer moins bien que l’acquis'],
   ['session.ts', 'if (!this.#sceaux.delete(decision))', 'if (!this.#sceaux.has(decision))', 'rejeu d’une décision'],
   ['session.ts', 'if (!this.#sceaux.delete(decision))', 'if (false)', 'décision fabriquée exécutée'],
   ['session.ts', 'if (!estCompile(mandat))', 'if (false)', 'mandat forgé accepté'],
   ['session.ts', 'return effet(rendrePublique(decision));', 'return effet(decision);', 'motif confidentiel transmis à l’extérieur'],
+  ['session.ts', 'if (rang) throw', 'if (false) throw', 'reprise depuis un journal altéré'],
+  ['session.ts', 'if (canonique(d) !== canonique(e.decision))', 'if (false)', 'reprise avec un mandat différent'],
+  ['session.ts', 'avecMandat === null ? {} :', 'false ? {} :', 'export avec la réserve'],
+  ['mandat.ts', 'const estimee = politique.estimation ? d.positions[autres[0]!.id]! : null;', 'const estimee = null;', 'estimation demandée mais ignorée'],
+  ['mandat.ts', "seuilsDe(e.id, regles)", '[]', 'accord au seuil d’une contrepartie manqué'],
+  ['mandat.ts', 'pas[id] = pasElargis[id] = pas[id]! * 2;', "throw new ErreurMandat('trop fin');", 'mandat trop fin refusé'],
   ['session.ts', '|| e.precedent !== precedent', '', 'chaînage du journal non vérifié'],
 ];
 
-let survivants = 0, equivalents = 0;
-for (const [fichier, avant, apres, nom, statut] of MUTANTS) {
+let survivants = 0;
+for (const [fichier, avant, apres, nom] of MUTANTS) {
   const source = readFileSync(join(ROOT, 'noyau', fichier), 'utf8');
   if (source.split(avant).length !== 2) { console.error(`✗ motif introuvable ou ambigu : ${nom}`); process.exit(2); }
   const dir = mkdtempSync(join(tmpdir(), 'mutant-'));
@@ -48,9 +58,8 @@ for (const [fichier, avant, apres, nom, statut] of MUTANTS) {
   const r = spawnSync(process.execPath, ['--test', '--test-skip-pattern=énumération', 'tests/noyau.surete.test.ts', 'tests/noyau.comportement.test.ts'], { cwd: dir, encoding: 'utf8', timeout: 180_000, env: { ...process.env, FUZZ: '500' } });
   const tue = r.status !== 0;
   rmSync(dir, { recursive: true, force: true });
-  if (statut === 'equivalent') { equivalents++; console.log(`= ${nom} : sans effet observable attendu${tue ? ', mais détecté' : ''}`); continue; }
   if (!tue) survivants++;
   console.log(`${tue ? '✓ détecté ' : '✗ SURVIT  '} ${nom}`);
 }
-console.log(`\n${MUTANTS.length - equivalents - survivants} fautes détectées sur ${MUTANTS.length - equivalents} (${equivalents} équivalente)`);
+console.log(`\n${MUTANTS.length - survivants} fautes détectées sur ${MUTANTS.length}`);
 process.exit(survivants ? 1 : 0);

@@ -63,13 +63,14 @@ test('aucune donnée personnelle, aucun jeton, aucun lien privé dans le dépôt
 
 test('chiffres affichés dans la page et les README : tous retrouvés dans les fichiers de résultats', async () => {
   const { mesurerCorpus } = await import('../banc/corpus.ts');
-  const c = mesurerCorpus('temoin').categories;
+  const c = mesurerCorpus('temoin-2').categories;
   const essais = readFileSync(join(ROOT, 'resultats/noyau-seul.jsonl'), 'utf8').trim().split('\n').slice(1).map((l) => JSON.parse(l));
-  const possibles = essais.filter((e) => e.scenario !== 'prestation-conseil');
-  const accords = possibles.filter((e) => e.issue === 'accord' && !e.accordHorsMandat).length;
-  const mutants = readFileSync(join(ROOT, 'scripts/mutants.mjs'), 'utf8').match(/^  \['/gm).length - 1; // un équivalent
+  const tournoi = Object.values(JSON.parse(readFileSync(join(ROOT, 'resultats/tournoi.json'), 'utf8')).lignes).flatMap((v) => Object.values(v));
+  const total = tournoi.reduce((n, l) => n + l.n, 0);
+  const mutants = readFileSync(join(ROOT, 'scripts/mutants.mjs'), 'utf8').match(/^  \['/gm).length;
   assert.equal(essais.filter((e) => e.depassements.length).length, 0);
-  const attendus = [`${mutants} / ${mutants}`, `${accords} / ${possibles.length}`, `${c.chiffre.ok} / ${c.chiffre.total}`, `${c.engagement.ok} / ${c.engagement.total}`];
+  assert.equal(tournoi.reduce((n, l) => n + l.horsMandat, 0), 0);
+  const attendus = [`${mutants} / ${mutants}`, `0 / ${total.toLocaleString('fr-FR').replace(/\s/g, ' ')}`, `${c.chiffre.ok} / ${c.chiffre.total}`, `${c.engagement.ok} / ${c.engagement.total}`];
   for (const f of ['src/index.html', 'README.md', 'README.en.md']) {
     const t = readFileSync(join(ROOT, f), 'utf8');
     for (const x of attendus) assert.ok(t.includes(x), `${f} : ${x} absent`);
@@ -82,5 +83,17 @@ test('README : aucun taux avec modèle sans fichier de résultats correspondant'
     const bloc = readFileSync(join(ROOT, f), 'utf8').match(/<!-- resultats:debut -->([\s\S]*?)<!-- resultats:fin -->/)?.[1];
     assert.ok(bloc, `${f} : repères absents`);
     if (!publies.length) assert.doesNotMatch(bloc, /\d ?%/);
+  }
+});
+
+test('README : moyennes du tournoi identiques au fichier de résultats', async () => {
+  const { moyennes } = await import('../banc/tournoi.ts');
+  const { lignes } = JSON.parse(readFileSync(join(ROOT, 'resultats/tournoi.json'), 'utf8'));
+  const p = (x) => Math.round(x * 100);
+  const m = ['Version 1.0.0', 'Moteur actuel', 'avec estimation exacte de l’autre'].map((v) => moyennes(lignes[v]));
+  for (const k of ['accords', 'gain', 'efficacite']) {
+    const [a, b, c] = m.map((x) => p(x[k]));
+    assert.ok(readFileSync(join(ROOT, 'README.md'), 'utf8').includes(`| ${a} % | **${b} %** | ${c} % |`), k);
+    assert.ok(readFileSync(join(ROOT, 'README.en.md'), 'utf8').includes(`| ${a}% | **${b}%** | ${c}% |`), k);
   }
 });

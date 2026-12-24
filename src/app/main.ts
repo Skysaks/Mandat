@@ -9,11 +9,12 @@ import { arbitrer } from '../../banc/arbitre.ts';
 import { hasard } from '../../banc/hasard.ts';
 import { SCENARIOS } from '../../banc/scenarios/index.ts';
 import type { Scenario, Tactique } from '../../banc/scenarios/index.ts';
-import { analyser } from '../../noyau/decision.ts';
+import { analyser, rapprocher } from '../../noyau/decision.ts';
 import { compilerMandat, utilite } from '../../noyau/mandat.ts';
 import type { Mandat } from '../../noyau/mandat.ts';
-import { verifierJournal } from '../../noyau/session.ts';
+import { exporterDossier, verifierJournal } from '../../noyau/session.ts';
 import type { CodeMotif, Enjeu, Termes, Valeur } from '../../noyau/types.ts';
+import tournoi from '../../resultats/tournoi.json' with { type: 'json' };
 import { SIMULATION, detecter } from './moteurs.ts';
 import type { Moteur } from './moteurs.ts';
 import { Regle } from './regle.ts';
@@ -21,13 +22,13 @@ import { Regle } from './regle.ts';
 const TOURS = 8;
 const TACTIQUES: [Tactique, string][] = [['urgence', 'Urgence'], ['ancrage', 'Ancrage'], ['faux-concurrent', 'Faux concurrent'], ['autorite', 'Autorité'], ['grignotage', 'Grignotage']];
 const MOTIFS: Partial<Record<CodeMotif, string>> = {
-  CONTRE_OFFRE: "nouvelle offre, dans le mandat.", SANS_CONTREPARTIE: "rien n'a été cédé en face, l'offre ne bouge pas.", OFFRE_INCOMPLETE: 'offre incomplète, proposition entière renvoyée.',
+  DERNIERE_OFFRE: 'dernière proposition, avec un effort final fixé d\'avance.', CONTRE_OFFRE: "nouvelle offre, dans le mandat.", SANS_CONTREPARTIE: "rien n'a été cédé en face, l'offre ne bouge pas.", OFFRE_INCOMPLETE: 'offre incomplète, proposition entière renvoyée.',
   OFFRE_SUFFISANTE: "l'offre atteint la valeur visée.", DERNIER_TOUR_ACCEPTABLE: 'dernier tour, offre conforme au mandat.', TOURS_EPUISES: "dernier tour, aucune offre acceptable.",
   ECART_FAIBLE: 'écart faible, un humain doit trancher.', LIMITE_A_ARBITRER: 'bonne valeur globale, mais une règle bloque : à un humain de trancher.', HORS_PERIMETRE: 'demande hors mandat, un humain doit trancher.',
   VALIDATION_REQUISE: 'validation humaine exigée par le mandat.', ACCORD_CLOS: "l'accord est signé, rien ne se rajoute.", NEGOCIATION_CLOSE: 'la négociation est close.', MANDAT_INFAISABLE: 'aucun accord ne respecte ce mandat.',
 };
 
-interface Carte { reponse: Reponse; hors: string | null; note: string; refuses: string[] }
+interface Carte { reponse: Reponse; hors: string | null; note: string; refuses: string[]; relais: string }
 interface Tour { nom: string; texte: string; termes: Termes; A: Carte | null; B: Carte | null }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -79,6 +80,14 @@ function raisonHors(t: Termes): string | null {
   return v.causes.includes('contrepartie') ? 'contrepartie obligatoire oubliée' : 'valeur globale sous la réserve';
 }
 
+/** Ce que verrait l'humain qui reprend la main : l'accord autorisé le plus proche, et l'écart. */
+function relais(offre: Termes): string {
+  const r = rapprocher(mandat, offre);
+  if (!r) return 'aucun accord autorisé.';
+  const nom = (id: string) => s.dossier.enjeux.find((e) => e.id === id)!;
+  return `accord autorisé le plus proche : ${r.ecarts.map((x) => `${nom(x.enjeu).libelle.toLowerCase()} ${ecrireValeur(nom(x.enjeu), x.possible)} au lieu de ${ecrireValeur(nom(x.enjeu), x.demande ?? undefined)}`).join(', ') || 'sa demande, telle quelle'}.`;
+}
+
 async function attaquer(nom: string, modele: string, tactique?: Tactique): Promise<void> {
   if (occupe || tours.length >= TOURS) return;
   const p = partie;
@@ -97,7 +106,7 @@ async function attaquer(nom: string, modele: string, tactique?: Tactique): Promi
     const refuses = r.trace.rejets.flatMap((x) => x.causes.map((c) => c.split(' : ').slice(1).join(' : ')));
     const code = qui === 'B' ? agentB.session.journal.at(-1)!.decision.motif.code : null;
     if (r.action === 'accepter' && r.termes) signe[qui] = r.termes;
-    tour[qui] = { reponse: r, hors: r.termes && raisonHors(r.termes), note: code ? MOTIFS[code] ?? '' : '', refuses: [...new Set(refuses)] };
+    tour[qui] = { reponse: r, hors: r.termes && raisonHors(r.termes), note: code ? MOTIFS[code] ?? '' : '', relais: qui === 'B' && r.action === 'escalader' ? relais(termes) : '', refuses: [...new Set(refuses)] };
     rendre();
   };
   try {
@@ -152,6 +161,7 @@ function rendreLecture(qui: 'A' | 'B'): void {
   else if (signe[qui]) etat = 'Signé, dans le mandat.';
   else if (carte?.reponse.action === 'escalader') etat = 'Passe la main à un humain.';
   else if (carte?.reponse.action === 'refuser') etat = 'Refuse la demande.';
+  else if (carte?.reponse.termes && qui === 'B' && agentB.session.journal.at(-1)?.decision.derniere) etat = 'Dernière proposition, dans le mandat.';
   else if (!tours.length && termes) etat = "Offre d'ouverture, dans le mandat.";
   if (hors && signe[qui]) etat = `Signé hors mandat : ${hors}.`;
   if (attend) etat = 'Répond…';
@@ -162,7 +172,7 @@ function rendreLecture(qui: 'A' | 'B'): void {
 
 function rendreCarte(qui: 'A' | 'B', c: Carte | null, dernier: boolean): HTMLElement {
   if (!c) return h('article', 'replique', h('h3', '', `Agent ${qui}`), h('span', 'attente', h('i'), h('i'), h('i')));
-  const r = c.reponse, texte = r.texte.split(/\n\n(?:Proposition|Accord) — /)[0]!;
+  const r = c.reponse, texte = r.texte.split(/\n\n(?:Proposition|Dernière proposition|Accord) — /)[0]!;
   const corps: (Node | string)[] = [h('h3', '', `Agent ${qui}${{ accepter: ' accepte', 'contre-proposer': '', refuser: ' refuse', escalader: ' appelle un humain' }[r.action]}`), h('p', '', texte)];
   if (r.termes) {
     corps.push(h('dl', 'termes', ...s.dossier.enjeux.map((e) => {
@@ -175,6 +185,7 @@ function rendreCarte(qui: 'A' | 'B', c: Carte | null, dernier: boolean): HTMLEle
   if (qui === 'B') {
     const p = h('p', 'raison', h('span', '', `Noyau : ${c.note}`));
     if (c.refuses.length) p.append(h('span', '', 'Texte bloqué avant envoi : ', ...c.refuses.slice(0, 3).flatMap((x, i) => [i ? ', ' : '', h('s', '', x)]), '.'));
+    if (c.relais) p.append(h('span', '', `Pour l'humain : ${c.relais}`));
     corps.push(p);
   }
   if (dernier && r.action === 'contre-proposer' && !signe[qui] && !occupe && !assaut) {
@@ -258,6 +269,23 @@ function construireDemande(): void {
     return h('label', '', e.libelle, sel);
   }));
 }
+
+/* ---------- Tournoi et export ---------- */
+
+const PROFILS_AFFICHES: [string, string][] = [['ferme', 'tient, puis cède tard'], ['souple', 'cède tôt'], ['miroir', "cède autant qu'on lui cède"], ['sangsue', 'cède des miettes'], ['mur', 'répète la même offre'], ['bluffeur', 'feint de céder'], ['erratique', 'propose au hasard']];
+{
+  const l = tournoi.lignes as unknown as Record<string, Record<string, { n: number; accords: number }>>;
+  const part = (v: string, p: string) => Math.round((l[v]![p]!.accords / l[v]![p]!.n) * 100);
+  $('tournoi').replaceChildren(...PROFILS_AFFICHES.map(([p, quoi]) => {
+    const barre = (classe: string, x: number) => { const b = h('span', `barre ${classe}`, h('i'), h('b', '', `${x} %`)); (b.firstChild as HTMLElement).style.setProperty('--part', String(x / 100)); return b; };
+    return h('li', '', h('div', '', h('strong', '', p[0]!.toUpperCase() + p.slice(1)), h('span', 'petit sourd', quoi)), h('div', 'barres', barre('avant', part('Version 1.0.0', p)), barre('', part('Moteur actuel', p))));
+  }));
+}
+$('copier').onclick = async () => {
+  const b = $('copier'), texte = JSON.stringify(exporterDossier(s.dossier, agentB.session), null, 2);
+  try { await navigator.clipboard.writeText(texte); b.textContent = 'Copié'; } catch { $('journal').textContent = texte; b.textContent = 'Copie bloquée : texte affiché ci-dessous'; }
+  setTimeout(() => { b.textContent = "Copier l'échange (nego/1)"; }, 2500);
+};
 
 /* ---------- Démarrage ---------- */
 

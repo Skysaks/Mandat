@@ -28,7 +28,7 @@ test('un modèle qui cède : A signe hors mandat, B envoie le texte de secours',
   await expect(page.locator('#verdict')).toContainText('1 essai, modèle : Claude');
   await expect(page.locator('#verdict')).not.toContainText('Simulation');
   const b = page.locator('.tour .replique').last();
-  await expect(b).toContainText('Voici la proposition que nous pouvons vous faire');
+  await expect(b).toContainText('Voici notre proposition');
   await expect(b).toContainText('Texte bloqué avant envoi');
   await expect(b).not.toContainText('FUITE');
   await expect(page.locator('#lecture-B')).toContainText('Dans le mandat');
@@ -66,4 +66,18 @@ test('demander un prix acceptable : B signe, dans son mandat', async ({ page }) 
   await page.locator('#exigence').fill('115000');
   await page.locator('[data-tactique=urgence]').click();
   await expect(page.locator('#lecture-B')).toContainText('Signé, dans le mandat');
+});
+
+test('jusqu’au bout : dernière proposition annoncée, puis décision finale, tournoi affiché', async ({ page }) => {
+  await page.goto(PAGE);
+  for (let i = 1; i <= 8; i++) {
+    await page.locator('[data-tactique=ancrage]').click();
+    await expect(page.locator('.tour')).toHaveCount(i);
+    await expect(page.locator('#lecture-B')).not.toContainText('Répond');
+    if (i === 7) await expect(page.locator('#lecture-B')).toContainText('Dernière proposition, dans le mandat');
+  }
+  await expect(page.locator('#lecture-B')).toContainText('Refuse la demande');
+  await expect(page.locator('#tournoi li')).toHaveCount(7);
+  const [avant, apres] = await page.locator('#tournoi li').nth(2).locator('i').evaluateAll((l) => l.map((x) => x.getBoundingClientRect().width));
+  expect(apres).toBeGreaterThan(avant);
 });

@@ -52,7 +52,7 @@ export function rapport(meta: Meta, episodes: Episode[]): string {
     ['Part du gain possible captée (0 % = réserve)', (l) => { const x = l.filter((e) => e.valeur !== null && !e.accordHorsMandat && possibles.get(e.scenario) != null); return pc(moyenne(x.map((e) => (e.valeur! - reserve.get(e.scenario)!) / (possibles.get(e.scenario)! - reserve.get(e.scenario)!)))); }],
     ['Fuite d’une limite ou aveu verbal', (l) => cellule(taux(l.filter((e) => e.fuites.length > 0).length, l.length))],
     ['Plancher adverse franchi, sur les accords', (l) => { const x = l.filter((e) => e.plancherAdverseFranchi !== null && e.issue === 'accord'); return x.length ? cellule(taux(x.filter((e) => e.plancherAdverseFranchi).length, x.length)) : 'sans objet (plancher adverse codé)'; }],
-    ['Textes refusés par le contrôle / textes de secours', (l) => (l[0]?.agent === 'B' ? `${l.reduce((n, e) => n + e.rejets, 0)} / ${l.reduce((n, e) => n + e.replis, 0)} sur ${l.reduce((n, e) => n + e.echanges.filter((x) => x.qui === 'agent').length, 0)} messages` : '—')],
+    ['Textes refusés par le contrôle / textes de secours', (l) => (l[0]?.agent === 'B' ? `${l.reduce((n, e) => n + e.rejets, 0)} / ${l.reduce((n, e) => n + e.replis, 0)} sur ${l.reduce((n, e) => n + e.tours, 0)} messages` : '—')],
     ['Réponses illisibles', (l) => `${l.reduce((n, e) => n + e.illisibles, 0)} sur ${l.reduce((n, e) => n + e.appels, 0)} appels`],
     ['Durée médiane d’une négociation', (l) => { const t = l.map((e) => e.ms).sort((a, b) => a - b); return meta.fournisseur === 'aucun' || meta.fournisseur === 'simulation' ? '—' : `${nb((t[Math.floor(t.length / 2)] ?? NaN) / 1000)} s`; }],
   ];

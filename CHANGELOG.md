@@ -2,6 +2,27 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions datées.
 
+## [1.1.0] — 2026-12-24
+
+### Ajouté
+
+- Tournoi contre sept profils d'adversaire, sur des négociations générées, avec graines témoins séparées.
+- Dernière proposition avant décision finale, signalée comme telle.
+- Reprise d'une négociation depuis son journal, avec contrôle du mandat.
+- Dossier d'escalade : accord autorisé le plus proche et écart enjeu par enjeu.
+- Export nego/1 pour DÉBRIEF, message envoyé compris ; estimation de l'autre partie venue de PARETO, en option.
+- Le banc choisit seul le modèle Ollama s'il n'y en a qu'un.
+
+### Modifié
+
+- Concessions proportionnelles à celles de l'autre, à la place d'un compteur de tours : `reciprocite` et `effort_final` remplacent `courbe`.
+- Contrôle du texte : le rédacteur ne peut que parler, jamais agir. 14 promesses sur 16 arrêtées sur un nouveau corpus témoin, contre 1 sur 16.
+- Un mandat trop fin élargit sa grille au lieu d'être refusé, et les seuils des contreparties sont toujours explorés.
+
+### Corrigé
+
+- Le signe des nombres négatifs était perdu par le contrôle du texte.
+
 ## [1.0.0] — 2026-12-23
 
 ### Ajouté
