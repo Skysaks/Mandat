@@ -10,7 +10,7 @@
 | **[Demo](https://skysaks.github.io/Mandat/)** | Two agents face the same pressure. Only one keeps to its mandate. File: [`dist/mandat.html`](dist/mandat.html) |
 | **[Plug in an agent](docs/INTEGRATION.en.md)** | MCP server, HTTP API, command line, TypeScript library |
 
-[Results and failures](docs/RESULTS.en.md) · [Copilot guide](docs/GUIDE.md), [architecture](docs/ARCHITECTURE.md) and [changelog](CHANGELOG.md) (French)
+[Results and failures](docs/RESULTS.en.md) · [Copilot guide](docs/GUIDE.md), [architecture](docs/ARCHITECTURE.md) and [changelog](CHANGELOG.md), [accessibility](docs/ACCESSIBILITE.md) (French)
 
 ![The copilot: their offer is worth 44, the reserve is 42, and the counter-offer is ready to send](docs/captures/copilote-bureau.png)
 
@@ -88,6 +88,12 @@ npm run banc -- --rapport resultats/ollama-qwen3.5_9b-t0.7.jsonl --readme
 
 Details, method and failures: [docs/RESULTS.en.md](docs/RESULTS.en.md).
 
+## For everyone
+
+The **Aa** button sets text up to 145%, spacing, stronger contrast, light or dark, and no animation. Everything works from the keyboard, and every reading doubt is written out, not just coloured. CI checks every screen with axe-core, down to 320 px wide.
+
+No real screen reader has been tried yet, so no conformance is claimed. Details (French): [docs/ACCESSIBILITE.md](docs/ACCESSIBILITE.md).
+
 ## Limits
 
 1. **It keeps your mandate, not your interest.** A badly placed floor will be respected to the letter. `relire` shows the worst deal it may sign: read it.
@@ -113,7 +119,7 @@ npm ci
 npm run dev            # http://localhost:5173, also offers your installed Ollama models
 npm run build          # → dist/mandat.html, dist/copilote.html and dist/mandat-serveur.mjs, standalone
 npm run verify         # no external resource, size budget, no personal data
-npm test               # types, kernel, agents, service, benchmark, desktop and mobile journeys
+npm test               # types, kernel, agents, service, benchmark, desktop and mobile journeys, accessibility
 npm run test:mutants   # 40 injected faults, one by one
 npm run tournoi        # seven opponent profiles, no model
 npm run banc -- --modele qwen3.5:9b --rapide   # A versus B with a local model; --aide for the rest

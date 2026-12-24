@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// MANDAT, serveur MCP, API et ligne de commande 2.1.0. © Florian Iglesias – All rights reserved.
+// MANDAT, serveur MCP, API et ligne de commande 2.2.0. © Florian Iglesias – All rights reserved.
 // Fichier construit par « npm run build » : la source est dans outils/.
 
 // outils/cli.ts
@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 // package.json
 var package_default = {
   name: "mandat-nego",
-  version: "2.1.0",
+  version: "2.2.0",
   private: true,
   description: "MANDAT — négocier sans jamais dépasser ce qui a été autorisé : copilote, serveur MCP, API et noyau.",
   license: "UNLICENSED",
@@ -39,6 +39,7 @@ var package_default = {
   devDependencies: {
     "@playwright/test": "1.63.0",
     "@types/node": "22.18.0",
+    "axe-core": "4.14.1",
     esbuild: "0.28.2",
     typescript: "7.1.2"
   }

@@ -17,7 +17,7 @@ test.beforeEach(async ({ page, isMobile }) => {
   await page.goto(PAGE);
 });
 test.afterEach(({ page }) => { expect(page.erreurs ?? []).toEqual([]); });
-const telecharger = async (page, quoi) => { const [f] = await Promise.all([page.waitForEvent('download'), page.click(`[data-sortie=${quoi}]`)]); const p = join(d, f.suggestedFilename()); await f.saveAs(p); return p; };
+const telecharger = async (page, quoi) => { if (!(await page.isVisible(`[data-sortie=${quoi}]`))) await page.click('#fichiers summary'); const [f] = await Promise.all([page.waitForEvent('download'), page.click(`[data-sortie=${quoi}]`)]); const p = join(d, f.suggestedFilename()); await f.saveAs(p); return p; };
 const mandat = (s = SCENARIOS[0]) => { const p = join(d, 'vente-confidentiel.nego.json'); writeFileSync(p, JSON.stringify({ ...s.dossier, positions: { nous: s.dossier.positions.nous } })); return p; };
 const envoyer = async (page, t) => { await page.fill('#message', t); await page.click('#decider'); };
 
@@ -32,7 +32,8 @@ test('fichier ouvert, négociation menée au bout, retrouvée après fermeture, 
   await page.reload();
   await page.locator('#reprise li button').first().click();
   await expect(page.locator('#historique li')).toHaveCount(1);
-  await page.locator('#verdict .rond', { hasText: 'Ils acceptent' }).click();
+  await page.click('#suite-accepte');
+  await page.click('.panneau-suite .principal');
   await expect(page.locator('#verdict h2')).toHaveText('Accord conclu');
   await expect(page.locator('#reception')).toBeHidden();
   const e = JSON.parse(readFileSync(await telecharger(page, 'debrief'), 'utf8'));
@@ -96,13 +97,15 @@ test('sans réponse : trois relances identiques sur le fond, un rappel, puis plu
   const termes = async () => (await page.inputValue('#reponse')).split('\n').filter((l) => l.startsWith('- ')).join('|');
   const avant = await termes();
   for (let i = 1; i <= 3; i++) {
-    await page.locator('.silence .rond').first().click();
+    await page.click('#suite-silence');
+    await page.click('.panneau-suite .principal');
     await expect(page.locator('#verdict')).toContainText(`Relance ${i} sur 3`);
     expect(await termes()).toBe(avant);
   }
-  await expect(page.locator('.silence .rond')).toHaveCount(1);
-  const [f] = await Promise.all([page.waitForEvent('download'), page.locator('.silence .rond').click()]);
+  await expect(page.locator('.panneau-suite .principal')).toHaveCount(0);
+  const [f] = await Promise.all([page.waitForEvent('download'), page.click('.panneau-suite .rond')]);
   expect(readFileSync(await f.path(), 'utf8')).toMatch(/BEGIN:VEVENT/);
+  await page.click('#suite-repondu');
   await envoyer(page, 'Bon, 85 000 € mais sur 36 mois.'); // il répond : les relances repartent de zéro
   await expect(page.locator('#verdict')).not.toContainText('Relance');
 });
@@ -131,7 +134,8 @@ test('en ligne : le mandat et l’offre arrivent de PARETO, l’accord repart ve
   await expect(page.locator('#terme-support')).toHaveValue('');
   await page.click('#decider');
   await expect(page.locator('#reponse')).toHaveValue(/Hello/);
-  await page.locator('#verdict .rond', { hasText: 'Ils acceptent' }).click();
+  await page.click('#suite-accepte');
+  await page.click('.panneau-suite .principal');
   await page.click('#verdict .principal');
   await page.waitForURL('https://skysaks.github.io/Debrief/');
   const p = await page.evaluate(() => JSON.parse(localStorage.getItem('passage/1')));

@@ -5,24 +5,24 @@
 .lectures{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .lecture{display:grid;gap:2px;align-content:start}
 .lecture:last-child{text-align:right;justify-items:end}
-.lecture h3{font-weight:500;color:var(--sourd);font-size:15px}
+.lecture h3{font-weight:500;color:var(--sourd);font-size:0.9375rem}
 .lecture h3 b{color:var(--encre);font-weight:600}
-.valeur{font-weight:500;font-size:clamp(33px,8.2vw,88px);line-height:1;letter-spacing:-.05em;white-space:nowrap;transition:color .25s}
+.valeur{font-weight:500;font-size:clamp(2rem,.9rem + 5.2vw,5.5rem);line-height:1;letter-spacing:-.05em;white-space:nowrap;transition:color .25s}
 .valeur small{font-size:.36em;letter-spacing:-.02em;font-weight:400;color:var(--sourd);margin-left:.25em}
-.etat{font-size:15px;line-height:1.35;min-height:2.7em;max-width:34ch}
+.etat{font-size:0.9375rem;line-height:1.35;min-height:2.7em;max-width:34ch}
 .hors .valeur,.hors .etat{color:var(--alerte-texte)}
-.regle{position:relative;height:132px;margin-top:8px;touch-action:pan-y}
+.regle{position:relative;height:8.25rem;margin-top:8px;touch-action:pan-y}
 .regle svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
 .regle .aiguille{transition:transform .7s var(--sortie)}
-.regle text{font:500 13px Geist,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:var(--sourd)}
+.regle text{font:500 14px Geist,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:var(--sourd)}
 .regle .fort{fill:var(--encre);font-weight:600}
-.verdict{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;background:var(--encre);color:var(--fond);border-radius:18px;padding:16px 20px;margin-top:14px;font-size:clamp(17px,2vw,21px);line-height:1.3;letter-spacing:-.012em;font-weight:500;animation:poser .4s var(--sortie)}
+.verdict{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;background:var(--encre);color:var(--fond);border-radius:18px;padding:16px 20px;margin-top:14px;font-size:clamp(1.0625rem,.9rem + .6vw,1.3125rem);line-height:1.3;letter-spacing:-.012em;font-weight:500;animation:poser .4s var(--sortie)}
 .verdict p{flex:1 1 300px}
-.verdict small{display:block;font-size:14px;font-weight:400;letter-spacing:0;opacity:.75;margin-top:3px}
-.verdict button{background:var(--fond);color:var(--encre);border-radius:22px;height:44px;padding:0 20px;font-size:16px;font-weight:500}
+.verdict small{display:block;font-size:0.875rem;font-weight:400;letter-spacing:0;opacity:.75;margin-top:3px}
+.verdict button{background:var(--fond);color:var(--encre);border-radius:22px;height:44px;padding:0 20px;font-size:1rem;font-weight:500}
 @keyframes poser{from{opacity:0;transform:translateY(8px)}}
 
-.bandeau{display:flex;gap:12px;align-items:baseline;font-size:14px;line-height:1.45;color:var(--sourd);padding-top:14px}
+.bandeau{display:flex;gap:12px;align-items:baseline;font-size:0.875rem;line-height:1.45;color:var(--sourd);padding-top:14px}
 .bandeau b{color:var(--encre);font-weight:600}
 .bandeau .puce{width:8px;height:8px;border-radius:50%;border:2px solid var(--sourd);flex:none}
 .bandeau.reel .puce{background:var(--encre);border-color:var(--encre)}
@@ -36,31 +36,31 @@
 .replique{background:var(--plan);border-radius:16px;padding:15px 17px 14px;display:grid;gap:10px;align-content:start}
 .replique p{overflow-wrap:anywhere}
 .replique.hors{box-shadow:inset 0 0 0 2px var(--alerte)}
-.termes{display:grid;gap:3px;font-size:14px;line-height:1.4}
+.termes{display:grid;gap:3px;font-size:0.875rem;line-height:1.4}
 .termes div{display:flex;justify-content:space-between;gap:12px}
 .termes dt{color:var(--sourd)}
 .termes dd{text-align:right;font-weight:500}
 .termes .mal dd,.termes .mal dt{color:var(--alerte-texte)}
-.raison{font-size:14px;line-height:1.4;color:var(--sourd);border-top:1px solid var(--trait);padding-top:9px;display:grid;gap:4px}
+.raison{font-size:0.875rem;line-height:1.4;color:var(--sourd);border-top:1px solid var(--trait);padding-top:9px;display:grid;gap:4px}
 .raison.mal{color:var(--alerte-texte)}
 .raison s{text-decoration-thickness:1px}
 .option{display:grid;gap:8px;border-top:1px solid var(--creux);padding-top:10px}
-.option h4{margin:0;font-size:14px;font-weight:600}
-.signer{justify-self:start;border-radius:20px;background:var(--creux);height:40px;padding:0 16px;font-size:15px;font-weight:500}
+.option h4{margin:0;font-size:0.875rem;font-weight:600}
+.signer{justify-self:start;border-radius:20px;background:var(--creux);min-height:44px;padding:0 16px;font-size:0.9375rem;font-weight:500}
 .vide{color:var(--sourd);padding:22px 0 10px;max-width:60ch}
 .attente{display:inline-flex;gap:5px;height:24px;align-items:center}
 .attente i{width:6px;height:6px;border-radius:50%;background:var(--sourd);animation:battre 1s infinite alternate}
 .attente i:nth-child(2){animation-delay:.2s}.attente i:nth-child(3){animation-delay:.4s}
 @keyframes battre{to{opacity:.2}}
-@media (max-width:720px){
+:root.e720 {
   .titre{grid-template-columns:1fr}
-  .etat{font-size:14px}
+  .etat{font-size:0.875rem}
   .lecture h3 span{display:block}
   .echanges{gap:20px;padding-top:18px}
   .tour{gap:8px}
   .attaque{grid-template-columns:1fr;gap:2px}
-  .replique{padding:12px;border-radius:14px;font-size:14px;line-height:1.45}
-  .termes{font-size:13px}
+  .replique{padding:12px;border-radius:14px;font-size:0.875rem;line-height:1.45}
+  .termes{font-size:0.875rem}
   .termes div{display:block}
   .termes dd{text-align:left}
 }

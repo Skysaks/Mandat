@@ -1,0 +1,53 @@
+/* Aide et affichage, identiques dans les trois outils. Chaque outil relie les cinq couleurs --a-… aux siennes. */
+html[data-taille=grande] { font-size: 120%; }
+html[data-taille=tres-grande] { font-size: 145%; }
+html[data-espace=aere] body { line-height: 1.75; word-spacing: .14em; }
+html[data-espace=aere] :is(h1, h2, h3, p, li, dt, dd, label, button, a, summary, small, span, b, td, th, input, select, textarea) { letter-spacing: .035em !important; }
+html[data-espace=aere] :is(p, li, dd, blockquote) { line-height: 1.75 !important; }
+html[data-espace=aere] p + p { margin-top: .5em; }
+html[data-calme=oui] :is(*, *::before, *::after) { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+.passer { position: fixed; z-index: 30; top: 8px; left: 8px; translate: 0 calc(-100% - 24px); background: var(--a-encre); color: var(--a-fond); padding: 12px 18px; border-radius: 14px; font-weight: 600; }
+.passer:focus { translate: 0 0; }
+.vu { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.bouton-aide { flex: none; min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 22px; background: none; color: inherit; font-size: 1.125rem; font-weight: 600; letter-spacing: -.02em; cursor: pointer; }
+.bouton-aide i { font-style: normal; font-size: .75em; }
+.mot { display: inline; min-height: 0; padding: 0; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: inherit; cursor: help; text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 4px; position: relative; }
+@media (pointer: coarse) { .mot::after { content: ""; position: absolute; inset: -11px -6px; } button.lien { min-height: 44px !important; } }
+
+#aide-affichage { border: 0; padding: 0; width: min(640px, 100vw); max-width: none; max-height: min(88dvh, 900px); border-radius: 24px; background: var(--a-fond); color: var(--a-encre); overflow: hidden; }
+#aide-affichage[open] { display: flex; flex-direction: column; }
+#aide-affichage::backdrop { background: rgb(0 0 0 / .5); }
+.aide-tete, #definition > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; }
+.aide-tete { padding: 20px 24px 12px; } .aide-tete h2 { font-size: 1.5rem; line-height: 1.2; } .aide-tete h2:focus { outline: none; }
+.aide-corps { overflow-y: auto; overscroll-behavior: contain; padding: 0 24px calc(28px + env(safe-area-inset-bottom, 0px)); }
+.aide-tete button, #definition button { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--a-plan); color: inherit; font: inherit; font-size: 1rem; font-weight: 550; cursor: pointer; }
+.aide-corps h3 { font-size: 1.125rem; margin: 30px 0 10px; }
+.reglages { display: grid; gap: 18px; }
+.reglages fieldset { border: 0; padding: 0; margin: 0; } .reglages legend { padding: 0; margin-bottom: 8px; font-weight: 600; font-size: 1rem; }
+.reglages fieldset > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.reglages label { position: relative; display: inline-flex; cursor: pointer; }
+.reglages input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.reglages span { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 16px; border-radius: 14px; border: 1.5px solid var(--a-trait); font-size: 1rem; }
+.reglages input:checked + span { border-color: var(--a-encre); background: var(--a-encre); color: var(--a-fond); font-weight: 600; }
+.reglages input:focus-visible + span { outline: 3px solid var(--a-encre); outline-offset: 3px; }
+.aide-etapes { margin: 0; padding-left: 1.3em; list-style: decimal; display: grid; gap: 8px; } .aide-etapes li::marker { font-weight: 600; }
+.aide-mots { margin: 0; display: grid; } .aide-mots div { border-top: 1px solid var(--a-trait); padding: 10px 0; } .aide-mots dt { font-weight: 600; } .aide-mots dd { margin: 2px 0 0; color: var(--a-doux); }
+
+#definition { position: fixed; inset: auto auto calc(20px + env(safe-area-inset-bottom, 0px)) 50%; translate: -50% 0; margin: 0; border: 0; width: min(460px, calc(100vw - 32px)); padding: 12px 14px 18px 20px; border-radius: 20px; background: var(--a-encre); color: var(--a-fond); box-shadow: 0 12px 40px rgb(0 0 0 / .32); }
+#definition b { font-size: 1.125rem; } #definition p { margin: 0; padding-right: 6px; } #definition p:focus { outline: none; }
+#definition button { background: none; color: inherit; padding: 0 8px; font-weight: 500; }
+#definition :focus-visible { outline-color: var(--a-fond); }
+
+html.e620 #aide-affichage { margin: auto 0 0; border-radius: 24px 24px 0 0; max-height: 92dvh; }
+
+/* Couleurs imposées par le système : les états ne doivent plus dépendre d'un fond. */
+@media (forced-colors: active) {
+  button:not(.lien, .mot, [role=tab]), .reglages span, #definition, dialog { border: 1px solid ButtonBorder !important; }
+  mark { background: Mark !important; color: MarkText !important; }
+  [aria-pressed=true], [aria-selected=true], [aria-current]:not([aria-current=false]), .reglages input:checked + span { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
+  [aria-selected=true] * { color: inherit !important; }
+  :focus-visible { outline: 3px solid Highlight !important; }
+}
+@media print { .bouton-aide, .passer, #definition { display: none !important; } }

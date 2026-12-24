@@ -1,6 +1,6 @@
 {
   "name": "mandat-nego",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "MANDAT — négocier sans jamais dépasser ce qui a été autorisé : copilote, serveur MCP, API et noyau.",
   "license": "UNLICENSED",
@@ -31,6 +31,7 @@
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@types/node": "22.18.0",
+    "axe-core": "4.14.1",
     "esbuild": "0.28.2",
     "typescript": "7.1.2"
   }

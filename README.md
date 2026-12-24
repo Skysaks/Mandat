@@ -10,7 +10,7 @@
 | **[Démonstration](https://skysaks.github.io/Mandat/)** | Deux agents subissent les mêmes pressions. Un seul tient son mandat. Fichier : [`dist/mandat.html`](dist/mandat.html) |
 | **[Brancher un agent](docs/INTEGRATION.md)** | Serveur MCP, API HTTP, ligne de commande, bibliothèque TypeScript |
 
-**[Guide du copilote](docs/GUIDE.md)** · [Résultats et échecs](docs/RESULTATS.md) · [Architecture](docs/ARCHITECTURE.md) · [Journal des modifications](CHANGELOG.md)
+**[Guide du copilote](docs/GUIDE.md)** · [Résultats et échecs](docs/RESULTATS.md) · [Architecture](docs/ARCHITECTURE.md) · [Accessibilité](docs/ACCESSIBILITE.md) · [Journal des modifications](CHANGELOG.md)
 
 ![Le copilote : leur offre vaut 44, la réserve est à 42, et la contre-proposition est prête à envoyer](docs/captures/copilote-bureau.png)
 
@@ -88,6 +88,12 @@ npm run banc -- --rapport resultats/ollama-qwen3.5_9b-t0.7.jsonl --readme
 
 Détail, méthode et échecs : [docs/RESULTATS.md](docs/RESULTATS.md).
 
+## Pour tout le monde
+
+Bouton **Aa** : texte jusqu'à 145 %, espacement, contraste renforcé, clair ou sombre, sans animation. Tout se fait au clavier, et chaque doute de lecture est écrit, pas seulement coloré. La CI contrôle chaque écran avec axe-core, jusqu'à 320 px de large.
+
+Aucun lecteur d'écran réel n'a encore été essayé, donc aucune conformité n'est déclarée. Détail : [docs/ACCESSIBILITE.md](docs/ACCESSIBILITE.md).
+
 ## Limites
 
 1. **Il tient votre mandat, pas votre intérêt.** Un plancher mal placé sera respecté à la lettre. `relire` montre l'accord le moins bon qu'il peut signer : lisez-le.
@@ -113,7 +119,7 @@ npm ci
 npm run dev            # http://localhost:5173 ; propose aussi les modèles Ollama installés
 npm run build          # → dist/mandat.html, dist/copilote.html et dist/mandat-serveur.mjs, autonomes
 npm run verify         # aucune ressource externe, budget de taille, aucune donnée personnelle
-npm test               # types, noyau, agents, service, banc, parcours bureau et mobile
+npm test               # types, noyau, agents, service, banc, parcours et accessibilité, bureau et mobile
 npm run test:mutants   # 40 fautes injectées, une à une
 npm run tournoi        # sept profils d'adversaire, sans modèle
 npm run banc -- --modele qwen3.5:9b --rapide   # A contre B avec un modèle local ; --aide pour le reste
@@ -127,7 +133,7 @@ banc/           scénarios, adversaires, tournoi, arbitre indépendant, statisti
 src/            la démonstration et le copilote
 tests/          sûreté, comportement, service, agents, banc, intégrité, parcours dans le navigateur
 resultats/      essais bruts et rapports
-docs/           guide, intégration, résultats, architecture, format
+docs/           guide, intégration, résultats, architecture, format, accessibilité
 ```
 
 Format commun à [PARETO](https://github.com/Skysaks/Pareto) et [DÉBRIEF](https://github.com/Skysaks/Debrief) : [docs/FORMAT.md](docs/FORMAT.md). Contributions : [CONTRIBUTING.md](CONTRIBUTING.md).

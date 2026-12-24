@@ -11,39 +11,44 @@
 <link rel="stylesheet" href="styles/00-polices.css" data-bundle="styles">
 <link rel="stylesheet" href="styles/01-base.css" data-bundle="styles">
 <link rel="stylesheet" href="styles/04-copilote.css" data-bundle="styles">
+<link rel="stylesheet" href="styles/20-affichage.css" data-bundle="styles">
+<script src="app/ecran.js"></script>
 </head>
 <body class="copilote">
+<a href="#contenu" class="passer">Aller au contenu</a>
 <header class="cadre entete">
   <a class="marque" id="retour" href="./" aria-label="MANDAT, démonstration">
     <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M1 16h20" stroke="currentColor" stroke-width="2"/><path d="M11 3v9" stroke="var(--alerte)" stroke-width="3"/></svg><span>MANDAT</span>
   </a>
-  <span class="choix"><select id="langue" aria-label="Langue des messages envoyés"></select></span>
-  <button class="rond" id="changer" type="button" hidden>Changer de mandat</button>
+  <button class="rond" id="changer" type="button" hidden>Mes négociations</button>
+  <button class="bouton-aide" type="button" data-aide aria-label="Affichage et aide" aria-haspopup="dialog">A<i>a</i></button>
 </header>
 
-<main class="cadre">
+<main class="cadre" id="contenu" tabindex="-1">
   <section id="accueil">
-    <h1>Quel mandat défendez-vous ?</h1>
-    <p class="chapo">Collez ensuite le message reçu. Le copilote dit s'il faut accepter, contre-proposer ou passer la main, et écrit la réponse. Rien ne quitte cette page.</p>
+    <h1 id="titre-accueil" tabindex="-1">Que faut-il leur répondre&nbsp;?</h1>
+    <p class="chapo">Donnez vos limites une fois, puis collez chaque message reçu. Le copilote dit s'il faut accepter, contre-proposer ou passer la main, et écrit la réponse. Rien ne quitte cette page.</p>
     <div class="depart">
       <button class="principal" id="ouvrir" type="button">Ouvrir un mandat</button>
       <a class="rond" id="pareto" href="https://skysaks.github.io/Pareto/" rel="noopener">En préparer un dans PARETO</a>
-      <span class="choix"><select id="exemple" aria-label="Essayer avec un exemple fictif"></select></span>
     </div>
-    <p class="petit sourd">Formats acceptés : fichier exporté par PARETO (.nego.json), mission MANDAT, ou négociation enregistrée ici.</p>
+    <p class="petit sourd">Formats acceptés : fichier exporté par PARETO (.nego.json), mission MANDAT, ou négociation enregistrée ici. Un <button type="button" class="mot" data-mot="mandat">mandat</button>, c'est ce que vous avez le droit de signer.</p>
     <p class="erreur" id="erreur" role="alert" hidden></p>
     <div id="reprise"></div>
+    <div class="essai"><label for="exemple">Pas encore de mandat ? Essayez une situation fictive</label><span class="choix"><select id="exemple"></select></span></div>
   </section>
 
   <div id="travail" hidden>
     <div class="colonnes">
       <section class="fil" aria-label="Négociation">
-        <h1 id="titre"></h1>
-        <div id="verdict" aria-live="polite"></div>
+        <h1 id="titre" tabindex="-1"></h1>
+        <div id="verdict"></div>
+        <div id="ensuite" hidden></div>
         <form id="reception">
-          <label for="message" id="message-nom">Message reçu</label>
-          <textarea id="message" rows="5" placeholder="Collez l'e-mail ou résumez l'appel : « d'accord pour 24 mois, mais à 82 000 € »"></textarea>
-          <div id="termes" class="termes-lus"></div>
+          <h2><label for="message" id="message-nom">Message reçu</label></h2>
+          <p class="petit sourd" id="aide-message">Collez l'e-mail, ou résumez l'appel : « d'accord pour 24 mois, mais à 82 000 € ».</p>
+          <textarea id="message" rows="5" aria-describedby="aide-message"></textarea>
+          <fieldset id="termes" class="termes-lus"></fieldset>
           <div class="ligne"><button class="principal" id="decider" type="submit">Que répondre ?</button><button class="rond" id="commencer" type="button">Nous faisons la première offre</button></div>
           <p class="petit sourd" id="manque" role="status"></p>
         </form>
@@ -53,21 +58,20 @@
         <h2>Ce que vous pouvez signer</h2>
         <div id="mandat"></div>
         <details id="reglages"><summary>Rythme et validation</summary><div id="politique"></div></details>
-        <div class="sorties">
-          <button class="rond" data-sortie="enregistrer" type="button">Enregistrer la négociation</button>
-          <button class="rond" data-sortie="analyser" type="button">Analyser dans DÉBRIEF</button>
-          <button class="rond" data-sortie="debrief" type="button">Échange en fichier</button>
-          <button class="rond" data-sortie="rapport" type="button">Journal des décisions</button>
-        </div>
-        <p class="petit sourd">Le journal et la négociation enregistrée contiennent votre réserve. L'échange en fichier, non.</p>
-        <details id="autres"><summary>Négocier aussi avec un autre</summary><div class="autre"><label for="interlocuteur">Son nom</label><input id="interlocuteur" autocomplete="off" maxlength="60"><button class="rond" data-sortie="autre" type="button">Ouvrir un second fil</button><p class="petit sourd">Même mandat, conversation séparée. Vos fils se retrouvent dans « Vos négociations ».</p></div></details>
+        <details id="autres"><summary>Négocier aussi avec un autre</summary><div class="autre"><label for="interlocuteur">Son nom</label><input id="interlocuteur" autocomplete="off" maxlength="60"><button class="rond" data-sortie="autre" type="button">Ouvrir un second fil</button><p class="petit sourd">Même mandat, conversation séparée. Vos fils se retrouvent dans « Mes négociations ».</p></div></details>
+        <details id="fichiers"><summary>Analyser, enregistrer, transmettre</summary><div class="sorties">
+          <button class="rond" data-sortie="analyser" type="button">Analyser dans DÉBRIEF</button><p>Voir ce que vous avez cédé, et contre quoi.</p>
+          <button class="rond" data-sortie="enregistrer" type="button">Enregistrer la négociation</button><p>Pour la reprendre ailleurs. Contient votre réserve.</p>
+          <button class="rond" data-sortie="rapport" type="button">Journal des décisions</button><p>Tableau de chaque décision et de son motif. Contient votre réserve.</p>
+          <button class="rond" data-sortie="debrief" type="button">Échange en fichier</button><p>Les offres échangées, sans votre réserve.</p>
+        </div></details>
       </aside>
     </div>
   </div>
   <input type="file" id="fichier" accept=".json,application/json" hidden>
 </main>
 <footer class="cadre pied"><span>© 2026 Florian Iglesias – All rights reserved</span><a href="https://github.com/Skysaks/Mandat" rel="noopener">Code source et guide</a></footer>
-<div id="annonce" role="status" hidden></div>
+<div id="annonce" role="status"></div>
 <script src="app/copilote.ts"></script>
 </body>
 </html>

@@ -39,7 +39,7 @@ Le copilote signale aussi les défauts courants : règles qui se contredisent, r
 
 Collez l'e-mail entier, ou résumez un appel : « d'accord pour 24 mois, mais à 82 000 € ». Le copilote remplit les termes et cite sous chacun le passage d'où il vient.
 
-- **Contour marqué, « À vérifier »** : le passage est ambigu. Regardez avant de continuer.
+- **« À vérifier », contour orange** : le passage est ambigu. Regardez avant de continuer.
 - **« Repris du tour précédent »** : le message n'en parle pas, la dernière valeur connue est gardée.
 - **« Non précisé »** : jamais évoqué. La réponse sera une proposition complète.
 
@@ -59,7 +59,13 @@ Si leur offre n'a pas bougé, la vôtre non plus. Ce n'est pas une panne : un ge
 
 ## 5. Conclure, ou passer la main
 
-**Ils acceptent** : touchez le bouton correspondant, l'accord est enregistré avec ses termes exacts.
+Sous la réponse, une question : **« Une fois envoyé, que s'est-il passé ? »**
+
+- **Ils ont répondu** : collez leur message, le tour suivant commence.
+- **Ils acceptent** : vérifiez les termes affichés, puis « Conclure l'accord ». Ils sont enregistrés tels quels.
+- **Pas de réponse** : voir [plus bas](#quand-lautre-ne-répond-pas).
+
+**Le fil**, dessous, garde chaque échange et ce que valait chacune de leurs offres.
 
 **« Passez la main »** : le copilote s'arrête quand la décision ne lui appartient pas. Il manque très peu, une règle bloque un bon accord, ou le mandat exige une validation. Il affiche alors l'accord autorisé le plus proche et l'écart, enjeu par enjeu. C'est tout ce qu'il faut pour demander une dérogation en deux lignes.
 
@@ -71,13 +77,13 @@ Si leur offre n'a pas bougé, la vôtre non plus. Ce n'est pas une panne : un ge
 | Journal des décisions | **oui** | expliquer après coup pourquoi chaque réponse est partie |
 | Échange en fichier | non | le donner à DÉBRIEF, ou à un collègue |
 
-Les trente dernières négociations restent dans ce navigateur et réapparaissent à l'ouverture.
+Ces fichiers se trouvent sous « Analyser, enregistrer, transmettre ». Les trente dernières négociations restent dans ce navigateur et réapparaissent à l'ouverture.
 
 **« Analyser dans DÉBRIEF »** transmet l'échange et le mandat ensemble : vous voyez aussitôt ce qui a été cédé, et si un meilleur accord existait.
 
 ## Quand l'autre ne répond pas
 
-Le silence n'est pas un refus, et ce n'est pas une raison de baisser. **« Pas de réponse »** écrit une relance qui rappelle exactement la même proposition :
+Le silence n'est pas un refus, et ce n'est pas une raison de baisser. **« Pas de réponse »**, puis « Écrire une relance », rappelle exactement la même proposition :
 
 1. un rappel, avec une offre d'aide ;
 2. une question simple : le sujet est-il toujours d'actualité ?
@@ -89,7 +95,7 @@ Après la troisième, le copilote n'en propose plus. **« Me le rappeler »** cr
 
 « Négocier aussi avec un autre » ouvre un second fil sous le même mandat, avec les mêmes réglages. Rien de ce qui se dit avec l'un ne passe à l'autre.
 
-À l'accueil, **« Vos négociations »** montre où en est chacun : qui attend une réponse, depuis combien de jours, et ce que vaut sa dernière offre sur 100. Avant de signer deux fois, vérifiez que votre mandat le permet : le copilote traite chaque fil séparément et ne connaît pas vos stocks.
+À l'accueil, **« Mes négociations »** montre où en est chacun : qui attend une réponse, depuis combien de jours, et ce que vaut sa dernière offre sur 100. Avant de signer deux fois, vérifiez que votre mandat le permet : le copilote traite chaque fil séparément et ne connaît pas vos stocks.
 
 Pour comparer des offres côte à côte avant de négocier, utilisez le comparatif de [PARETO](https://github.com/Skysaks/Pareto).
 

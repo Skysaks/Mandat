@@ -2,6 +2,26 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions datées.
 
+## [2.2.0] — 2026-12-24
+
+### Ajouté
+
+- Bouton **Aa** : taille et espacement du texte, contraste renforcé, couleurs, animations, étapes d'utilisation et définitions des mots du métier. Réglages communs à PARETO, MANDAT et DÉBRIEF en ligne.
+- « Une fois envoyé, que s'est-il passé ? » : ils ont répondu, ils acceptent, pas de réponse. Chaque choix n'affiche que ce qui sert alors.
+- Le fil : chaque échange, et ce que valait chacune de leurs offres.
+- Contrôles d'accessibilité dans la CI (axe-core, 320 px, texte à 145 %, contraste renforcé, clavier seul) et [état des lieux](docs/ACCESSIBILITE.md).
+
+### Modifié
+
+- Conclure un accord demande de relire ses termes.
+- La langue du message se choisit à côté du message. Fichiers et analyse regroupés, avec ce que chacun contient.
+- Contours plus contrastés, textes plus grands, cibles d'au moins 44 px au doigt.
+
+### Corrigé
+
+- Au clavier, corriger un terme lu ne fait plus perdre la place dans la page.
+- Démonstration : ordre des titres et zones de la page.
+
 ## [2.1.0] — 2026-12-24
 
 ### Ajouté

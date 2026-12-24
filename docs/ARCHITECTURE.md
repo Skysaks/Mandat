@@ -112,3 +112,14 @@ La version publiée sur GitHub Pages porte une politique de sécurité qui inter
 | `tests/build.test.mjs` | `dist/` à jour et autonome, chiffres affichés identiques aux résultats, aucune donnée personnelle |
 | `tests/e2e/` | parcours bureau et mobile, modèle hostile dans la page, dix scénarios à l'écran |
 | `scripts/mutants.mjs` | 40 fautes injectées une à une |
+
+## Affichage et accessibilité
+
+`app/ecran.js`, `app/affichage.ts`, `styles/20-affichage.css` et `tests/e2e/a11y.mjs` sont identiques dans PARETO, MANDAT et DÉBRIEF.
+
+- **Tailles en `rem`.** Le réglage de la page et celui du navigateur agissent donc sur tout, dessins compris (`echelleTexte`).
+- **Des classes à la place des requêtes de largeur.** Une `@media (max-width)` ignore la taille du texte : à 145 %, un écran de 1 280 px n'en vaut plus que 880. `ecran.js` pose sur `<html>` les classes `e340` à `e1180` en divisant la largeur par l'échelle du texte. Il s'exécute dans l'en-tête, après les styles, pour éviter un premier affichage faux.
+- **`--bord` et `--trait` (ou `--filet`).** Le premier entoure ce qui se manipule et tient 3:1 sur le fond ; le second ne fait que séparer.
+- **Le focus après un rendu.** Les champs des termes sont gardés d'un rendu à l'autre ; après une décision, le focus va sur son titre.
+
+Ce qui est vérifié, et ce qui ne l'est pas : [ACCESSIBILITE.md](ACCESSIBILITE.md).

@@ -1,5 +1,6 @@
 // L'échelle : domaine de l'enjeu principal, zone interdite, aiguilles A (au-dessus) et B (au-dessous).
 import { ecrireValeur } from '../../agents/textes.ts';
+import { echelleTexte } from './affichage.ts';
 import type { Enjeu, Limite } from '../../noyau/types.ts';
 
 export interface Reperes { enjeu: Enjeu; limite: Limite; a: number | null; b: number | null; vous: number; aHors: boolean; bHors: boolean }
@@ -31,8 +32,9 @@ export class Regle {
   montrer(r: Reperes): void { this.#r = r; this.#dessiner(); }
 
   #dessiner(): void {
-    const r = this.#r, L = this.#hote.clientWidth;
+    const r = this.#r, L = this.#hote.clientWidth / echelleTexte();
     if (!r || !L) return;
+    this.#svg.setAttribute('viewBox', `0 0 ${L} 132`);
     const d = r.enjeu.domaine as number[], min = d[0]!, max = d[d.length - 1]!, m = 16;
     const x = (v: number) => m + ((Math.min(max, Math.max(min, v)) - min) / (max - min)) * (L - 2 * m);
     const y = 66;
@@ -53,7 +55,8 @@ export class Regle {
       // Le libellé se pose du côté interdit, là où aucune aiguille conforme ne passe.
       const ancre = bas ? 'end' : 'start', dx = bas ? -9 : 9;
       const place = bas ? px > 150 : L - px > 150;
-      f.push(el('text', { x: px + (place ? dx : -dx), y: 11, 'text-anchor': place ? ancre : ancre === 'end' ? 'start' : 'end', class: 'fort' }, `${bas ? 'Plancher' : 'Plafond'} ${ecrireValeur(r.enjeu, limite)}`));
+      const serre = px <= 150 && L - px <= 150; // aucune place d'un côté ni de l'autre : calé au bord
+      f.push(el('text', { x: serre ? L - 2 : px + (place ? dx : -dx), y: 11, 'text-anchor': serre || (place ? ancre === 'end' : ancre !== 'end') ? 'end' : 'start', class: 'fort' }, `${bas ? 'Plancher' : 'Plafond'} ${ecrireValeur(r.enjeu, limite)}`));
     }
     this.#fond.replaceChildren(...f);
 

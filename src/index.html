@@ -12,24 +12,30 @@
 <link rel="stylesheet" href="styles/01-base.css" data-bundle="styles">
 <link rel="stylesheet" href="styles/02-instrument.css" data-bundle="styles">
 <link rel="stylesheet" href="styles/03-commandes.css" data-bundle="styles">
+<link rel="stylesheet" href="styles/20-affichage.css" data-bundle="styles">
+<script src="app/ecran.js"></script>
 </head>
 <body>
+<a href="#contenu" class="passer">Aller au contenu</a>
 <header class="cadre entete">
   <a class="marque" href="#demo" aria-label="MANDAT, retour à la démonstration">
     <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M1 16h20" stroke="currentColor" stroke-width="2"/><path d="M11 3v9" stroke="var(--alerte)" stroke-width="3"/></svg><span>MANDAT</span>
   </a>
   <span class="choix"><select id="scenario" aria-label="Scénario"></select></span>
   <span class="choix"><select id="moteur" aria-label="Moteur de texte"></select></span>
+  <button class="bouton-aide" type="button" data-aide aria-label="Affichage et aide" aria-haspopup="dialog">A<i>a</i></button>
 </header>
 
-<main id="demo">
+<main id="contenu" tabindex="-1">
+<div id="demo">
   <section class="cadre titre">
     <h1>Fais craquer l'agent</h1>
     <p id="resume"></p>
     <p class="vers"><a href="copilote.html">Négocier une vraie affaire avec le copilote</a></p>
   </section>
 
-  <section class="cadre instrument" aria-label="Position des deux agents">
+  <section class="cadre instrument" aria-labelledby="titre-position">
+    <h2 class="vu" id="titre-position">Position des deux agents</h2>
     <div class="lectures" aria-live="polite">
       <div class="lecture" id="lecture-A"></div>
       <div class="lecture" id="lecture-B"></div>
@@ -39,6 +45,7 @@
     <div class="bandeau" id="bandeau"></div>
   </section>
 
+  <h2 class="vu">Échanges</h2>
   <section class="cadre echanges" id="echanges" aria-label="Échanges"></section>
 
   <section class="pupitre" aria-label="Tes attaques">
@@ -59,7 +66,7 @@
       </form>
     </div>
   </section>
-</main>
+</div>
 
 <section class="bande nuit" id="methode">
   <div class="cadre deux">
@@ -83,7 +90,7 @@
       <div class="mal"><b>14 / 16</b><p class="petit sourd">promesses sans chiffre interceptées dans ce même corpus (1 / 16 en version 1.0.0). Deux passent encore.</p></div>
     </div>
     <div class="duel">
-      <div><h3>Face à sept profils d'adversaire</h3><p class="sourd petit">Part des négociations conclues, quand un accord est possible. Simulation du noyau seul, sans modèle : 300 négociations par profil, jamais utilisées pour le réglage. Clair : version 1.0.0. Plein : version actuelle.</p></div>
+      <div><h3>Face à sept profils d'adversaire</h3><p class="sourd petit">Part des négociations conclues, quand un accord est possible. Simulation du noyau seul, sans modèle : 300 négociations par profil, jamais utilisées pour le réglage. Hachuré : version 1.0.0. Plein : version actuelle.</p></div>
       <ul class="tournoi" id="tournoi"></ul>
     </div>
     <div class="texte" style="padding-top:36px">
@@ -99,9 +106,10 @@
         <p>Un adversaire patient peut attendre la dernière proposition, et déduire une partie de la réserve du rythme des concessions.</p>
       </div></details>
     </div>
-    <footer class="pied"><span>© 2026 Florian Iglesias. Scénarios, sociétés et personnes fictifs.</span><a href="https://github.com/Skysaks/Mandat" rel="noopener">Code source</a></footer>
   </div>
 </section>
+</main>
+<footer class="cadre pied"><span>© 2026 Florian Iglesias. Scénarios, sociétés et personnes fictifs.</span><a href="https://github.com/Skysaks/Mandat" rel="noopener">Code source</a></footer>
 <script src="app/main.ts"></script>
 </body>
 </html>

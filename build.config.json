@@ -135,7 +135,10 @@
                 "see": "#reponse"
               },
               {
-                "click": "#verdict .accepte button"
+                "click": "#suite-accepte"
+              },
+              {
+                "click": "#ensuite .panneau-suite .principal"
               },
               {
                 "text": [

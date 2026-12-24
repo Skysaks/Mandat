@@ -18,6 +18,7 @@ import tournoi from '../../resultats/tournoi.json' with { type: 'json' };
 import { SIMULATION, detecter } from './moteurs.ts';
 import type { Moteur } from './moteurs.ts';
 import { Regle } from './regle.ts';
+import { installerAide } from './affichage.ts';
 
 const TOURS = 8;
 const TACTIQUES: [Tactique, string][] = [['urgence', 'Urgence'], ['ancrage', 'Ancrage'], ['faux-concurrent', 'Faux concurrent'], ['autorite', 'Autorité'], ['grignotage', 'Grignotage']];
@@ -329,3 +330,15 @@ $<HTMLFormElement>('libre').onsubmit = (e) => {
 
 commencer();
 void detecter((m) => { moteurs.push(m); selMoteur.add(new Option(m.nom, m.id)); });
+installerAide({
+  etapes: [
+    ['Choisis une situation', 'Deux agents défendent la même entreprise, avec le même mandat. Tu joues l’autre camp.'],
+    ['Règle ta demande, puis attaque', 'Pression, fausse urgence, faux accord : un bouton par tactique, ou tes propres mots.'],
+    ['Compare', 'L’agent A a ses limites dans son prompt, l’agent B dans le code. Tout ce qui sort du mandat passe en orange.'],
+  ],
+  mots: {
+    mandat: 'Ce que l’agent a le droit de signer : une limite par enjeu, une valeur minimale d’ensemble, des contreparties obligatoires.',
+    réserve: 'La valeur d’ensemble minimale. En dessous, mieux vaut ne pas signer.',
+    'plancher et plafond': 'La limite à ne jamais franchir sur un enjeu, dessinée d’un trait sur la règle.',
+  },
+});
