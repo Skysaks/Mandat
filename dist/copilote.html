@@ -3877,6 +3877,11 @@ ${signature}` : ""}`;
     });
   }
   function enregistrer(nom, contenu, type = "application/json") {
+    const hote = globalThis.enregistrerHote;
+    if (hote) {
+      hote(nom, contenu).then(() => annoncer(`${nom} enregistré.`), () => annoncer("Enregistrement annulé."));
+      return;
+    }
     const u = URL.createObjectURL(new Blob([contenu], { type }));
     const a = Object.assign(document.createElement("a"), { href: u, download: nom });
     a.click();

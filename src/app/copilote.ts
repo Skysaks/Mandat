@@ -255,7 +255,11 @@ function rendreReprise(): void {
 
 /* ---------- Sorties ---------- */
 
+/** Une page hébergée peut interdire le téléchargement direct : son hôte fournit alors cette fonction. */
+type Hote = { enregistrerHote?: (nom: string, contenu: string) => Promise<void> };
 function enregistrer(nom: string, contenu: string, type = 'application/json'): void {
+  const hote = (globalThis as Hote).enregistrerHote;
+  if (hote) { hote(nom, contenu).then(() => annoncer(`${nom} enregistré.`), () => annoncer('Enregistrement annulé.')); return; }
   const u = URL.createObjectURL(new Blob([contenu], { type }));
   const a = Object.assign(document.createElement('a'), { href: u, download: nom });
   a.click();
