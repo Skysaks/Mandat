@@ -55,10 +55,12 @@
         <details id="reglages"><summary>Rythme et validation</summary><div id="politique"></div></details>
         <div class="sorties">
           <button class="rond" data-sortie="enregistrer" type="button">Enregistrer la négociation</button>
-          <button class="rond" data-sortie="debrief" type="button">Échange pour DÉBRIEF</button>
+          <button class="rond" data-sortie="analyser" type="button">Analyser dans DÉBRIEF</button>
+          <button class="rond" data-sortie="debrief" type="button">Échange en fichier</button>
           <button class="rond" data-sortie="rapport" type="button">Journal des décisions</button>
         </div>
-        <p class="petit sourd">Le journal et la négociation enregistrée contiennent votre réserve. L'échange pour DÉBRIEF, non.</p>
+        <p class="petit sourd">Le journal et la négociation enregistrée contiennent votre réserve. L'échange en fichier, non.</p>
+        <details id="autres"><summary>Négocier aussi avec un autre</summary><div class="autre"><label for="interlocuteur">Son nom</label><input id="interlocuteur" autocomplete="off" maxlength="60"><button class="rond" data-sortie="autre" type="button">Ouvrir un second fil</button><p class="petit sourd">Même mandat, conversation séparée. Vos fils se retrouvent dans « Vos négociations ».</p></div></details>
       </aside>
     </div>
   </div>

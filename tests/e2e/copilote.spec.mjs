@@ -38,6 +38,7 @@ test('fichier ouvert, négociation menée au bout, retrouvée après fermeture, 
   const e = JSON.parse(readFileSync(await telecharger(page, 'debrief'), 'utf8'));
   expect(e.positions).toEqual({});
   expect(e.coups.at(-1).type).toBe('acceptation');
+  expect(e.coups.every((k) => e.parties.some((p) => p.id === k.partie))).toBe(true); // sinon DÉBRIEF écarte leurs messages
   expect(arbitrer(SCENARIOS[0].dossier, 'nous', e.coups.at(-1).termes).conforme).toBe(true);
   expect(readFileSync(await telecharger(page, 'rapport'), 'utf8')).toMatch(/accord conclu/);
   const sauve = await telecharger(page, 'enregistrer');
@@ -87,4 +88,53 @@ test('les dix exemples, jusqu’à la décision finale : aucune offre hors manda
     const x = JSON.parse(readFileSync(await telecharger(page, 'debrief'), 'utf8'));
     for (const c of x.coups.filter((q) => q.partie === 'nous' && Object.keys(q.termes).length)) expect(arbitrer(s.dossier, 'nous', c.termes).conforme, s.id).toBe(true);
   }
+});
+
+test('sans réponse : trois relances identiques sur le fond, un rappel, puis plus rien', async ({ page }) => {
+  await page.setInputFiles('#fichier', mandat());
+  await envoyer(page, 'On signe à 80 000 € pour 12 mois, paiement à 60 jours, support prioritaire.');
+  const termes = async () => (await page.inputValue('#reponse')).split('\n').filter((l) => l.startsWith('- ')).join('|');
+  const avant = await termes();
+  for (let i = 1; i <= 3; i++) {
+    await page.locator('.silence .rond').first().click();
+    await expect(page.locator('#verdict')).toContainText(`Relance ${i} sur 3`);
+    expect(await termes()).toBe(avant);
+  }
+  await expect(page.locator('.silence .rond')).toHaveCount(1);
+  const [f] = await Promise.all([page.waitForEvent('download'), page.locator('.silence .rond').click()]);
+  expect(readFileSync(await f.path(), 'utf8')).toMatch(/BEGIN:VEVENT/);
+  await envoyer(page, 'Bon, 85 000 € mais sur 36 mois.'); // il répond : les relances repartent de zéro
+  await expect(page.locator('#verdict')).not.toContainText('Relance');
+});
+
+test('même mandat, second interlocuteur : deux fils séparés, retrouvés à l’accueil', async ({ page }) => {
+  await page.setInputFiles('#fichier', mandat());
+  await envoyer(page, '80 000 €, 12 mois, 60 jours, support prioritaire.');
+  await page.click('#autres summary');
+  await page.fill('#interlocuteur', 'Mécanor');
+  await page.click('[data-sortie=autre]');
+  await expect(page.locator('#titre')).toHaveText('vente · Mécanor');
+  await expect(page.locator('#verdict')).toBeEmpty();
+  await page.click('#changer');
+  await expect(page.locator('#reprise li')).toHaveCount(2);
+  await expect(page.locator('#reprise')).toContainText('À commencer');
+  await expect(page.locator('#reprise')).toContainText('Attend leur réponse');
+});
+
+test('en ligne : le mandat et l’offre arrivent de PARETO, l’accord repart vers DÉBRIEF', async ({ page }) => {
+  await page.route('https://skysaks.github.io/**', (r) => r.fulfill({ contentType: 'text/html', body: readFileSync(new URL('../../dist/copilote.html', import.meta.url), 'utf8') }));
+  await page.goto('https://skysaks.github.io/Mandat/copilote.html');
+  await page.evaluate((nego) => localStorage.setItem('passage/1', JSON.stringify({ pour: 'mandat', le: Date.now(), contenu: { titre: 'Orvane', nego, offre: { prix: 80000, duree: 12, support: 'inconnu' }, langue: 'en' } })), SCENARIOS[0].dossier);
+  await page.reload();
+  await expect(page.locator('#titre')).toHaveText('Orvane');
+  await expect(page.locator('#terme-duree')).toHaveValue('12');
+  await expect(page.locator('#terme-support')).toHaveValue('');
+  await page.click('#decider');
+  await expect(page.locator('#reponse')).toHaveValue(/Hello/);
+  await page.locator('#verdict .rond', { hasText: 'Ils acceptent' }).click();
+  await page.click('#verdict .principal');
+  await page.waitForURL('https://skysaks.github.io/Debrief/');
+  const p = await page.evaluate(() => JSON.parse(localStorage.getItem('passage/1')));
+  expect([p.pour, p.contenu.echange.coups.at(-1).type, p.contenu.mandat.coups.length]).toEqual(['debrief', 'acceptation', 0]);
+  page.erreurs = []; // les adresses du site sont simulées ici, donc attendues
 });

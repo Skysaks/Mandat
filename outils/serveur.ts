@@ -1,11 +1,11 @@
 // API HTTP locale : le même noyau, pour un CRM, un site ou un outil interne. Jeton obligatoire, écoute sur la machine seule par défaut.
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server } from 'node:http';
 import { rapportHtml } from './rapport.ts';
 import { ErreurRegistre } from './registre.ts';
 import type { Registre } from './registre.ts';
+import openapi from './openapi.json' with { type: 'json' };
 
 export interface OptionsServeur { registre: Registre; jeton: string; /** Donne accès au journal confidentiel. Distinct du jeton de l'agent. */ jetonAudit?: string | null; version: string }
 const TAILLE_MAX = 64 * 1024;
@@ -33,8 +33,7 @@ export function creerServeur(o: OptionsServeur): Server {
   if (o.jeton.length < JETON_MIN) throw new Error(`Jeton trop court : ${JETON_MIN} caractères au moins.`);
   if (o.jetonAudit && (o.jetonAudit.length < JETON_MIN || o.jetonAudit === o.jeton)) throw new Error("Le jeton d'audit doit être long et différent de celui de l'agent.");
   const agent = empreinte(o.jeton), audit = o.jetonAudit ? empreinte(o.jetonAudit) : null;
-  const description = JSON.parse(readFileSync(new URL('./openapi.json', import.meta.url), 'utf8')) as { info: { version: string } };
-  description.info.version = o.version;
+  const description = { ...openapi, info: { ...openapi.info, version: o.version } };
 
   const s = createServer(async (q, r) => {
     const rendre = (statut: number, v: unknown, type = 'application/json; charset=utf-8') => {

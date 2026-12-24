@@ -21,6 +21,13 @@ function bundle(file) {
   const r = buildSync({ entryPoints: [file], absWorkingDir: ROOT, bundle: true, write: false, format: 'iife', target: 'es2022', charset: 'utf8', legalComments: 'none', logLevel: 'error' });
   return `\n${r.outputFiles[0].text.replaceAll('</script', '<\\/script')}`;
 }
+/** La ligne de commande et le serveur, en un seul fichier exécutable par Node, sans rien installer. */
+export function bundleNode({ src, titre }) {
+  const { buildSync } = createRequire(import.meta.url)('esbuild');
+  const { version } = JSON.parse(read(join(ROOT, 'package.json')));
+  const r = buildSync({ entryPoints: [join(ROOT, src)], absWorkingDir: ROOT, bundle: true, write: false, format: 'esm', platform: 'node', target: 'node22', charset: 'utf8', legalComments: 'none', logLevel: 'error' });
+  return `#!/usr/bin/env node\n// ${titre} ${version}. © Florian Iglesias – All rights reserved.\n// Fichier construit par « npm run build » : la source est dans ${dirname(src)}/.\n${r.outputFiles[0].text.replace(/^#!.*\n/, '')}`;
+}
 const script = (file) => (file.endsWith('.ts') ? bundle(file) : read(file));
 const isLocal = (u) => !/^(?:[a-z]+:|\/\/|\/|#)/i.test(u);
 

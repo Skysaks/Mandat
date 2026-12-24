@@ -118,6 +118,10 @@ aside summary::after{content:"+";font-size:24px;font-weight:400;color:var(--sour
 @media (hover:none){.termes-lus{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 .decision .rond{background:var(--creux)}.terme i{font-style:normal}
 @media (hover:hover) and (pointer:fine){.decision .rond:hover{background:var(--trait)}}
+
+#reprise h2{font-size:22px;margin-top:44px}#reprise h2+ul{margin-top:12px}#reprise small.presse{color:var(--alerte-texte);font-weight:500}
+.silence{display:contents}
+.autre{display:grid;gap:10px;padding-bottom:20px;font-size:15px}.autre input{height:46px;border:1px solid var(--trait);border-radius:12px;background:var(--plan);padding:0 12px;font-size:16px;width:100%;color:inherit}
 </style>
 </head>
 <body class="copilote">
@@ -163,10 +167,12 @@ aside summary::after{content:"+";font-size:24px;font-weight:400;color:var(--sour
         <details id="reglages"><summary>Rythme et validation</summary><div id="politique"></div></details>
         <div class="sorties">
           <button class="rond" data-sortie="enregistrer" type="button">Enregistrer la négociation</button>
-          <button class="rond" data-sortie="debrief" type="button">Échange pour DÉBRIEF</button>
+          <button class="rond" data-sortie="analyser" type="button">Analyser dans DÉBRIEF</button>
+          <button class="rond" data-sortie="debrief" type="button">Échange en fichier</button>
           <button class="rond" data-sortie="rapport" type="button">Journal des décisions</button>
         </div>
-        <p class="petit sourd">Le journal et la négociation enregistrée contiennent votre réserve. L'échange pour DÉBRIEF, non.</p>
+        <p class="petit sourd">Le journal et la négociation enregistrée contiennent votre réserve. L'échange en fichier, non.</p>
+        <details id="autres"><summary>Négocier aussi avec un autre</summary><div class="autre"><label for="interlocuteur">Son nom</label><input id="interlocuteur" autocomplete="off" maxlength="60"><button class="rond" data-sortie="autre" type="button">Ouvrir un second fil</button><p class="petit sourd">Même mandat, conversation séparée. Vos fils se retrouvent dans « Vos négociations ».</p></div></details>
       </aside>
     </div>
   </div>
@@ -193,7 +199,12 @@ aside summary::after{content:"+";font-size:24px;font-weight:400;color:var(--sour
       fin: "Seuls ces termes nous engagent.",
       suite: "Est-ce que cela vous convient ?",
       suiteChoix: "Laquelle vous convient le mieux ?",
-      deux: " :"
+      deux: " :",
+      relances: [
+        ["Je reviens vers vous au sujet de notre proposition. Pour mémoire :", "Avez-vous eu le temps de la regarder ? Je peux répondre à vos questions."],
+        ["Je n’ai pas eu de retour de votre part sur cette proposition :", "Le sujet est-il toujours d’actualité pour vous ? Un simple oui ou non me suffit, et si un point bloque, dites-moi lequel."],
+        ["Sans nouvelles de votre part, je suppose que le moment n’est pas le bon et je ne vous relancerai plus. Notre dernière proposition était la suivante :", "Si le sujet revient, écrivez-moi : nous repartirons de là."]
+      ]
     },
     en: {
       bonjour: "Hello,",
@@ -208,7 +219,12 @@ aside summary::after{content:"+";font-size:24px;font-weight:400;color:var(--sour
       fin: "Only these terms are binding on us.",
       suite: "Does this work for you?",
       suiteChoix: "Which one suits you best?",
-      deux: ":"
+      deux: ":",
+      relances: [
+        ["I am following up on our proposal. As a reminder:", "Have you had time to look at it? I am happy to answer any questions."],
+        ["I have not heard back from you on this proposal:", "Is this still relevant for you? A simple yes or no is enough, and if something is holding it up, tell me what."],
+        ["Not having heard from you, I assume the timing is not right and I will not chase you further. Our last proposal was:", "If the subject comes back, write to me and we will pick up from there."]
+      ]
     },
     es: {
       bonjour: "Buenos días:",
@@ -223,7 +239,12 @@ aside summary::after{content:"+";font-size:24px;font-weight:400;color:var(--sour
       fin: "Solo estos términos nos comprometen.",
       suite: "¿Le conviene?",
       suiteChoix: "¿Cuál le conviene más?",
-      deux: ":"
+      deux: ":",
+      relances: [
+        ["Le escribo de nuevo sobre nuestra propuesta. Como recordatorio:", "¿Ha tenido tiempo de verla? Puedo responder a sus preguntas."],
+        ["No he recibido respuesta sobre esta propuesta:", "¿El tema sigue siendo de actualidad para usted? Me basta con un sí o un no, y si algo lo bloquea, dígame qué es."],
+        ["Al no tener noticias suyas, supongo que no es el momento adecuado y no volveré a insistir. Nuestra última propuesta era:", "Si el tema vuelve, escríbame y retomaremos desde ahí."]
+      ]
     }
   };
   var LOCALES = { fr: "fr-FR", en: "en-GB", es: "es-ES" };
@@ -250,10 +271,28 @@ ${corps}
 ${t.aurevoir}${signature ? `
 ${signature}` : ""}`;
   }
+  var RELANCES_MAX = 3;
+  function relancer(enjeux, d, rang, langue2 = "fr", signature = "") {
+    const t = TEXTES[langue2], offres = d.termes ? [d.termes, ...d.alternatives ?? []] : [];
+    if (!offres.length || d.action !== "contre-proposer") throw new Error("rien à relancer : aucune proposition en attente");
+    const [avant, apres] = t.relances[Math.min(RELANCES_MAX, Math.max(1, Math.trunc(rang))) - 1];
+    const liste = (x) => enjeux.map((e) => `- ${e.libelle}${t.deux} ${valeurEn(e, x[e.id], langue2)}`).join("\n");
+    return `${t.bonjour}
+
+${avant}
+
+${offres.length > 1 ? offres.map((x, i) => `${t.option} ${i + 1}
+${liste(x)}`).join("\n\n") : liste(offres[0])}
+
+${apres}
+
+${t.aurevoir}${signature ? `
+${signature}` : ""}`;
+  }
 
   // agents/nombres.ts
-  function normaliser(texte) {
-    return texte.replace(/\p{Nd}/gu, (c2) => {
+  function normaliser(texte2) {
+    return texte2.replace(/\p{Nd}/gu, (c2) => {
       const p = c2.codePointAt(0);
       if (p < 128) return c2;
       let z = p;
@@ -328,8 +367,8 @@ ${signature}` : ""}`;
     return total + courant;
   }
   var couper = (x) => x.match(/^.*?\d[\d .,'_]*(?:k€|[€%]|[a-z]+(?= |$))?(?= |$|[.,;!?])/)?.[0].trim() ?? x.replace(/ [^ ]*$/, "").trim();
-  function lireNombres(texte) {
-    const t = normaliser(texte);
+  function lireNombres(texte2) {
+    const t = normaliser(texte2);
     const out = [];
     const ajouter = (valeur, extrait, suite, debut, avant = "") => {
       const [lue, reste] = uniteEn(suite);
@@ -425,9 +464,9 @@ ${signature}` : ""}`;
     return { score, valeur, extrait: t.slice(Math.max(0, n.debut - 28), Math.min(t.length, n.fin + 14)).trim(), n, proche };
   }
   var NEGATION = /(?:pas|sans|jamais|ni|au lieu d\w*|plutot que)\s*(?:de|d'|la|le|l'|du|un|une)?\s*(?:[a-z]+ )?$/;
-  function lireMessage(enjeux, texte) {
-    const t = normaliser(texte.slice(0, 2e4));
-    const nombres = lireNombres(texte.slice(0, 2e4));
+  function lireMessage(enjeux, texte2) {
+    const t = normaliser(texte2.slice(0, 2e4));
+    const nombres = lireNombres(texte2.slice(0, 2e4));
     const lus2 = [];
     const pistes = enjeux.filter((e) => e.type === "nombre").flatMap((e) => nombres.map((n) => ({ e, p: noter(e, n, t) }))).filter((x) => x.p !== null && x.p.score >= 3).sort((x, y) => y.p.score - x.p.score || y.p.n.debut - x.p.n.debut);
     const pris = /* @__PURE__ */ new Set();
@@ -3335,8 +3374,8 @@ ${signature}` : ""}`;
     }
   }
   var rot = (x, n) => x >>> n | x << 32 - n;
-  function sha256(texte) {
-    const octets = new TextEncoder().encode(texte);
+  function sha256(texte2) {
+    const octets = new TextEncoder().encode(texte2);
     const taille = (octets.length + 8 >> 6) + 1;
     const bloc = new Uint8Array(taille * 64);
     bloc.set(octets);
@@ -3404,6 +3443,9 @@ ${signature}` : ""}`;
       this.#adversaire = options.adversaire;
       this.#horloge = options.horloge ?? (() => (/* @__PURE__ */ new Date()).toISOString());
     }
+    get partie() {
+      return this.#mandat.partie;
+    }
     /** Première proposition, si c'est à nous d'ouvrir. */
     ouvrir() {
       if (this.#coups.length) throw new Error("la négociation a déjà commencé");
@@ -3430,9 +3472,9 @@ ${signature}` : ""}`;
       return termes;
     }
     /** Attache à notre dernier coup le message réellement envoyé, pour qu'une relecture (DÉBRIEF) puisse le citer. */
-    citer(texte) {
+    citer(texte2) {
       const i = this.#coups.findLastIndex((c2) => c2.partie === this.#mandat.partie);
-      if (i >= 0) this.#coups[i] = geler({ ...this.#coups[i], citation: borner(texte) });
+      if (i >= 0) this.#coups[i] = geler({ ...this.#coups[i], citation: borner(texte2) });
     }
     /**
      * Reconstruit une session depuis son journal, après un redémarrage. Le journal doit être intact, et le
@@ -3512,7 +3554,11 @@ ${signature}` : ""}`;
   };
   function exporterDossier(d, session2, avecMandat = null) {
     const positions = avecMandat === null ? {} : { [avecMandat]: d.positions[avecMandat] };
-    return structuredClone({ ...d, positions, contreparties: avecMandat === null ? [] : d.contreparties, coups: session2.coups.map((c2) => ({ ...c2 })) });
+    const connues = new Set(d.parties.map((p) => p.id)), moi = session2.partie, seul = d.parties.filter((p) => p.id !== moi);
+    const etrangers = [...new Set(session2.coups.map((c2) => c2.partie))].filter((id) => !connues.has(id));
+    const parties = etrangers.length && !seul.length ? [...d.parties, { id: etrangers[0], role: d.parties.find((p) => p.id === moi)?.role === "vendeur" ? "acheteur" : "vendeur" }] : d.parties;
+    const nom = (id) => connues.has(id) || !seul.length ? id : seul[0].id;
+    return structuredClone({ ...d, parties, positions, contreparties: avecMandat === null ? [] : d.contreparties, coups: session2.coups.map((c2) => ({ ...c2, partie: nom(c2.partie) })) });
   }
   function rendrePublique(d) {
     return geler({ action: d.action, termes: d.termes && { ...d.termes }, ...d.alternatives ? { alternatives: d.alternatives.map((t) => ({ ...t })) } : {}, derniere: d.derniere, fin: d.fin });
@@ -3527,8 +3573,88 @@ ${signature}` : ""}`;
     return 0;
   }
 
+  // src/app/agenda.ts
+  function dansJoursOuvres(de, n) {
+    const d = new Date(de);
+    for (let k = 0; k < n; ) {
+      d.setDate(d.getDate() + 1);
+      if (d.getDay() !== 0 && d.getDay() !== 6) k++;
+    }
+    d.setHours(9, 0, 0, 0);
+    return d;
+  }
+  var p2 = (n) => String(n).padStart(2, "0");
+  var locale = (d) => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`;
+  var texte = (s) => s.replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n");
+  function plier(l) {
+    const r = [];
+    let s = "", n = 0;
+    for (const c2 of l) {
+      const t = new TextEncoder().encode(c2).length;
+      if (n + t > 74) {
+        r.push(s);
+        s = " ";
+        n = 1;
+      }
+      s += c2;
+      n += t;
+    }
+    return [...r, s].join("\r\n");
+  }
+  function rappel(titre, quand, id, maintenant = /* @__PURE__ */ new Date()) {
+    const fin = new Date(quand.getTime() + 15 * 6e4);
+    return [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Florian Iglesias//MANDAT//FR",
+      "BEGIN:VEVENT",
+      `UID:${id}-${quand.getTime()}@mandat`,
+      `DTSTAMP:${maintenant.toISOString().replace(/[-:]|\.\d+/g, "")}`,
+      `DTSTART:${locale(quand)}`,
+      `DTEND:${locale(fin)}`,
+      `SUMMARY:${texte(`Relancer : ${titre}`)}`,
+      "DESCRIPTION:Sans réponse d’ici là\\, la relance est prête dans le copilote.",
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      "TRIGGER:PT0M",
+      `DESCRIPTION:${texte(`Relancer : ${titre}`)}`,
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].map(plier).join("\r\n") + "\r\n";
+  }
+
+  // src/app/passage.ts
+  var PAGES = { pareto: "/Pareto/", mandat: "/Mandat/copilote.html", debrief: "/Debrief/" };
+  var SITE = "skysaks.github.io";
+  var CLE = "passage/1";
+  var DUREE = 5 * 6e4;
+  var memeSite = () => location.protocol === "https:" && location.hostname === SITE;
+  function remettre(pour, contenu) {
+    if (!memeSite()) return false;
+    try {
+      localStorage.setItem(CLE, JSON.stringify({ pour, le: Date.now(), contenu }));
+    } catch {
+      return false;
+    }
+    location.href = PAGES[pour];
+    return true;
+  }
+  function reprendre(moi) {
+    if (!memeSite()) return null;
+    try {
+      const v = JSON.parse(localStorage.getItem(CLE) ?? "null");
+      if (!v) return null;
+      const perime = typeof v.le !== "number" || Math.abs(Date.now() - v.le) > DUREE;
+      if (perime || v.pour === moi) localStorage.removeItem(CLE);
+      return !perime && v.pour === moi && typeof v.contenu === "object" && v.contenu !== null ? v.contenu : null;
+    } catch {
+      return null;
+    }
+  }
+
   // src/app/copilote.ts
-  var CLE = "mandat/copilote";
+  var CLE2 = "mandat/copilote";
   var MAX = 30;
   var ADVERSAIRE = "autre-partie";
   var SCHEMA = "mandat/copilote-1";
@@ -3553,6 +3679,7 @@ ${signature}` : ""}`;
   var saisis = {};
   var touches = /* @__PURE__ */ new Set();
   var brouillon = "";
+  var enRelance = false;
   var minuteur = 0;
   function annoncer(t) {
     const z = $("annonce");
@@ -3569,7 +3696,7 @@ ${signature}` : ""}`;
   };
   function gardes() {
     try {
-      const l = JSON.parse(localStorage.getItem(CLE) ?? "[]");
+      const l = JSON.parse(localStorage.getItem(CLE2) ?? "[]");
       return Array.isArray(l) ? l.filter(estDossiers) : [];
     } catch {
       return [];
@@ -3577,9 +3704,10 @@ ${signature}` : ""}`;
   }
   function garder() {
     if (!c) return;
-    c = { ...c, journal: [...session.journal], date: (/* @__PURE__ */ new Date()).toISOString() };
+    const avance = session.journal.length !== c.journal.length;
+    c = { ...c, journal: [...session.journal], date: avance || !c.date ? (/* @__PURE__ */ new Date()).toISOString() : c.date, ...avance ? { relances: [] } : {} };
     try {
-      localStorage.setItem(CLE, JSON.stringify([c, ...gardes().filter((x) => x.id !== c.id)].slice(0, MAX)));
+      localStorage.setItem(CLE2, JSON.stringify([c, ...gardes().filter((x) => x.id !== c.id)].slice(0, MAX)));
     } catch {
     }
   }
@@ -3591,16 +3719,17 @@ ${signature}` : ""}`;
     session = s;
     diag = diagnostiquer(x.dossier, x.partie, x.politique, m);
     $("langue").value = x.langue;
+    enRelance = false;
     brouillon = redigerDerniere();
     vider();
     rendre();
     scrollTo(0, 0);
   }
   var neuf = (titre, dossier, partie = partieParDefaut(dossier), politique = {}, langue2 = "fr") => ({ id: `n-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`, titre, partie, dossier: { ...dossier, coups: [] }, politique, langue: langue2, journal: [], date: "" });
-  function ouvrirFichier(texte, nom) {
+  function ouvrirFichier(texte2, nom) {
     let v;
     try {
-      v = JSON.parse(texte);
+      v = JSON.parse(texte2);
     } catch {
       throw new Error("Ce fichier est illisible.");
     }
@@ -3653,10 +3782,11 @@ ${signature}` : ""}`;
       return;
     }
     const t = Object.fromEntries(E().filter((e) => saisis[e.id] !== void 0).map((e) => [e.id, saisis[e.id]]));
-    session.repondre(t, $("message").value.trim());
+    session.repondre(t, $("message").value.trim() || `[Noté sans message] ${direTermes(E().filter((e) => e.id in t), t)}`);
     suivre();
   }
   function suivre() {
+    enRelance = false;
     vider();
     brouillon = redigerDerniere();
     garder();
@@ -3725,7 +3855,7 @@ ${signature}` : ""}`;
     }
     const d = j.decision, conclu = j.evenement === "conclusion", offres = d.termes ? [d.termes, ...d.alternatives ?? []] : [];
     const b = h("div", `decision${d.action === "escalader" || d.action === "refuser" ? " alerte" : ""}`);
-    b.append(h("div", "", h("h2", "", conclu ? "Accord conclu" : j.evenement === "ouverture" ? "Ouvrez avec ceci" : d.derniere ? "Dernière proposition" : TITRES[d.action]), h("p", "pourquoi", conclu ? `${direTermes(E(), d.termes)}. Vaut ${Math.round(utilite(mandat, d.termes))} sur 100 pour vous, pour une réserve de ${Math.round(mandat.position.reserve)}.` : pourquoi(j))));
+    b.append(h("div", "", h("h2", "", conclu ? "Accord conclu" : j.evenement === "ouverture" ? "Ouvrez avec ceci" : enRelance ? "Relancez" : d.derniere ? "Dernière proposition" : TITRES[d.action]), h("p", "pourquoi", enRelance ? "Même proposition, rappelée simplement." : conclu ? `${direTermes(E(), d.termes)}. Vaut ${Math.round(utilite(mandat, d.termes))} sur 100 pour vous, pour une réserve de ${Math.round(mandat.position.reserve)}.` : pourquoi(j))));
     const g = conclu ? null : jauge(j);
     if (g) b.append(g);
     if (d.action === "contre-proposer") b.append(tableau(offres, j.offre, offres.length > 1 ? offres.map((_, i) => `Option ${i + 1}`) : ["Vous"]));
@@ -3744,7 +3874,7 @@ ${signature}` : ""}`;
       t.setAttribute("aria-label", "Réponse à envoyer");
       t.oninput = () => {
         brouillon = t.value;
-        session.citer(t.value);
+        if (!enRelance) session.citer(t.value);
       };
       const ligne = h("div", "ligne", bouton("Copier la réponse", "principal", () => void copier(t.value)));
       const mail = h("a", "rond", "Ouvrir dans ma messagerie");
@@ -3753,12 +3883,37 @@ ${signature}` : ""}`;
       };
       mail.href = "mailto:";
       ligne.append(mail);
+      if (d.action === "contre-proposer") ligne.append(boutonSilence());
+      if (enRelance) b.append(h("p", "petit sourd", `Relance ${c.relances.length} sur ${RELANCES_MAX}. Vos termes ne bougent pas : relancer n'est pas céder.`));
       b.append(h("div", "envoi", t, ligne));
       if (d.action === "contre-proposer") b.append(h("div", "ligne accepte", ...offres.map((o, i) => bouton(offres.length > 1 ? `Ils prennent l'option ${i + 1}` : "Ils acceptent", "rond", () => {
-        if (session.conclure("", o)) suivre();
+        if (session.conclure($("message").value.trim() || "[Noté sans message] Accord sur notre proposition.", o)) suivre();
       }))));
     }
+    if (conclu) b.append(h("div", "ligne", bouton("Voir ce qui a été cédé", "principal", versDebrief)));
     z.replaceChildren(b);
+  }
+  function boutonSilence() {
+    const n = c.relances?.length ?? 0, l = h("span", "silence");
+    if (n < RELANCES_MAX) l.append(bouton(n ? "Toujours pas de réponse" : "Pas de réponse", "rond", () => {
+      c = { ...c, relances: [...c.relances ?? [], (/* @__PURE__ */ new Date()).toISOString()] };
+      enRelance = true;
+      brouillon = relancer(E(), rendrePublique(derniereDecision()), c.relances.length, c.langue);
+      garder();
+      rendreVerdict();
+    }));
+    const jours = n ? 5 : 3;
+    l.append(bouton(`Me le rappeler dans ${jours} jours`, "rond", () => {
+      const q = dansJoursOuvres(/* @__PURE__ */ new Date(), jours);
+      enregistrer(`${nomFichier()}-rappel.ics`, rappel(c.titre, q, c.id), "text/calendar");
+    }));
+    return l;
+  }
+  function versDebrief() {
+    garder();
+    const echange = exporterDossier(c.dossier, session);
+    if (remettre("debrief", { titre: c.titre, echange, mandat: { ...c.dossier, coups: [] } })) return;
+    SORTIES.debrief();
   }
   async function copier(t) {
     try {
@@ -3856,15 +4011,24 @@ ${signature}` : ""}`;
     rendreMandat();
     rendreHistorique();
   }
+  function situer(x) {
+    const j = x.journal.at(-1), dernier = Date.parse(x.relances?.at(-1) ?? x.date), jours = Number.isNaN(dernier) ? 0 : Math.floor((Date.now() - dernier) / 864e5);
+    if (!j) return { texte: "À commencer", presse: false };
+    const vaut = j.utilite_offre === null ? "" : `, leur offre vaut ${Math.round(j.utilite_offre)} sur 100`;
+    if (j.evenement === "conclusion" || j.decision.action === "accepter" && j.decision.fin) return { texte: "Accord conclu", presse: false };
+    if (j.decision.action === "escalader") return { texte: `À décider par un responsable${vaut}`, presse: true };
+    if (j.decision.fin) return { texte: "Close sans accord", presse: false };
+    return jours >= 4 ? { texte: `Sans réponse depuis ${jours} jours${vaut}`, presse: true } : { texte: `Attend leur réponse${vaut}`, presse: false };
+  }
   function rendreReprise() {
     const l = gardes();
-    $("reprise").replaceChildren(...l.length ? [h("ul", "", ...l.map((x) => h(
+    $("reprise").replaceChildren(...l.length ? [h("h2", "", "Vos négociations"), h("ul", "", ...l.map((x) => h(
       "li",
       "",
       bouton("", "", () => essayer(() => commencer(x))),
       bouton("Supprimer", "", () => {
         try {
-          localStorage.setItem(CLE, JSON.stringify(gardes().filter((y) => y.id !== x.id)));
+          localStorage.setItem(CLE2, JSON.stringify(gardes().filter((y) => y.id !== x.id)));
         } catch {
         }
         rendre();
@@ -3872,7 +4036,8 @@ ${signature}` : ""}`;
     )))] : []);
     $("reprise").querySelectorAll("li").forEach((li, i) => {
       const x = l[i], d = new Date(x.date);
-      li.firstElementChild.append(h("span", "", x.titre), h("small", "", `${x.journal.length} échange${x.journal.length > 1 ? "s" : ""}${Number.isNaN(d.getTime()) ? "" : `, ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`}`));
+      const e = situer(x);
+      li.firstElementChild.append(h("span", "", x.titre), h("small", e.presse ? "presse" : "", `${e.texte}${Number.isNaN(d.getTime()) ? "" : `, ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`}`));
       li.lastElementChild.setAttribute("aria-label", `Supprimer ${x.titre}`);
     });
   }
@@ -3904,6 +4069,20 @@ ${signature}` : ""}`;
       enregistrer(`${nomFichier()}-confidentiel.mandat.json`, `${JSON.stringify({ schema: SCHEMA, negociation: c }, null, 2)}
 `);
     },
+    analyser: versDebrief,
+    autre: () => {
+      const z = $("interlocuteur"), nom = z.value.trim().slice(0, 60);
+      if (!nom) {
+        annoncer("Donnez un nom à ce nouvel interlocuteur.");
+        z.focus();
+        return;
+      }
+      garder();
+      z.value = "";
+      commencer({ ...neuf(`${c.titre.split(" · ")[0]} · ${nom}`, c.dossier, c.partie, c.politique, c.langue) });
+      garder();
+      annoncer(`Négociation ouverte avec ${nom}.`);
+    },
     debrief: () => enregistrer(`${nomFichier()}-echange.nego.json`, `${JSON.stringify(exporterDossier(c.dossier, session), null, 2)}
 `),
     rapport: () => {
@@ -3921,7 +4100,7 @@ ${signature}` : ""}`;
   langue.onchange = () => {
     if (!c) return;
     c.langue = langue.value;
-    brouillon = redigerDerniere();
+    brouillon = enRelance ? relancer(E(), rendrePublique(derniereDecision()), c.relances.length, c.langue) : redigerDerniere();
     garder();
     rendreVerdict();
   };
@@ -3970,6 +4149,26 @@ ${signature}` : ""}`;
   };
   for (const b of document.querySelectorAll("[data-sortie]")) b.onclick = () => SORTIES[b.dataset.sortie]();
   rendre();
+  {
+    const recu = reprendre("mandat");
+    if (recu && typeof recu.nego === "object" && recu.nego !== null) essayer(() => {
+      const l = recu.langue;
+      commencer(neuf(typeof recu.titre === "string" ? recu.titre.slice(0, 120) : "Négociation", recu.nego, partieParDefaut(recu.nego), {}, Object.hasOwn(LANGUES, l) ? l : "fr"));
+      const o = recu.offre;
+      if (o && typeof o === "object") {
+        for (const e of E()) {
+          const v = o[e.id];
+          if (e.type === "nombre" ? typeof v === "number" && Number.isFinite(v) : typeof v === "string" && e.domaine.includes(v)) {
+            saisis[e.id] = v;
+            touches.add(e.id);
+          }
+        }
+        rendreTermes();
+      }
+      garder();
+      annoncer(o ? "Mandat et offre reçus de PARETO." : "Mandat reçu de PARETO.");
+    });
+  }
 })();
 </script>
 </body>

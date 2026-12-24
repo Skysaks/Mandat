@@ -23,21 +23,22 @@ A mandate is what someone is allowed to sign: "€84,000 at least, and under 95,
 | You are | What MANDAT does |
 |---|---|
 | **In sales, a buyer, an agent, a freelancer** | Reads the message you received, says whether to accept, counter or hand over, and writes the reply. |
+| **Left without a reply** | Writes up to three follow-ups without touching the terms, and puts the reminder in your calendar. |
+| **Facing several counterparts** | Runs one thread per person under the same mandate, and shows who is waiting for what. |
 | **Leading a team** | Sets what each person may sign, approves it with a digital signature, and shows afterwards who decided what. |
 | **Building an AI agent** | Gives the agent five tools to negotiate with. It knows no limit, so it can neither give one away nor say it. |
 
 ## Start
 
-**Nothing to install.** Open the [copilot](https://skysaks.github.io/Mandat/copilote.html), pick a fictional example and paste an offer in French or English. For a real deal, prepare your mandate in [PARETO](https://github.com/Skysaks/Pareto) and open it here.
+**Nothing to install.** Open the [copilot](https://skysaks.github.io/Mandat/copilote.html), pick a fictional example and paste an offer in French or English. For a real deal, prepare your mandate in [PARETO](https://github.com/Skysaks/Pareto): "Continuer dans le copilote" brings it here in one click.
 
-**With an AI agent.** Node 22.18 or later, no dependency to install:
+**With an AI agent.** Node 22.18 or later and a single file, [`mandat-serveur.mjs`](dist/mandat-serveur.mjs), to download:
 
 ```bash
-git clone https://github.com/Skysaks/Mandat && cd Mandat
-npm run mandat -- relire my-mandate.nego.json            # what it really allows, and its flaws
-npm run mandat -- cles keys/                             # a key pair for approvals
-npm run mandat -- approuver my-mandate.nego.json --cle keys/mandat-privee.pem --par "Camille Roux" --jours 30 --sortie mandates/sale.json
-node outils/cli.ts mcp --mandats mandates --donnees logs --confiance keys/mandat-publique.txt
+node mandat-serveur.mjs relire my-mandate.nego.json      # what it really allows, and its flaws
+node mandat-serveur.mjs cles keys/                       # a key pair for approvals
+node mandat-serveur.mjs approuver my-mandate.nego.json --cle keys/mandat-privee.pem --par "Camille Roux" --jours 30 --sortie mandates/sale.json
+node mandat-serveur.mjs mcp --mandats mandates --donnees logs --confiance keys/mandat-publique.txt
 ```
 
 MCP configuration, HTTP API and go-live checklist: [docs/INTEGRATION.en.md](docs/INTEGRATION.en.md).
@@ -101,7 +102,7 @@ Details, method and failures: [docs/RESULTS.en.md](docs/RESULTS.en.md).
 
 ## Privacy
 
-The copilot and the demo compute everything in the page and send nothing. The copilot keeps ongoing negotiations in the browser's local storage. The server listens on the local machine only by default and writes its logs to the folder you choose. Those logs, the mandates and saved negotiations contain the reserve. Security and vulnerability reports: [SECURITY.md](SECURITY.md).
+The copilot and the demo compute everything in the page and send nothing. The copilot keeps ongoing negotiations in the browser's local storage. Moving to DÉBRIEF, or arriving from PARETO, leaves the mandate there for the time it takes to open the other page, which erases it at once. The server listens on the local machine only by default and writes its logs to the folder you choose. Those logs, the mandates and saved negotiations contain the reserve. Security and vulnerability reports: [SECURITY.md](SECURITY.md).
 
 ## Development
 
@@ -110,7 +111,7 @@ No runtime dependency; esbuild, TypeScript and Playwright are used for the build
 ```bash
 npm ci
 npm run dev            # http://localhost:5173, also offers your installed Ollama models
-npm run build          # src/ → dist/mandat.html and dist/copilote.html, standalone
+npm run build          # → dist/mandat.html, dist/copilote.html and dist/mandat-serveur.mjs, standalone
 npm run verify         # no external resource, size budget, no personal data
 npm test               # types, kernel, agents, service, benchmark, desktop and mobile journeys
 npm run test:mutants   # 40 injected faults, one by one

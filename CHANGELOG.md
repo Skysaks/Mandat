@@ -2,6 +2,24 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions datées.
 
+## [2.1.0] — 2026-12-24
+
+### Ajouté
+
+- Relances : jusqu'à trois messages qui rappellent la même proposition au mot près, en trois langues, et un rappel d'agenda.
+- Plusieurs interlocuteurs sous un même mandat, chacun dans son fil. L'accueil montre qui attend une réponse et depuis quand.
+- Passage direct depuis PARETO, mandat et offre reçue compris, et vers DÉBRIEF, échange et mandat ensemble.
+- `dist/mandat-serveur.mjs` : ligne de commande, serveur MCP et API en un seul fichier, sans installation.
+- Version en ligne installable sur téléphone et utilisable hors ligne. Fichiers à télécharger dans les versions publiées.
+
+### Modifié
+
+- Une offre saisie sans message est notée comme telle au journal.
+
+### Corrigé
+
+- Échange pour DÉBRIEF : quand le mandat venait de PARETO, les messages de l'autre partie étaient attribués à un nom inconnu, et DÉBRIEF les écartait.
+
 ## [2.0.0] — 2026-12-24
 
 ### Ajouté

@@ -10,12 +10,14 @@ Pour négocier soi-même par e-mail, par messagerie ou au téléphone, sans jama
 - [4. Envoyer la réponse](#4-envoyer-la-réponse)
 - [5. Conclure, ou passer la main](#5-conclure-ou-passer-la-main)
 - [6. Garder une trace](#6-garder-une-trace)
+- [Quand l'autre ne répond pas](#quand-lautre-ne-répond-pas)
+- [Plusieurs interlocuteurs](#plusieurs-interlocuteurs)
 - [Situations courantes](#situations-courantes)
 - [Questions fréquentes](#questions-fréquentes)
 
 ## 1. Préparer le mandat
 
-Dans [PARETO](https://github.com/Skysaks/Pareto) : vos enjeux, vos limites, ce qui compte, vos contreparties, votre plan B. Puis menu, « Exporter pour MANDAT ou DÉBRIEF ». Ouvrez ce fichier dans le copilote.
+Dans [PARETO](https://github.com/Skysaks/Pareto) : vos enjeux, vos limites, ce qui compte, vos contreparties, votre plan B. Puis **« Continuer dans le copilote »** : le mandat arrive ici, sans fichier. Hors ligne, exportez-le (menu, « Exporter pour MANDAT ou DÉBRIEF ») et ouvrez-le.
 
 Vous voulez seulement essayer ? Choisissez l'un des dix exemples fictifs.
 
@@ -67,9 +69,29 @@ Si leur offre n'a pas bougé, la vôtre non plus. Ce n'est pas une panne : un ge
 |---|---|---|
 | Négociation enregistrée | **oui** | la rouvrir plus tard, ou la confier à un collègue |
 | Journal des décisions | **oui** | expliquer après coup pourquoi chaque réponse est partie |
-| Échange pour DÉBRIEF | non | comparer l'accord signé à ce qui était possible |
+| Échange en fichier | non | le donner à DÉBRIEF, ou à un collègue |
 
 Les trente dernières négociations restent dans ce navigateur et réapparaissent à l'ouverture.
+
+**« Analyser dans DÉBRIEF »** transmet l'échange et le mandat ensemble : vous voyez aussitôt ce qui a été cédé, et si un meilleur accord existait.
+
+## Quand l'autre ne répond pas
+
+Le silence n'est pas un refus, et ce n'est pas une raison de baisser. **« Pas de réponse »** écrit une relance qui rappelle exactement la même proposition :
+
+1. un rappel, avec une offre d'aide ;
+2. une question simple : le sujet est-il toujours d'actualité ?
+3. une clôture polie, qui laisse la porte ouverte.
+
+Après la troisième, le copilote n'en propose plus. **« Me le rappeler »** crée un rendez-vous dans votre agenda, trois puis cinq jours ouvrés plus tard. Il ne contient que le nom de la négociation, aucun terme. Dès que l'autre répond, le compte repart de zéro.
+
+## Plusieurs interlocuteurs
+
+« Négocier aussi avec un autre » ouvre un second fil sous le même mandat, avec les mêmes réglages. Rien de ce qui se dit avec l'un ne passe à l'autre.
+
+À l'accueil, **« Vos négociations »** montre où en est chacun : qui attend une réponse, depuis combien de jours, et ce que vaut sa dernière offre sur 100. Avant de signer deux fois, vérifiez que votre mandat le permet : le copilote traite chaque fil séparément et ne connaît pas vos stocks.
+
+Pour comparer des offres côte à côte avant de négocier, utilisez le comparatif de [PARETO](https://github.com/Skysaks/Pareto).
 
 ## Situations courantes
 
@@ -82,6 +104,10 @@ Les trente dernières négociations restent dans ce navigateur et réapparaissen
 **Ils ajoutent une demande nouvelle** (une formation, une garantie). Votre mandat ne la connaît pas : ne la glissez pas dans un autre enjeu. Demandez-en le prix à votre responsable, ajoutez l'enjeu dans PARETO, puis repartez.
 
 **Ils annulent un accord déjà conclu.** Rouvrez une négociation : un accord enregistré ne se modifie pas.
+
+## Installer sur son téléphone
+
+Ouvrez le [copilote](https://skysaks.github.io/Mandat/copilote.html), puis « Sur l'écran d'accueil » dans le menu de partage (iPhone) ou « Installer » (Android, Chrome). Il s'ouvre ensuite comme une application, même sans réseau.
 
 ## Questions fréquentes
 

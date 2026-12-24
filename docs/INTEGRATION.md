@@ -11,21 +11,21 @@ L'appelant transmet des termes structurés. Le noyau rend une décision et un me
 | [Bibliothèque TypeScript](#bibliothèque-typescript) | votre propre code |
 | [Ligne de commande](#ligne-de-commande) | relire, approuver et auditer des mandats |
 
-Node 22.18 ou plus. Aucune dépendance d'exécution : cloner suffit, `npm ci` est inutile.
+Node 22.18 ou plus, et un seul fichier : [`dist/mandat-serveur.mjs`](../dist/mandat-serveur.mjs), à télécharger depuis ce dépôt ou ses [versions](https://github.com/Skysaks/Mandat/releases). Il contient la ligne de commande, le serveur MCP et l'API, sans rien installer. Dans les exemples, `mandat-serveur.mjs` et `outils/cli.ts`, sa source, sont interchangeables.
 
 ## 1. Préparer et approuver un mandat
 
 Partez d'un fichier exporté par [PARETO](https://github.com/Skysaks/Pareto) (`nego/1`, voir [FORMAT.md](FORMAT.md)).
 
 ```bash
-node outils/cli.ts relire vente.nego.json
+node mandat-serveur.mjs relire vente.nego.json
 ```
 
 `relire` affiche la meilleure et la pire valeur de chaque enjeu, l'accord le moins bon que l'agent peut signer, et les défauts du mandat. Lisez cet accord à voix haute. Si vous ne le signeriez pas, n'approuvez pas.
 
 ```bash
-node outils/cli.ts cles cles/        # une fois par personne habilitée
-node outils/cli.ts approuver vente.nego.json --cle cles/mandat-privee.pem \
+node mandat-serveur.mjs cles cles/        # une fois par personne habilitée
+node mandat-serveur.mjs approuver vente.nego.json --cle cles/mandat-privee.pem \
   --par "Camille Roux" --jours 30 --sortie mandats/vente.json
 ```
 
@@ -40,7 +40,7 @@ Le nom du fichier dans `mandats/` devient l'identifiant du mandat : `vente.json`
   "mcpServers": {
     "mandat": {
       "command": "node",
-      "args": ["/chemin/vers/Mandat/outils/cli.ts", "mcp",
+      "args": ["/chemin/vers/mandat-serveur.mjs", "mcp",
                "--mandats", "/chemin/vers/mandats",
                "--donnees", "/chemin/vers/journaux",
                "--confiance", "/chemin/vers/cles/mandat-publique.txt"]
@@ -68,7 +68,7 @@ Le serveur parle MCP 2026-07-28 et les versions antérieures avec `initialize`. 
 ```bash
 export MANDAT_JETON=$(node -p 'crypto.randomBytes(24).toString("base64url")')
 export MANDAT_JETON_AUDIT=$(node -p 'crypto.randomBytes(24).toString("base64url")')
-node outils/cli.ts servir --mandats mandats --donnees journaux --confiance cles/mandat-publique.txt
+node mandat-serveur.mjs servir --mandats mandats --donnees journaux --confiance cles/mandat-publique.txt
 ```
 
 | Requête | Effet |
@@ -118,10 +118,10 @@ session.executer(decision, (d) => envoyer(d.action, d.termes));     // refuse to
 
 ## Ligne de commande
 
-`node outils/cli.ts aide` donne la liste. Pour un contrôle automatique, `relire` sort avec 1 si aucun accord n'est possible, `verifier` si l'approbation n'est pas valable.
+`node mandat-serveur.mjs aide` donne la liste. Pour un contrôle automatique, `relire` sort avec 1 si aucun accord n'est possible, `verifier` si l'approbation n'est pas valable.
 
 ```bash
-node outils/cli.ts rapport journaux/<id>.jsonl --mandat mandats/vente.json --sortie audit.html
+node mandat-serveur.mjs rapport journaux/<id>.jsonl --mandat mandats/vente.json --sortie audit.html
 ```
 
 Le rapport montre qui a approuvé quoi, chaque offre, chaque décision et sa raison, et si le journal est intact.

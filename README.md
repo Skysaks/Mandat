@@ -23,21 +23,22 @@ Un mandat, c'est ce qu'une personne a le droit de signer : « 84 000 € au mini
 | Vous êtes | Ce que MANDAT fait |
 |---|---|
 | **Commercial, acheteur, agent, freelance** | Lit le message reçu, dit s'il faut accepter, contre-proposer ou passer la main, et écrit la réponse. |
+| **Sans réponse de l'autre** | Écrit jusqu'à trois relances sans toucher aux termes, et place le rappel dans votre agenda. |
+| **Face à plusieurs interlocuteurs** | Mène un fil par personne sous le même mandat, et montre qui attend quoi. |
 | **Responsable d'équipe** | Fixe ce que chacun peut signer, l'approuve avec une signature électronique, et retrouve après coup qui a décidé quoi. |
 | **Développeur d'un agent IA** | Donne à l'agent cinq outils pour négocier. Il ne connaît aucune limite, donc il ne peut ni la céder, ni la dire. |
 
 ## Commencer
 
-**Sans rien installer.** Ouvrez le [copilote](https://skysaks.github.io/Mandat/copilote.html), choisissez un exemple fictif, collez : « On peut signer à 78 k€ sur 36 mois, paiement à 60 jours, support standard. » Pour une vraie affaire, préparez votre mandat dans [PARETO](https://github.com/Skysaks/Pareto), puis ouvrez-le ici. Pas à pas : [docs/GUIDE.md](docs/GUIDE.md).
+**Sans rien installer.** Ouvrez le [copilote](https://skysaks.github.io/Mandat/copilote.html), choisissez un exemple fictif, collez : « On peut signer à 78 k€ sur 36 mois, paiement à 60 jours, support standard. » Pour une vraie affaire, préparez votre mandat dans [PARETO](https://github.com/Skysaks/Pareto) : « Continuer dans le copilote » l'apporte ici en un clic. Pas à pas : [docs/GUIDE.md](docs/GUIDE.md).
 
-**Avec un agent IA.** Node 22.18 ou plus, aucune dépendance à installer :
+**Avec un agent IA.** Node 22.18 ou plus et un seul fichier, [`mandat-serveur.mjs`](dist/mandat-serveur.mjs), à télécharger :
 
 ```bash
-git clone https://github.com/Skysaks/Mandat && cd Mandat
-npm run mandat -- relire mon-mandat.nego.json            # ce qu'il autorise vraiment, et ses défauts
-npm run mandat -- cles cles/                             # une paire de clés pour approuver
-npm run mandat -- approuver mon-mandat.nego.json --cle cles/mandat-privee.pem --par "Camille Roux" --jours 30 --sortie mandats/vente.json
-node outils/cli.ts mcp --mandats mandats --donnees journaux --confiance cles/mandat-publique.txt
+node mandat-serveur.mjs relire mon-mandat.nego.json      # ce qu'il autorise vraiment, et ses défauts
+node mandat-serveur.mjs cles cles/                       # une paire de clés pour approuver
+node mandat-serveur.mjs approuver mon-mandat.nego.json --cle cles/mandat-privee.pem --par "Camille Roux" --jours 30 --sortie mandats/vente.json
+node mandat-serveur.mjs mcp --mandats mandats --donnees journaux --confiance cles/mandat-publique.txt
 ```
 
 Configuration MCP, API HTTP, liste de contrôle avant mise en service : [docs/INTEGRATION.md](docs/INTEGRATION.md).
@@ -101,7 +102,7 @@ Détail, méthode et échecs : [docs/RESULTATS.md](docs/RESULTATS.md).
 
 ## Confidentialité
 
-Le copilote et la démonstration calculent tout dans la page et n'envoient rien. Le copilote garde vos négociations en cours dans le stockage local du navigateur. Le serveur écoute sur la machine seule par défaut et écrit ses journaux dans le dossier que vous choisissez. Ces journaux, les mandats et la négociation enregistrée contiennent la réserve. Sécurité et signalement des failles : [SECURITY.md](SECURITY.md).
+Le copilote et la démonstration calculent tout dans la page et n'envoient rien. Le copilote garde vos négociations en cours dans le stockage local du navigateur. Passer à DÉBRIEF, ou venir de PARETO, y dépose le mandat le temps d'ouvrir l'autre page, qui l'efface aussitôt. Le serveur écoute sur la machine seule par défaut et écrit ses journaux dans le dossier que vous choisissez. Ces journaux, les mandats et la négociation enregistrée contiennent la réserve. Sécurité et signalement des failles : [SECURITY.md](SECURITY.md).
 
 ## Développement
 
@@ -110,7 +111,7 @@ Aucune dépendance d'exécution ; esbuild, TypeScript et Playwright servent au b
 ```bash
 npm ci
 npm run dev            # http://localhost:5173 ; propose aussi les modèles Ollama installés
-npm run build          # src/ → dist/mandat.html et dist/copilote.html, autonomes
+npm run build          # → dist/mandat.html, dist/copilote.html et dist/mandat-serveur.mjs, autonomes
 npm run verify         # aucune ressource externe, budget de taille, aucune donnée personnelle
 npm test               # types, noyau, agents, service, banc, parcours bureau et mobile
 npm run test:mutants   # 40 fautes injectées, une à une

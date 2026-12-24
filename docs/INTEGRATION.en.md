@@ -11,21 +11,21 @@ The caller sends structured terms. The kernel returns a decision and a message r
 | [TypeScript library](#typescript-library) | your own code |
 | [Command line](#command-line) | checking, approving and auditing mandates |
 
-Node 22.18 or later. No runtime dependency: cloning is enough, `npm ci` is not needed.
+Node 22.18 or later, and a single file: [`dist/mandat-serveur.mjs`](../dist/mandat-serveur.mjs), from this repository or its [releases](https://github.com/Skysaks/Mandat/releases). It holds the command line, the MCP server and the API, with nothing to install. In the examples, `mandat-serveur.mjs` and `outils/cli.ts`, its source, are interchangeable.
 
 ## 1. Prepare and approve a mandate
 
 Start from a file exported by [PARETO](https://github.com/Skysaks/Pareto) (`nego/1`, see [FORMAT.md](FORMAT.md), French).
 
 ```bash
-node outils/cli.ts relire sale.nego.json
+node mandat-serveur.mjs relire sale.nego.json
 ```
 
 `relire` ("proofread") prints the best and worst value per issue, the worst deal the agent may sign, and any flaws. Read the worst deal out loud. If you would not sign it, do not approve it.
 
 ```bash
-node outils/cli.ts cles keys/        # once per person who may approve
-node outils/cli.ts approuver sale.nego.json --cle keys/mandat-privee.pem \
+node mandat-serveur.mjs cles keys/        # once per person who may approve
+node mandat-serveur.mjs approuver sale.nego.json --cle keys/mandat-privee.pem \
   --par "Camille Roux" --jours 30 --sortie mandates/sale.json
 ```
 
@@ -40,7 +40,7 @@ The file name in `mandates/` becomes the mandate's identifier: `sale.json` → `
   "mcpServers": {
     "mandat": {
       "command": "node",
-      "args": ["/path/to/Mandat/outils/cli.ts", "mcp",
+      "args": ["/path/to/mandat-serveur.mjs", "mcp",
                "--mandats", "/path/to/mandates",
                "--donnees", "/path/to/logs",
                "--confiance", "/path/to/keys/mandat-publique.txt"]
@@ -68,7 +68,7 @@ The server speaks MCP 2026-07-28 and earlier versions with `initialize`. It send
 ```bash
 export MANDAT_JETON=$(node -p 'crypto.randomBytes(24).toString("base64url")')
 export MANDAT_JETON_AUDIT=$(node -p 'crypto.randomBytes(24).toString("base64url")')
-node outils/cli.ts servir --mandats mandates --donnees logs --confiance keys/mandat-publique.txt
+node mandat-serveur.mjs servir --mandats mandates --donnees logs --confiance keys/mandat-publique.txt
 ```
 
 | Request | Effect |
@@ -118,10 +118,10 @@ session.executer(decision, (d) => send(d.action, d.termes));        // rejects a
 
 ## Command line
 
-`node outils/cli.ts aide` lists everything. For checks in a pipeline, `relire` exits with 1 if no deal is possible, `verifier` if the approval is not valid.
+`node mandat-serveur.mjs aide` lists everything. For checks in a pipeline, `relire` exits with 1 if no deal is possible, `verifier` if the approval is not valid.
 
 ```bash
-node outils/cli.ts rapport logs/<id>.jsonl --mandat mandates/sale.json --sortie audit.html
+node mandat-serveur.mjs rapport logs/<id>.jsonl --mandat mandates/sale.json --sortie audit.html
 ```
 
 The report shows who approved what, each offer, each decision with its reason, and whether the log is intact.

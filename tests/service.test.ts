@@ -2,10 +2,10 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { rediger } from '../agents/courrier.ts';
+import { rediger, relancer } from '../agents/courrier.ts';
 import { controlerTexte } from '../agents/controle.ts';
 import { lireMessage } from '../agents/lecture.ts';
 import { arbitrer } from '../banc/arbitre.ts';
@@ -13,6 +13,7 @@ import { hasard } from '../banc/hasard.ts';
 import { SCENARIOS } from '../banc/scenarios/index.ts';
 import { diagnostiquer, partieParDefaut } from '../noyau/diagnostic.ts';
 import type { Dossier, Termes } from '../noyau/types.ts';
+import { dansJoursOuvres, rappel } from '../src/app/agenda.ts';
 import { ACTUELLE, traiter } from '../outils/mcp.ts';
 import { approuver, creerCles, empreinteMission, lireMission, refusApprobation } from '../outils/mission.ts';
 import { rapportHtml } from '../outils/rapport.ts';
@@ -82,6 +83,31 @@ test('courrier : trois langues, chaque terme présent, aucune information intern
 
 /* ---------- Diagnostic ---------- */
 
+test('relance : trois rangs, trois langues, exactement la même proposition', () => {
+  const d = SCENARIOS[0]!.dossier, t = { prix: 105000, duree: 36, paiement: 30, support: 'standard' }, q = { action: 'contre-proposer' as const, termes: t, alternatives: [], derniere: false, fin: false };
+  for (const langue of ['fr', 'en', 'es'] as const) {
+    const valeurs = (x: string) => x.split('\n').filter((l) => l.startsWith('- ')).join('|'), reference = valeurs(rediger(d.enjeux, q, langue));
+    const l = [1, 2, 3, 9].map((n) => relancer(d.enjeux, q, n, langue));
+    for (const x of l) { assert.equal(valeurs(x), reference); assert.doesNotMatch(x, /réserve|limite|mandat|remise|discount|descuento/i); }
+    assert.equal(new Set(l).size, 3); assert.equal(l[3], l[2]);
+  }
+  assert.throws(() => relancer(d.enjeux, { ...q, action: 'escalader', termes: null }, 1), /rien à relancer/);
+});
+test('rappel d’agenda : jours ouvrés, lignes courtes, aucun terme', () => {
+  assert.equal(dansJoursOuvres(new Date(2026, 11, 24, 18), 3).toDateString(), new Date(2026, 11, 29).toDateString()); // jeudi → mardi
+  const x = rappel(`Orvane; licences, ${'é'.repeat(80)}`, new Date(2026, 11, 29, 9), 'n-1', new Date(0));
+  assert.match(x, /^BEGIN:VCALENDAR\r\n/); assert.match(x, /DTSTART:20261229T090000/); assert.match(x, /Orvane\\; licences\\,/);
+  assert.ok(x.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
+});
+test('serveur en un seul fichier : copié ailleurs, il négocie', async () => {
+  const p = poste({ vente: reduit() }); p.r.fermer();
+  const seul = join(mkdtempSync(join(tmpdir(), 'seul-')), 'mandat.mjs');
+  copyFileSync(new URL('../dist/mandat-serveur.mjs', import.meta.url), seul);
+  const r = spawnSync(process.execPath, [seul, 'mcp', '--mandats', p.mandats, '--donnees', p.donnees], { encoding: 'utf8', input: ['{"jsonrpc":"2.0","id":1,"method":"tools/list"}', '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"ouvrir_negociation","arguments":{"mandat":"vente","premier":true}}}'].join('\n') + '\n' });
+  const [l, o] = r.stdout.trim().split('\n').map((x) => JSON.parse(x) as Rpc);
+  assert.equal((l!.result!.tools as unknown[]).length, 5);
+  assert.match(JSON.stringify(o!.result), /contre-proposer/);
+});
 test('diagnostic : bornes réellement atteignables, vérifiées sur la liste des accords', async () => {
   const { compilerMandat, utilite } = await import('../noyau/mandat.ts');
   for (let g = 1; g <= 150; g++) {

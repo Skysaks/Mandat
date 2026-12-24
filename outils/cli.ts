@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Ligne de commande : relire, approuver et servir un mandat. `npm run mandat -- aide`
 import { randomBytes } from 'node:crypto';
+import paquet from '../package.json' with { type: 'json' };
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -13,7 +14,7 @@ import { rapportHtml } from './rapport.ts';
 import { Registre, lireJournal } from './registre.ts';
 import { creerServeur } from './serveur.ts';
 
-const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
+const { version } = paquet;
 const AIDE = `MANDAT ${version}
 
   relire <mandat.json>                       ce que le mandat autorise, et ses défauts

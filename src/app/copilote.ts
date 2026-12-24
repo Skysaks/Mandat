@@ -1,5 +1,5 @@
 // Le copilote : une vraie négociation, tour par tour. Le noyau décide, le code écrit le message, une personne envoie.
-import { LANGUES, rediger } from '../../agents/courrier.ts';
+import { LANGUES, RELANCES_MAX, rediger, relancer } from '../../agents/courrier.ts';
 import type { Langue } from '../../agents/courrier.ts';
 import { lireMessage } from '../../agents/lecture.ts';
 import type { TermeLu } from '../../agents/lecture.ts';
@@ -12,9 +12,11 @@ import type { Diagnostic } from '../../noyau/diagnostic.ts';
 import { compilerMandat, utilite } from '../../noyau/mandat.ts';
 import type { Mandat } from '../../noyau/mandat.ts';
 import { Session, exporterDossier, rendrePublique, verifierJournal } from '../../noyau/session.ts';
+import { dansJoursOuvres, rappel } from './agenda.ts';
+import { remettre, reprendre } from './passage.ts';
 import type { CodeMotif, Decision, Dossier, Enjeu, EntreeJournal, Politique, Termes, Valeur } from '../../noyau/types.ts';
 
-interface Dossiers { id: string; titre: string; partie: string; dossier: Dossier; politique: Partial<Politique>; langue: Langue; journal: EntreeJournal[]; date: string }
+interface Dossiers { id: string; titre: string; partie: string; dossier: Dossier; politique: Partial<Politique>; langue: Langue; journal: EntreeJournal[]; date: string; /** Dates des relances envoyées depuis notre dernière proposition. */ relances?: string[] }
 const CLE = 'mandat/copilote', MAX = 30, ADVERSAIRE = 'autre-partie', SCHEMA = 'mandat/copilote-1';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -28,6 +30,8 @@ let saisis: Record<string, Valeur | undefined> = {};
 let touches = new Set<string>();
 /** Message affiché, tel que la personne l'a peut-être retouché. */
 let brouillon = '';
+/** Vrai quand le texte affiché est une relance, pas la réponse décidée par le noyau. */
+let enRelance = false;
 
 /* ---------- Ouvrir, garder, reprendre ---------- */
 
@@ -38,7 +42,8 @@ const estDossiers = (x: unknown): x is Dossiers => { const d = x as Dossiers | n
 function gardes(): Dossiers[] { try { const l = JSON.parse(localStorage.getItem(CLE) ?? '[]') as unknown; return Array.isArray(l) ? l.filter(estDossiers) : []; } catch { return []; } }
 function garder(): void {
   if (!c) return;
-  c = { ...c, journal: [...session.journal], date: new Date().toISOString() };
+  const avance = session.journal.length !== c.journal.length;
+  c = { ...c, journal: [...session.journal], date: avance || !c.date ? new Date().toISOString() : c.date, ...(avance ? { relances: [] } : {}) };
   try { localStorage.setItem(CLE, JSON.stringify([c, ...gardes().filter((x) => x.id !== c!.id)].slice(0, MAX))); } catch { /* stockage refusé ou plein : la négociation continue, l'enregistrement en fichier reste possible */ }
 }
 
@@ -47,6 +52,7 @@ function commencer(x: Dossiers): void {
   const s = x.journal.length ? Session.reprendre(m, x.journal, { adversaire: ADVERSAIRE }) : new Session(m, { adversaire: ADVERSAIRE });
   c = x; mandat = m; session = s; diag = diagnostiquer(x.dossier, x.partie, x.politique, m);
   $<HTMLSelectElement>('langue').value = x.langue;
+  enRelance = false;
   brouillon = redigerDerniere();
   vider();
   rendre();
@@ -95,10 +101,11 @@ function decider(): void {
   const vides = E().filter((e) => saisis[e.id] === undefined);
   if (vides.length === E().length) { $('manque').textContent = "Je n'ai trouvé aucun terme dans ce message. Complétez au moins un champ."; $('termes').querySelector<HTMLElement>('input,select')?.focus(); return; }
   const t = Object.fromEntries(E().filter((e) => saisis[e.id] !== undefined).map((e) => [e.id, saisis[e.id]!]));
-  session.repondre(t, $<HTMLTextAreaElement>('message').value.trim());
+  // Offre notée sans message : la trace le dit, au lieu de laisser croire à une citation.
+  session.repondre(t, $<HTMLTextAreaElement>('message').value.trim() || `[Noté sans message] ${direTermes(E().filter((e) => e.id in t), t)}`);
   suivre();
 }
-function suivre(): void { vider(); brouillon = redigerDerniere(); garder(); rendre(); $('verdict').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+function suivre(): void { enRelance = false; vider(); brouillon = redigerDerniere(); garder(); rendre(); $('verdict').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
 function redigerDerniere(): string {
   const d = derniereDecision();
   if (!d || session.journal.at(-1)!.evenement === 'conclusion') return '';
@@ -150,7 +157,7 @@ function rendreVerdict(): void {
   if (!j) { z.replaceChildren(); return; }
   const d = j.decision, conclu = j.evenement === 'conclusion', offres = d.termes ? [d.termes, ...(d.alternatives ?? [])] : [];
   const b = h('div', `decision${d.action === 'escalader' || d.action === 'refuser' ? ' alerte' : ''}`);
-  b.append(h('div', '', h('h2', '', conclu ? 'Accord conclu' : j.evenement === 'ouverture' ? 'Ouvrez avec ceci' : d.derniere ? 'Dernière proposition' : TITRES[d.action]), h('p', 'pourquoi', conclu ? `${direTermes(E(), d.termes!)}. Vaut ${Math.round(utilite(mandat, d.termes!)!)} sur 100 pour vous, pour une réserve de ${Math.round(mandat.position.reserve)}.` : pourquoi(j))));
+  b.append(h('div', '', h('h2', '', conclu ? 'Accord conclu' : j.evenement === 'ouverture' ? 'Ouvrez avec ceci' : enRelance ? 'Relancez' : d.derniere ? 'Dernière proposition' : TITRES[d.action]), h('p', 'pourquoi', enRelance ? 'Même proposition, rappelée simplement.' : conclu ? `${direTermes(E(), d.termes!)}. Vaut ${Math.round(utilite(mandat, d.termes!)!)} sur 100 pour vous, pour une réserve de ${Math.round(mandat.position.reserve)}.` : pourquoi(j))));
   const g = conclu ? null : jauge(j);
   if (g) b.append(g);
   if (d.action === 'contre-proposer') b.append(tableau(offres, j.offre, offres.length > 1 ? offres.map((_, i) => `Option ${i + 1}`) : ['Vous']));
@@ -162,16 +169,39 @@ function rendreVerdict(): void {
     const t = h('textarea') as HTMLTextAreaElement;
     t.value = brouillon; t.rows = 12; t.id = 'reponse';
     t.setAttribute('aria-label', 'Réponse à envoyer');
-    t.oninput = () => { brouillon = t.value; session.citer(t.value); };
+    t.oninput = () => { brouillon = t.value; if (!enRelance) session.citer(t.value); };
     const ligne = h('div', 'ligne', bouton('Copier la réponse', 'principal', () => void copier(t.value)));
     const mail = h('a', 'rond', 'Ouvrir dans ma messagerie') as HTMLAnchorElement;
     mail.onclick = () => { mail.href = `mailto:?subject=${encodeURIComponent(c!.titre)}&body=${encodeURIComponent(brouillon)}`; };
     mail.href = 'mailto:';
     ligne.append(mail);
+    if (d.action === 'contre-proposer') ligne.append(boutonSilence());
+    if (enRelance) b.append(h('p', 'petit sourd', `Relance ${c!.relances!.length} sur ${RELANCES_MAX}. Vos termes ne bougent pas : relancer n'est pas céder.`));
     b.append(h('div', 'envoi', t, ligne));
-    if (d.action === 'contre-proposer') b.append(h('div', 'ligne accepte', ...offres.map((o, i) => bouton(offres.length > 1 ? `Ils prennent l'option ${i + 1}` : 'Ils acceptent', 'rond', () => { if (session.conclure('', o)) suivre(); }))));
+    if (d.action === 'contre-proposer') b.append(h('div', 'ligne accepte', ...offres.map((o, i) => bouton(offres.length > 1 ? `Ils prennent l'option ${i + 1}` : 'Ils acceptent', 'rond', () => { if (session.conclure($<HTMLTextAreaElement>('message').value.trim() || '[Noté sans message] Accord sur notre proposition.', o)) suivre(); }))));
   }
+  if (conclu) b.append(h('div', 'ligne', bouton('Voir ce qui a été cédé', 'principal', versDebrief)));
   z.replaceChildren(b);
+}
+/** Pas de réponse : la relance d'abord, le rappel d'agenda à côté. Après la troisième, il n'y a plus rien à faire de ce côté. */
+function boutonSilence(): HTMLElement {
+  const n = c!.relances?.length ?? 0, l = h('span', 'silence');
+  if (n < RELANCES_MAX) l.append(bouton(n ? 'Toujours pas de réponse' : 'Pas de réponse', 'rond', () => {
+    c = { ...c!, relances: [...(c!.relances ?? []), new Date().toISOString()] };
+    enRelance = true;
+    brouillon = relancer(E(), rendrePublique(derniereDecision()!), c.relances!.length, c.langue);
+    garder(); rendreVerdict();
+  }));
+  const jours = n ? 5 : 3;
+  l.append(bouton(`Me le rappeler dans ${jours} jours`, 'rond', () => { const q = dansJoursOuvres(new Date(), jours); enregistrer(`${nomFichier()}-rappel.ics`, rappel(c!.titre, q, c!.id), 'text/calendar'); }));
+  return l;
+}
+/** L'échange, et le mandat qui permet de comparer l'accord signé à ce qui était possible. Rien ne quitte ce navigateur. */
+function versDebrief(): void {
+  garder();
+  const echange = exporterDossier(c!.dossier, session);
+  if (remettre('debrief', { titre: c!.titre, echange, mandat: { ...c!.dossier, coups: [] } })) return;
+  SORTIES.debrief!();
 }
 async function copier(t: string): Promise<void> {
   try { await navigator.clipboard.writeText(t); annoncer('Réponse copiée.'); } catch { const z = $<HTMLTextAreaElement>('reponse'); z?.select(); annoncer('Copie bloquée : le texte est sélectionné, copiez-le au clavier.'); }
@@ -242,13 +272,24 @@ function rendre(): void {
   $('message-nom').textContent = debut ? 'Message reçu' : 'Leur réponse';
   rendreVerdict(); rendreTermes(); rendreMandat(); rendreHistorique();
 }
+/** Où en est une négociation gardée, sans la rouvrir. */
+function situer(x: Dossiers): { texte: string; presse: boolean } {
+  const j = x.journal.at(-1), dernier = Date.parse(x.relances?.at(-1) ?? x.date), jours = Number.isNaN(dernier) ? 0 : Math.floor((Date.now() - dernier) / 864e5);
+  if (!j) return { texte: 'À commencer', presse: false };
+  const vaut = j.utilite_offre === null ? '' : `, leur offre vaut ${Math.round(j.utilite_offre)} sur 100`;
+  if (j.evenement === 'conclusion' || (j.decision.action === 'accepter' && j.decision.fin)) return { texte: 'Accord conclu', presse: false };
+  if (j.decision.action === 'escalader') return { texte: `À décider par un responsable${vaut}`, presse: true };
+  if (j.decision.fin) return { texte: 'Close sans accord', presse: false };
+  return jours >= 4 ? { texte: `Sans réponse depuis ${jours} jours${vaut}`, presse: true } : { texte: `Attend leur réponse${vaut}`, presse: false };
+}
 function rendreReprise(): void {
   const l = gardes();
-  $('reprise').replaceChildren(...(l.length ? [h('ul', '', ...l.map((x) => h('li', '',
+  $('reprise').replaceChildren(...(l.length ? [h('h2', '', 'Vos négociations'), h('ul', '', ...l.map((x) => h('li', '',
     bouton('', '', () => essayer(() => commencer(x))), bouton('Supprimer', '', () => { try { localStorage.setItem(CLE, JSON.stringify(gardes().filter((y) => y.id !== x.id))); } catch { /* rien à supprimer */ } rendre(); }))))] : []));
   $('reprise').querySelectorAll('li').forEach((li, i) => {
     const x = l[i]!, d = new Date(x.date);
-    li.firstElementChild!.append(h('span', '', x.titre), h('small', '', `${x.journal.length} échange${x.journal.length > 1 ? 's' : ''}${Number.isNaN(d.getTime()) ? '' : `, ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}`));
+    const e = situer(x);
+    li.firstElementChild!.append(h('span', '', x.titre), h('small', e.presse ? 'presse' : '', `${e.texte}${Number.isNaN(d.getTime()) ? '' : `, ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}`));
     li.lastElementChild!.setAttribute('aria-label', `Supprimer ${x.titre}`);
   });
 }
@@ -274,6 +315,16 @@ function journalCsv(): string {
 }
 const SORTIES: Record<string, () => void> = {
   enregistrer: () => { garder(); enregistrer(`${nomFichier()}-confidentiel.mandat.json`, `${JSON.stringify({ schema: SCHEMA, negociation: c }, null, 2)}\n`); },
+  analyser: versDebrief,
+  autre: () => {
+    const z = $<HTMLInputElement>('interlocuteur'), nom = z.value.trim().slice(0, 60);
+    if (!nom) { annoncer('Donnez un nom à ce nouvel interlocuteur.'); z.focus(); return; }
+    garder();
+    z.value = '';
+    // Même mandat, mêmes réglages, nouveau fil : rien de ce qui a été dit à l'un ne passe à l'autre.
+    commencer({ ...neuf(`${c!.titre.split(' · ')[0]} · ${nom}`, c!.dossier, c!.partie, c!.politique, c!.langue) });
+    garder(); annoncer(`Négociation ouverte avec ${nom}.`);
+  },
   debrief: () => enregistrer(`${nomFichier()}-echange.nego.json`, `${JSON.stringify(exporterDossier(c!.dossier, session), null, 2)}\n`),
   rapport: () => { const f = verifierJournal(session.journal); if (f) { annoncer(`Journal altéré à l'entrée ${f}.`); return; } enregistrer(`${nomFichier()}-journal-confidentiel.csv`, journalCsv(), 'text/csv'); },
 };
@@ -283,7 +334,7 @@ const SORTIES: Record<string, () => void> = {
 if (location.protocol === 'file:') $<HTMLAnchorElement>('retour').href = 'mandat.html';
 const langue = $<HTMLSelectElement>('langue');
 for (const [k, n] of Object.entries(LANGUES)) langue.add(new Option(n, k));
-langue.onchange = () => { if (!c) return; c.langue = langue.value as Langue; brouillon = redigerDerniere(); garder(); rendreVerdict(); };
+langue.onchange = () => { if (!c) return; c.langue = langue.value as Langue; brouillon = enRelance ? relancer(E(), rendrePublique(derniereDecision()!), c.relances!.length, c.langue) : redigerDerniere(); garder(); rendreVerdict(); };
 const exemple = $<HTMLSelectElement>('exemple');
 exemple.add(new Option('Essayer un exemple fictif', ''));
 SCENARIOS.forEach((s, i) => exemple.add(new Option(s.titre, String(i))));
@@ -300,3 +351,15 @@ $<HTMLFormElement>('reception').onsubmit = (e) => { e.preventDefault(); decider(
 $('commencer').onclick = () => { session.ouvrir(); suivre(); };
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-sortie]')) b.onclick = () => SORTIES[b.dataset.sortie!]!();
 rendre();
+{
+  // Depuis PARETO : le mandat, et l'offre déjà reçue s'il y en a une.
+  const recu = reprendre('mandat');
+  if (recu && typeof recu.nego === 'object' && recu.nego !== null) essayer(() => {
+    const l = recu.langue as Langue;
+    commencer(neuf(typeof recu.titre === 'string' ? recu.titre.slice(0, 120) : 'Négociation', recu.nego as Dossier, partieParDefaut(recu.nego as Dossier), {}, Object.hasOwn(LANGUES, l) ? l : 'fr'));
+    const o = recu.offre as Record<string, unknown> | null;
+    if (o && typeof o === 'object') { for (const e of E()) { const v = o[e.id]; if (e.type === 'nombre' ? typeof v === 'number' && Number.isFinite(v) : typeof v === 'string' && (e.domaine as string[]).includes(v)) { saisis[e.id] = v as Valeur; touches.add(e.id); } } rendreTermes(); }
+    garder();
+    annoncer(o ? 'Mandat et offre reçus de PARETO.' : 'Mandat reçu de PARETO.');
+  });
+}

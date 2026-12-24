@@ -44,7 +44,7 @@ Les règles sont gelées après chaque passage du corpus témoin. Les changer de
 
 `agents/lecture.ts` tire des termes d'un message sans modèle : il relève les nombres avec leur unité et leur période, puis cherche l'enjeu le plus proche par le vocabulaire. Chaque terme garde son extrait et un drapeau `sur`. Un doute n'est jamais tranché en silence : le copilote le montre. Le noyau, lui, ne lit toujours aucun texte.
 
-`agents/courrier.ts` écrit le message entier à partir de la seule décision publique, en trois langues. Les libellés ne sont pas traduits : le code ne traduit pas ce qui engage.
+`agents/courrier.ts` écrit le message entier à partir de la seule décision publique, en trois langues. Les libellés ne sont pas traduits : le code ne traduit pas ce qui engage. `relancer` rappelle la dernière proposition au mot près (testé dans les trois langues) et n'entre pas au journal, puisque ce n'est pas une décision.
 
 ## Service
 
@@ -56,6 +56,8 @@ Les règles sont gelées après chaque passage du corpus témoin. Les changer de
 | `outils/mcp.ts`, `outils/serveur.ts` | deux entrées vers le même registre |
 | `outils/rapport.ts` | rapport d'audit en HTML, sans script |
 
+`npm run build` assemble tout cela dans `dist/mandat-serveur.mjs`, un seul fichier que Node exécute sans installation. La CI vérifie qu'il correspond aux sources, et un test le copie ailleurs pour y négocier.
+
 Trois règles tiennent l'ensemble :
 
 - l'agent désigne un mandat par son nom : il ne peut ni en fournir, ni en modifier un ;
@@ -63,6 +65,12 @@ Trois règles tiennent l'ensemble :
 - une erreur interne ne montre jamais son message, qui pourrait contenir une limite.
 
 Une coupure pendant l'écriture laisse une ligne incomplète : elle est retirée à la reprise, car la décision n'avait pas été rendue. Un terme oublié ou mal nommé est refusé avant d'atteindre le noyau, pour ne pas coûter un tour.
+
+## D'un outil à l'autre
+
+PARETO, MANDAT et DÉBRIEF en ligne partagent le site `skysaks.github.io`, donc le même stockage. `src/app/passage.ts`, identique dans les trois dépôts, y dépose un contenu, change de page, et l'autre outil le lit puis l'efface. Un dépôt vaut cinq minutes et pour un seul destinataire. Rien ne passe par l'adresse de la page. Ailleurs, un fichier prend le relais.
+
+`scripts/site.mjs` rend la version en ligne installable : manifeste, icônes, et un cache qui ne sert que hors ligne.
 
 ## Banc d'essai
 

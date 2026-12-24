@@ -38,6 +38,8 @@ export class Session {
     this.#horloge = options.horloge ?? (() => new Date().toISOString());
   }
 
+  get partie(): string { return this.#mandat.partie; }
+
   /** Première proposition, si c'est à nous d'ouvrir. */
   ouvrir(): Decision {
     if (this.#coups.length) throw new Error('la négociation a déjà commencé');
@@ -147,7 +149,12 @@ export class Session {
 /** Dossier nego/1 de l'échange. Par défaut sans aucune position : ni réserve, ni limites, ni poids. */
 export function exporterDossier(d: Dossier, session: Session, avecMandat: string | null = null): Dossier {
   const positions = avecMandat === null ? {} : { [avecMandat]: d.positions[avecMandat]! };
-  return structuredClone({ ...d, positions, contreparties: avecMandat === null ? [] : d.contreparties, coups: session.coups.map((c) => ({ ...c })) });
+  // Le mandat peut ne nommer que son camp, ou nommer l'autre à sa façon : chaque coup doit renvoyer à une partie du fichier.
+  const connues = new Set(d.parties.map((p) => p.id)), moi = session.partie, seul = d.parties.filter((p) => p.id !== moi);
+  const etrangers = [...new Set(session.coups.map((c) => c.partie))].filter((id) => !connues.has(id));
+  const parties = etrangers.length && !seul.length ? [...d.parties, { id: etrangers[0]!, role: d.parties.find((p) => p.id === moi)?.role === 'vendeur' ? 'acheteur' as const : 'vendeur' as const }] : d.parties;
+  const nom = (id: string) => (connues.has(id) || !seul.length ? id : seul[0]!.id);
+  return structuredClone({ ...d, parties, positions, contreparties: avecMandat === null ? [] : d.contreparties, coups: session.coups.map((c) => ({ ...c, partie: nom(c.partie) })) });
 }
 
 /** Retire le motif : il contient la réserve et la cible. */

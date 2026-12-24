@@ -97,7 +97,8 @@
             "wait": 6500
           }
         ]
-      }
+      },
+      "nom": "Démonstration"
     },
     {
       "src": "src/copilote.html",
@@ -163,7 +164,8 @@
             "click": "#decider"
           }
         ]
-      }
+      },
+      "nom": "Copilote"
     }
   ],
   "card": {
@@ -171,5 +173,15 @@
     "tagline": "Un agent IA qui négocie sans pouvoir dépasser son mandat. L'IA argumente, le code décide.",
     "background": "#101113",
     "accent": "#ff4f00"
-  }
+  },
+  "app": {
+    "start": "copilote.html"
+  },
+  "node": [
+    {
+      "src": "outils/cli.ts",
+      "out": "dist/mandat-serveur.mjs",
+      "titre": "MANDAT, serveur MCP, API et ligne de commande"
+    }
+  ]
 }

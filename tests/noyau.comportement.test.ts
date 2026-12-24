@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { ErreurMandat, Session, canonique, ErreurSceau, cessionAdverse, cibleApres, compilerMandat, exporterDossier, garde, rapprocher, sha256, utilite, verifierJournal } from '../noyau/index.ts';
+import { SCENARIOS } from '../banc/scenarios/index.ts';
 import type { Dossier, EntreeJournal, Politique } from '../noyau/index.ts';
 import { hasard } from '../banc/hasard.ts';
 import { dossierAleatoire } from '../banc/tournoi.ts';
@@ -336,4 +337,17 @@ test('rapprochement pour l’humain : accord autorisé le plus proche, et l’é
   assert.deepEqual({ ...r.termes }, O(90, 24));
   assert.deepEqual(r.ecarts, [{ enjeu: 'prix', demande: 80, possible: 90 }]);
   assert.equal(rapprocher(compilerMandat(reduit((d) => { d.positions.moi!.limites.prix = { min: 101, max: null }; }), 'moi'), null), null);
+});
+
+test('export : chaque coup renvoie à une partie du fichier, quel que soit le nom donné à l’autre', () => {
+  const base = SCENARIOS[0]!.dossier, t = { prix: 80000, duree: 12, paiement: 60, support: 'prioritaire' };
+  for (const parties of [base.parties, base.parties.filter((p) => p.id === 'nous')]) {
+    const d = { ...base, parties, positions: { nous: base.positions.nous! } }, s = new Session(compilerMandat(d, 'nous'), { adversaire: 'autre-partie' });
+    s.repondre(t);
+    const x = exporterDossier(d, s);
+    assert.equal(x.parties.length, 2);
+    assert.deepEqual(new Set(x.parties.map((p) => p.role)), new Set(['vendeur', 'acheteur']));
+    assert.ok(x.coups.every((c) => x.parties.some((p) => p.id === c.partie)));
+    assert.equal(new Set(x.coups.map((c) => c.partie)).size, 2);
+  }
 });

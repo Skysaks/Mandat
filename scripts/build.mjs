@@ -3,7 +3,7 @@
 //   node scripts/build.mjs --check   échoue si dist/ n'est pas à jour (CI)
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { ROOT, buildAll, externalResources } from './lib.mjs';
+import { ROOT, buildAll, bundleNode, config, externalResources } from './lib.mjs';
 
 const check = process.argv.includes('--check');
 const raw = process.argv.includes('--raw');
@@ -28,5 +28,11 @@ for (const page of buildAll({ raw })) {
   } else {
     console.log(`= ${page.out} (fichier livré tel quel, ${size})`);
   }
+}
+for (const p of config.node ?? []) {
+  const out = join(ROOT, p.out), texte = bundleNode(p), size = `${Math.round(Buffer.byteLength(texte) / 1024)} Ko`;
+  const same = existsSync(out) && readFileSync(out, 'utf8') === texte;
+  if (check) { console.log(`${same ? '✓' : '✗'} ${p.out} ${same ? 'à jour' : 'diffère des sources : lancer npm run build'} (${size})`); if (!same) failed = true; }
+  else { writeFileSync(out, texte); console.log(`✓ ${p.out} (${size})`); }
 }
 process.exit(failed ? 1 : 0);
