@@ -11,7 +11,7 @@ L'appelant transmet des termes structurés. Le noyau rend une décision et un me
 | [Bibliothèque TypeScript](#bibliothèque-typescript) | votre propre code |
 | [Ligne de commande](#ligne-de-commande) | relire, approuver et auditer des mandats |
 
-Node 22.18 ou plus, et un seul fichier : [`dist/mandat-serveur.mjs`](../dist/mandat-serveur.mjs), à télécharger depuis ce dépôt ou ses [versions](https://github.com/Skysaks/Mandat/releases). Il contient la ligne de commande, le serveur MCP et l'API, sans rien installer. Dans les exemples, `mandat-serveur.mjs` et `outils/cli.ts`, sa source, sont interchangeables.
+Node 22.18 ou plus, et un seul fichier : [`dist/mandat-serveur.mjs`](../dist/mandat-serveur.mjs), à télécharger depuis ce dépôt. Il contient la ligne de commande, le serveur MCP et l'API, sans rien installer. Dans les exemples, `mandat-serveur.mjs` et `outils/cli.ts`, sa source, sont interchangeables.
 
 ## 1. Préparer et approuver un mandat
 

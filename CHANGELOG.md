@@ -10,7 +10,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Ver
 - Plusieurs interlocuteurs sous un même mandat, chacun dans son fil. L'accueil montre qui attend une réponse et depuis quand.
 - Passage direct depuis PARETO, mandat et offre reçue compris, et vers DÉBRIEF, échange et mandat ensemble.
 - `dist/mandat-serveur.mjs` : ligne de commande, serveur MCP et API en un seul fichier, sans installation.
-- Version en ligne installable sur téléphone et utilisable hors ligne. Fichiers à télécharger dans les versions publiées.
+- Version en ligne installable sur téléphone et utilisable hors ligne.
 
 ### Modifié
 

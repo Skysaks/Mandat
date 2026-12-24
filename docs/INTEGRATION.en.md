@@ -11,7 +11,7 @@ The caller sends structured terms. The kernel returns a decision and a message r
 | [TypeScript library](#typescript-library) | your own code |
 | [Command line](#command-line) | checking, approving and auditing mandates |
 
-Node 22.18 or later, and a single file: [`dist/mandat-serveur.mjs`](../dist/mandat-serveur.mjs), from this repository or its [releases](https://github.com/Skysaks/Mandat/releases). It holds the command line, the MCP server and the API, with nothing to install. In the examples, `mandat-serveur.mjs` and `outils/cli.ts`, its source, are interchangeable.
+Node 22.18 or later, and a single file: [`dist/mandat-serveur.mjs`](../dist/mandat-serveur.mjs), from this repository. It holds the command line, the MCP server and the API, with nothing to install. In the examples, `mandat-serveur.mjs` and `outils/cli.ts`, its source, are interchangeable.
 
 ## 1. Prepare and approve a mandate
 
