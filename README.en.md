@@ -7,6 +7,7 @@
 | | |
 |---|---|
 | **[Copilot](https://skysaks.github.io/Mandat/copilote.html)** | Paste the e-mail you received, get the reply to send. Offline, no AI. File: [`dist/copilote.html`](dist/copilote.html) |
+| **[Training](https://skysaks.github.io/Mandat/entrainement.html)** | Negotiate against a simulated counterpart, then see what you left on the table. File: [`dist/entrainement.html`](dist/entrainement.html) |
 | **[Demo](https://skysaks.github.io/Mandat/)** | Two agents face the same pressure. Only one keeps to its mandate. File: [`dist/mandat.html`](dist/mandat.html) |
 | **[Plug in an agent](docs/INTEGRATION.en.md)** | MCP server, HTTP API, command line, TypeScript library |
 
@@ -23,9 +24,10 @@ A mandate is what someone is allowed to sign: "€84,000 at least, and under 95,
 | You are | What MANDAT does |
 |---|---|
 | **In sales, a buyer, an agent, a freelancer** | Reads the message you received, says whether to accept, counter or hand over, and writes the reply. |
+| **Before a meeting** | Lets you rehearse with your real mandate, and tests its settings over 480 simulated negotiations. |
 | **Left without a reply** | Writes up to three follow-ups without touching the terms, and puts the reminder in your calendar. |
 | **Facing several counterparts** | Runs one thread per person under the same mandate, and shows who is waiting for what. |
-| **Leading a team** | Sets what each person may sign, approves it with a digital signature, and shows afterwards who decided what. |
+| **Leading a team** | Sets what each person may sign, approves it with a digital signature, receives ready-written exemption requests, and shows afterwards who decided what. |
 | **Building an AI agent** | Gives the agent five tools to negotiate with. It knows no limit, so it can neither give one away nor say it. |
 
 ## Start
@@ -42,6 +44,14 @@ node mandat-serveur.mjs mcp --mandats mandates --donnees logs --confiance keys/m
 ```
 
 MCP configuration, HTTP API and go-live checklist: [docs/INTEGRATION.en.md](docs/INTEGRATION.en.md).
+
+## Rehearse your own negotiation
+
+![A training report: the reserve, the deal reached, the copilot's deal and the best possible one](docs/captures/entrainement-bureau.png)
+
+The other side has priorities and a limit you cannot see. The report reveals them and judges five habits: keeping to your limits, opening high enough, giving less and less, waiting for a move, asking for something each time.
+
+*The counterpart is written by hand, without AI. It trains the method; it does not predict a real client.*
 
 ## Why code, and not the prompt
 
@@ -117,7 +127,7 @@ No runtime dependency; esbuild, TypeScript and Playwright are used for the build
 ```bash
 npm ci
 npm run dev            # http://localhost:5173, also offers your installed Ollama models
-npm run build          # → dist/mandat.html, dist/copilote.html and dist/mandat-serveur.mjs, standalone
+npm run build          # → the three pages and dist/mandat-serveur.mjs, standalone
 npm run verify         # no external resource, size budget, no personal data
 npm test               # types, kernel, agents, service, benchmark, desktop and mobile journeys, accessibility
 npm run test:mutants   # 40 injected faults, one by one

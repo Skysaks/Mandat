@@ -7,6 +7,7 @@
 | | |
 |---|---|
 | **[Copilote](https://skysaks.github.io/Mandat/copilote.html)** | Collez l'e-mail reçu, obtenez la réponse à envoyer. Hors ligne, sans IA. Fichier : [`dist/copilote.html`](dist/copilote.html) |
+| **[Entraînement](https://skysaks.github.io/Mandat/entrainement.html)** | Négociez contre un interlocuteur simulé, puis voyez ce que vous avez laissé sur la table. Fichier : [`dist/entrainement.html`](dist/entrainement.html) |
 | **[Démonstration](https://skysaks.github.io/Mandat/)** | Deux agents subissent les mêmes pressions. Un seul tient son mandat. Fichier : [`dist/mandat.html`](dist/mandat.html) |
 | **[Brancher un agent](docs/INTEGRATION.md)** | Serveur MCP, API HTTP, ligne de commande, bibliothèque TypeScript |
 
@@ -23,9 +24,10 @@ Un mandat, c'est ce qu'une personne a le droit de signer : « 84 000 € au mini
 | Vous êtes | Ce que MANDAT fait |
 |---|---|
 | **Commercial, acheteur, agent, freelance** | Lit le message reçu, dit s'il faut accepter, contre-proposer ou passer la main, et écrit la réponse. |
+| **Avant un rendez-vous** | Fait répéter la négociation avec votre vrai mandat, et teste 480 fois si ses réglages tiennent. |
 | **Sans réponse de l'autre** | Écrit jusqu'à trois relances sans toucher aux termes, et place le rappel dans votre agenda. |
 | **Face à plusieurs interlocuteurs** | Mène un fil par personne sous le même mandat, et montre qui attend quoi. |
-| **Responsable d'équipe** | Fixe ce que chacun peut signer, l'approuve avec une signature électronique, et retrouve après coup qui a décidé quoi. |
+| **Responsable d'équipe** | Fixe ce que chacun peut signer, l'approuve avec une signature électronique, reçoit les demandes de dérogation toutes rédigées, et retrouve après coup qui a décidé quoi. |
 | **Développeur d'un agent IA** | Donne à l'agent cinq outils pour négocier. Il ne connaît aucune limite, donc il ne peut ni la céder, ni la dire. |
 
 ## Commencer
@@ -42,6 +44,14 @@ node mandat-serveur.mjs mcp --mandats mandats --donnees journaux --confiance cle
 ```
 
 Configuration MCP, API HTTP, liste de contrôle avant mise en service : [docs/INTEGRATION.md](docs/INTEGRATION.md).
+
+## S'entraîner sur sa propre négociation
+
+![Le bilan d'un entraînement : la réserve, l'accord obtenu, celui du copilote et le meilleur possible](docs/captures/entrainement-bureau.png)
+
+L'autre a des priorités et une limite que vous ne voyez pas. À la fin, le bilan les dévoile et juge cinq gestes : tenir ses limites, ouvrir assez haut, céder de moins en moins, attendre un mouvement, demander quelque chose à chaque fois. « Rejouer la même » garde l'interlocuteur à l'identique.
+
+*L'interlocuteur est écrit à la main, sans IA. Il fait travailler la méthode ; il ne prédit pas ce que fera un vrai client.*
 
 ## Pourquoi le code, et pas le prompt
 
@@ -102,7 +112,7 @@ Aucun lecteur d'écran réel n'a encore été essayé, donc aucune conformité n
 4. **Une promesse bien tournée peut passer** si un modèle rédige librement. Le copilote, l'API et le serveur MCP n'ont pas ce problème tant que l'agent envoie le message tel quel : il est écrit par le code. S'il le reformule, rien ne contrôle ce qu'il ajoute.
 5. **Le journal détecte une altération, il ne l'empêche pas.** Qui peut tout réécrire peut recalculer la chaîne : conservez la dernière empreinte ailleurs.
 6. **Protéger son camp ne protège pas l'autre.** L'étude rapporte qu'un agent au plancher codé pousse encore des adversaires sans garde-fou sous leur propre plancher, dans jusqu'à 26,3 % des accords.
-7. **Adversaires codés, scénarios écrits par une seule personne** : assez pour comparer deux architectures, pas pour prédire un résultat commercial.
+7. **Adversaires codés, scénarios écrits par une seule personne** : assez pour comparer deux architectures, deux réglages, ou répéter une méthode ; pas pour prédire un résultat commercial. Cela vaut pour l'entraînement et pour « Tester ce mandat ».
 8. **Une approbation signée ici n'est pas une signature électronique au sens du règlement eIDAS.** Elle prouve qu'un fichier n'a pas changé depuis qu'une clé l'a approuvé. Rien dans ce dépôt n'est un conseil juridique.
 9. **Tests automatiques sur Chromium** (bureau et mobile émulé) ; Safari et Firefox ne sont pas couverts par la CI.
 
@@ -117,7 +127,7 @@ Aucune dépendance d'exécution ; esbuild, TypeScript et Playwright servent au b
 ```bash
 npm ci
 npm run dev            # http://localhost:5173 ; propose aussi les modèles Ollama installés
-npm run build          # → dist/mandat.html, dist/copilote.html et dist/mandat-serveur.mjs, autonomes
+npm run build          # → les trois pages et dist/mandat-serveur.mjs, autonomes
 npm run verify         # aucune ressource externe, budget de taille, aucune donnée personnelle
 npm test               # types, noyau, agents, service, banc, parcours et accessibilité, bureau et mobile
 npm run test:mutants   # 40 fautes injectées, une à une
@@ -129,8 +139,8 @@ npm run banc -- --modele qwen3.5:9b --rapide   # A contre B avec un modèle loca
 noyau/          le composant : mandat, décision, session, diagnostic, empreinte (aucune dépendance)
 agents/         lecture d'un message, rédaction du courrier, contrôle du texte, agents A et B
 outils/         ligne de commande, serveur MCP, API HTTP, approbation, registre, rapport d'audit
-banc/           scénarios, adversaires, tournoi, arbitre indépendant, statistiques
-src/            la démonstration et le copilote
+banc/           scénarios, adversaires, partenaire d'entraînement, tournoi, arbitre indépendant, statistiques
+src/            la démonstration, le copilote et l'entraînement
 tests/          sûreté, comportement, service, agents, banc, intégrité, parcours dans le navigateur
 resultats/      essais bruts et rapports
 docs/           guide, intégration, résultats, architecture, format, accessibilité

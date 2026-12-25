@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>MANDAT — entraînement à la négociation</title>
+<meta name="description" content="Négociez contre un interlocuteur simulé avec votre propre mandat, puis voyez ce que vous avez laissé sur la table. Sans IA, tout reste dans la page.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9eaec">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141517">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101113'/%3E%3Cpath d='M12 42h40' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M32 14v20' stroke='%23ff4f00' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles/00-polices.css" data-bundle="styles">
+<link rel="stylesheet" href="styles/01-base.css" data-bundle="styles">
+<link rel="stylesheet" href="styles/04-copilote.css" data-bundle="styles">
+<link rel="stylesheet" href="styles/05-entrainement.css" data-bundle="styles">
+<link rel="stylesheet" href="styles/20-affichage.css" data-bundle="styles">
+<link rel="stylesheet" href="styles/21-palette.css" data-bundle="styles">
+<script src="app/ecran.js"></script>
+</head>
+<body class="copilote entrainement">
+<a href="#contenu" class="passer">Aller au contenu</a>
+<header class="cadre entete">
+  <a class="marque" id="retour" href="copilote.html" aria-label="MANDAT, copilote">
+    <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M1 16h20" stroke="currentColor" stroke-width="2"/><path d="M11 3v9" stroke="var(--alerte)" stroke-width="3"/></svg><span>MANDAT</span>
+  </a>
+  <button class="rond" id="arreter" type="button" hidden>Arrêter</button>
+  <button class="bouton-chercher" type="button" data-palette aria-haspopup="dialog">Chercher <kbd></kbd></button>
+  <button class="bouton-aide" type="button" data-aide aria-label="Affichage et aide" aria-haspopup="dialog">A<i>a</i></button>
+</header>
+
+<main class="cadre" id="contenu" tabindex="-1">
+  <form id="accueil">
+    <h1 id="titre-accueil" tabindex="-1">Négociez d'abord pour rien</h1>
+    <p class="chapo">Un interlocuteur simulé, avec ses priorités et sa limite cachées. À la fin, vous voyez ce qu'il aurait accepté.</p>
+    <div class="question"><label for="situation">Situation</label><span class="choix"><select id="situation"></select></span></div>
+    <fieldset class="question"><legend>Interlocuteur</legend><div id="styles" class="cartes"></div></fieldset>
+    <fieldset class="question"><legend>Difficulté</legend><div class="cartes niveaux">
+      <label><input type="radio" name="niveau" value="facile"><span><b>Facile</b><small>Il cède vite et se contente de peu.</small></span></label>
+      <label><input type="radio" name="niveau" value="normal" checked><span><b>Normale</b><small>Il avance si vous tenez bon.</small></span></label>
+      <label><input type="radio" name="niveau" value="difficile"><span><b>Difficile</b><small>La zone d'accord est étroite.</small></span></label>
+    </div></fieldset>
+    <button class="principal grand" type="submit">Commencer</button>
+    <p class="petit sourd">Simulation écrite à la main, sans IA : elle entraîne à la méthode, elle ne prédit pas un vrai client.</p>
+    <div id="passes"></div>
+  </form>
+
+  <div id="partie" class="colonnes" hidden>
+    <div class="fil">
+      <h1 id="titre" tabindex="-1"></h1>
+      <div id="bilan" hidden></div>
+      <h2 class="vu" id="titre-echange">Échange</h2>
+      <ol id="echange" aria-labelledby="titre-echange"></ol>
+      <p id="dit" class="vu" role="status"></p>
+      <form id="reponse">
+        <h2><label for="texte">Votre réponse</label></h2>
+        <textarea id="texte" rows="3" aria-describedby="aide-texte" placeholder=""></textarea>
+        <p class="petit sourd" id="aide-texte">Écrivez comme dans un e-mail : les chiffres remplissent les champs. Ou réglez seulement les champs.</p>
+        <fieldset id="termes" class="termes-lus"><legend class="vu">Votre offre</legend></fieldset>
+        <p id="valeur" role="status"></p>
+        <div class="ligne"><button class="principal" type="submit">Envoyer cette offre</button><button class="rond" type="button" id="accepter"></button><button class="rond" type="button" id="partir">Quitter la table</button></div>
+      </form>
+    </div>
+    <aside aria-label="Votre mandat">
+      <details id="repli" open><summary><h2>Votre mandat</h2></summary><div id="fiche"></div></details>
+    </aside>
+  </div>
+</main>
+
+<footer class="cadre pied">
+  <span>Rien ne quitte cette page. Vos résultats restent dans ce navigateur.</span>
+  <span>© 2026 Florian Iglesias – All rights reserved</span>
+</footer>
+<div id="annonce" role="status"></div>
+<script src="app/entrainement.ts"></script>
+</body>
+</html>

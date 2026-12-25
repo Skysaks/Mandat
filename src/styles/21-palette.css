@@ -1,0 +1,18 @@
+/* Chercher une action. Identique dans PARETO, MANDAT et DÉBRIEF. */
+.bouton-chercher { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; font-size: 1rem; font-weight: 500; cursor: pointer; }
+.bouton-chercher kbd { font: inherit; font-size: .8125rem; color: var(--a-doux); border: 1px solid var(--a-trait); border-radius: 7px; padding: 1px 6px; }
+html.e760 .bouton-chercher { display: none; }
+#aide-affichage .bouton-chercher { display: flex; justify-content: center; width: 100%; background: var(--a-plan); border-radius: 22px; margin-bottom: 22px; }
+#palette { border: 0; padding: 0; width: min(620px, calc(100vw - 32px)); max-width: none; margin: min(14vh, 120px) auto auto; max-height: min(70dvh, 620px); border-radius: 22px; background: var(--a-fond); color: var(--a-encre); overflow: hidden; }
+#palette[open] { display: flex; flex-direction: column; } #palette::backdrop { background: rgb(0 0 0 / .4); }
+.palette-tete { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 20px; border-bottom: 1px solid var(--a-trait); }
+#palette input { flex: 1; min-width: 0; width: auto; min-height: 48px; border: 0; padding: 0; background: none; color: inherit; font: inherit; font-size: 1.1875rem; } #palette input:focus-visible { outline: none; } #palette input::placeholder { color: var(--a-doux); opacity: 1; }
+.palette-tete:focus-within { box-shadow: inset 0 -2px var(--a-encre); }
+.palette-tete button { flex: none; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--a-doux); font: inherit; font-size: 1rem; cursor: pointer; }
+#palette ul { list-style: none; margin: 0; padding: 8px; overflow-y: auto; overscroll-behavior: contain; }
+#palette li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 18px; padding: 11px 12px; min-height: 44px; border-radius: 12px; font-size: 1rem; cursor: pointer; }
+#palette li span { overflow-wrap: anywhere; } #palette li small { color: var(--a-doux); font-size: .875rem; }
+#palette [aria-selected=true] { background: var(--a-encre); color: var(--a-fond); } #palette [aria-selected=true] small { color: inherit; }
+#palette-vide:not(:empty) { padding: 4px 20px 22px; margin: 0; color: var(--a-doux); }
+html.e620 #palette { width: 100vw; margin: 0; max-height: 80dvh; border-radius: 0 0 22px 22px; }
+@media print { .bouton-chercher { display: none !important; } }

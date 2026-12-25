@@ -6,6 +6,7 @@ Pour négocier soi-même par e-mail, par messagerie ou au téléphone, sans jama
 
 - [1. Préparer le mandat](#1-préparer-le-mandat)
 - [2. Relire ce qu'il autorise](#2-relire-ce-quil-autorise)
+- [S'entraîner avant](#sentraîner-avant)
 - [3. Coller le message reçu](#3-coller-le-message-reçu)
 - [4. Envoyer la réponse](#4-envoyer-la-réponse)
 - [5. Conclure, ou passer la main](#5-conclure-ou-passer-la-main)
@@ -34,6 +35,28 @@ Le copilote signale aussi les défauts courants : règles qui se contredisent, r
 | Nombre de réponses avant de trancher | 4 pour une affaire simple, 12 pour un contrat long |
 | Effort dans la dernière proposition | « Aucun » si vous préférez perdre l'affaire plutôt que céder ; « Fort » si vous tenez à conclure |
 | Offres dans la dernière proposition | « Une seule » si l'autre ne doit rien apprendre de vos priorités |
+
+## S'entraîner avant
+
+![Le bilan d'un entraînement](captures/entrainement-bureau.png)
+
+**« S'entraîner, tester ce mandat »**, dans la colonne de droite, propose deux choses.
+
+**M'entraîner avec ce mandat.** Vous négociez contre un interlocuteur simulé qui a sa limite et ses priorités. Écrivez comme dans un e-mail : les chiffres remplissent les champs, et la page dit ce que vaut votre offre avant de l'envoyer. Vous pouvez accepter, quitter la table, ou refuser l'ajout de dernière minute.
+
+Le bilan répond à trois questions :
+
+| Question | Où regarder |
+|---|---|
+| Qu'ai-je laissé sur la table ? | La part du possible : 0 % à votre réserve, 100 % au meilleur accord qu'il aurait signé |
+| Ai-je lu l'autre ? | « Ce qui comptait pour lui », à comparer avec ce que vous avez cédé |
+| Qu'est-ce que je refais à chaque fois ? | Les cinq critères de méthode, avec les faits et un conseil quand c'est à travailler |
+
+« Rejouer la même » garde exactement le même interlocuteur : c'est là qu'on voit si une autre approche paie. « Analyser dans DÉBRIEF » y envoie l'échange.
+
+**Tester ce mandat.** Le copilote mène seul 120 négociations simulées pour chaque réglage de l'effort final, contre cinq styles d'adversaires. Le tableau donne les accords conclus et leur valeur moyenne ; si un réglage fait nettement mieux que le vôtre, un bouton l'applique.
+
+Ces adversaires sont écrits à la main. Ils servent à comparer deux réglages et à prendre de bons réflexes, pas à prévoir ce que fera votre client.
 
 ## 3. Coller le message reçu
 
@@ -67,7 +90,10 @@ Sous la réponse, une question : **« Une fois envoyé, que s'est-il passé ? »
 
 **Le fil**, dessous, garde chaque échange et ce que valait chacune de leurs offres.
 
-**« Passez la main »** : le copilote s'arrête quand la décision ne lui appartient pas. Il manque très peu, une règle bloque un bon accord, ou le mandat exige une validation. Il affiche alors l'accord autorisé le plus proche et l'écart, enjeu par enjeu. C'est tout ce qu'il faut pour demander une dérogation en deux lignes.
+**« Passez la main »** : le copilote s'arrête quand la décision ne lui appartient pas. Il manque très peu, une règle bloque un bon accord, ou le mandat exige une validation. Il affiche alors l'accord autorisé le plus proche et l'écart, enjeu par enjeu. 
+**« Demander une dérogation à votre responsable »** ouvre un message déjà rédigé : leur offre, ce qui dépasse, ce qu'elle vaut face à votre minimum, l'accord le plus proche que vous pouvez signer seul, et une question à laquelle on répond par oui ou non. Il contient votre limite : il n'est que pour l'interne.
+
+Notez ensuite sa réponse et son nom. **Accordée** : la lettre d'acceptation s'écrit, et la négociation est marquée « Accord par dérogation » partout, avec qui et quand. **Refusée** : le mandat reste la règle, et c'est noté aussi.
 
 ## 6. Garder une trace
 
@@ -110,6 +136,10 @@ Pour comparer des offres côte à côte avant de négocier, utilisez le comparat
 **Ils ajoutent une demande nouvelle** (une formation, une garantie). Votre mandat ne la connaît pas : ne la glissez pas dans un autre enjeu. Demandez-en le prix à votre responsable, ajoutez l'enjeu dans PARETO, puis repartez.
 
 **Ils annulent un accord déjà conclu.** Rouvrez une négociation : un accord enregistré ne se modifie pas.
+
+## Aller plus vite
+
+**Cmd ou Ctrl + K** ouvre la recherche : quelques lettres suffisent pour copier la réponse, changer de langue, retrouver une négociation ou s'entraîner. Sur téléphone, le bouton est dans **Aa**.
 
 ## Installer sur son téléphone
 

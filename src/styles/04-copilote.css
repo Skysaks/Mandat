@@ -80,3 +80,6 @@ aside summary::after{content:"+";font-size:1.5rem;font-weight:400;color:var(--so
 .autre{display:grid;gap:10px;padding-bottom:20px;font-size:0.9375rem}.autre input{height:46px;border:1px solid var(--bord);border-radius:12px;background:var(--plan);padding:0 12px;font-size:1rem;width:100%;color:inherit}
 
 .pied a{display:inline-flex;align-items:center;min-height:44px}
+
+.derogation>div{display:grid;gap:12px;padding-bottom:18px}.derogation label{font-weight:550}.derogation textarea{background:var(--fond)}.derogation label:has(input){display:grid;gap:5px;font-weight:550;max-width:22rem}.derogation input{height:46px;border:1px solid var(--bord);border-radius:12px;background:var(--fond);padding:0 12px;font-size:1rem}
+#essai-mandat{display:grid;gap:12px;padding-bottom:18px;justify-items:start}

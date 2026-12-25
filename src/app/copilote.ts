@@ -5,6 +5,8 @@ import { lireMessage } from '../../agents/lecture.ts';
 import type { TermeLu } from '../../agents/lecture.ts';
 import { lireNombres } from '../../agents/nombres.ts';
 import { direTermes, ecrireValeur } from '../../agents/textes.ts';
+import { essayerMandat } from '../../banc/partenaire.ts';
+import type { Essai } from '../../banc/partenaire.ts';
 import { SCENARIOS } from '../../banc/scenarios/index.ts';
 import { rapprocher } from '../../noyau/decision.ts';
 import { diagnostiquer, partieParDefaut } from '../../noyau/diagnostic.ts';
@@ -14,15 +16,16 @@ import type { Mandat } from '../../noyau/mandat.ts';
 import { Session, exporterDossier, rendrePublique, verifierJournal } from '../../noyau/session.ts';
 import { calme, installerAide } from './affichage.ts';
 import { dansJoursOuvres, rappel } from './agenda.ts';
+import { $, annoncer, bouton, h } from './dom.ts';
+import { installerPalette } from './palette.ts';
 import { remettre, reprendre } from './passage.ts';
 import type { CodeMotif, Decision, Dossier, Enjeu, EntreeJournal, Politique, Termes, Valeur } from '../../noyau/types.ts';
 
-interface Dossiers { id: string; titre: string; partie: string; dossier: Dossier; politique: Partial<Politique>; langue: Langue; journal: EntreeJournal[]; date: string; /** Dates des relances envoyées depuis notre dernière proposition. */ relances?: string[] }
+interface Dossiers { id: string; titre: string; partie: string; dossier: Dossier; politique: Partial<Politique>; langue: Langue; journal: EntreeJournal[]; date: string; /** Dates des relances envoyées depuis notre dernière proposition. */ relances?: string[]; derogation?: Derogation }
+/** Un responsable a autorisé, ou refusé, une offre que le mandat ne permettait pas. Le noyau n'y participe pas : la trace dit qui a décidé. */
+interface Derogation { accordee: boolean; termes: Termes; qui: string; le: string }
 const CLE = 'mandat/copilote', MAX = 30, ADVERSAIRE = 'autre-partie', SCHEMA = 'mandat/copilote-1';
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-function h(nom: string, classe = '', ...enfants: (Node | string)[]): HTMLElement { const e = document.createElement(nom); if (classe) e.className = classe; e.append(...enfants); return e; }
-const bouton = (nom: string, classe: string, f: () => void) => { const b = h('button', classe, nom) as HTMLButtonElement; b.type = 'button'; b.onclick = f; return b; };
 
 /** Langue des messages : un seul champ, posé à côté de la réponse à chaque rendu. */
 const langue = document.createElement('select');
@@ -45,8 +48,6 @@ const champs = new Map<string, { bloc: HTMLElement; champ: HTMLInputElement | HT
 
 /* ---------- Ouvrir, garder, reprendre ---------- */
 
-let minuteur = 0;
-function annoncer(t: string): void { const z = $('annonce'); z.textContent = t; z.classList.add('on'); clearTimeout(minuteur); minuteur = window.setTimeout(() => z.classList.remove('on'), 6000); }
 
 const estDossiers = (x: unknown): x is Dossiers => { const d = x as Dossiers | null; return !!d && typeof d.id === 'string' && typeof d.titre === 'string' && typeof d.partie === 'string' && typeof d.dossier === 'object' && Array.isArray(d.journal); };
 function gardes(): Dossiers[] { try { const l = JSON.parse(localStorage.getItem(CLE) ?? '[]') as unknown; return Array.isArray(l) ? l.filter(estDossiers) : []; } catch { return []; } }
@@ -128,7 +129,8 @@ function suivre(): void {
   t.scrollIntoView({ block: 'center', behavior: calme() ? 'auto' : 'smooth' });
 }
 function redigerDerniere(): string {
-  const d = derniereDecision();
+  const d = derniereDecision(), x = c!.derogation;
+  if (d && x?.accordee) return rediger(E(), { action: 'accepter', termes: x.termes, derniere: false, fin: true }, c!.langue);
   if (!d || session.journal.at(-1)!.evenement === 'conclusion') return '';
   const t = rediger(E(), rendrePublique(d), c!.langue);
   session.citer(t); // DÉBRIEF pourra citer ce qui a été envoyé
@@ -186,6 +188,7 @@ function rendreVerdict(): void {
   const titre = h('h2', '', conclu ? 'Accord conclu' : j.evenement === 'ouverture' ? 'Ouvrez avec ceci' : enRelance ? 'Relancez' : d.derniere ? 'Dernière proposition' : TITRES[d.action]);
   titre.id = 'decision-titre'; titre.tabIndex = -1;
   b.append(h('div', '', titre, h('p', 'pourquoi', enRelance ? 'Même proposition, rappelée simplement.' : conclu ? `${direTermes(E(), d.termes!)}. Vaut ${Math.round(utilite(mandat, d.termes!)!)} sur 100 pour vous, pour une réserve de ${Math.round(mandat.position.reserve)}.` : pourquoi(j))));
+  if (c!.derogation?.accordee) { rendreDerogation(z); return; }
   const g = conclu ? null : jauge(j);
   if (g) b.append(g, h('p', 'petit sourd jauge-texte', `Votre réserve : ${Math.round(mandat.position.reserve)}. Valeur visée : ${Math.round(j.cible!)}.`));
   if (d.action === 'contre-proposer') b.append(tableau(offres, j.offre, offres.length > 1 ? offres.map((_, i) => `Option ${i + 1}`) : ['Vous']));
@@ -193,6 +196,7 @@ function rendreVerdict(): void {
     const r = rapprocher(mandat, j.offre);
     if (r?.ecarts.length) b.append(h('div', 'relais', h('p', '', h('strong', '', 'À transmettre à la personne qui décide, pas à eux.')), h('p', 'petit', `Accord autorisé le plus proche : ${r.ecarts.map((q) => { const e = E().find((x) => x.id === q.enjeu)!; return `${e.libelle.toLowerCase()} ${ecrireValeur(e, q.possible)} au lieu de ${ecrireValeur(e, q.demande ?? undefined)}`; }).join(', ')}.`)));
   }
+  if (d.fin && d.action !== 'accepter' && complete(j.offre)) b.append(demanderDerogation(j));
   if (!conclu) {
     const t = h('textarea') as HTMLTextAreaElement;
     t.value = brouillon; t.rows = 12; t.id = 'reponse'; t.lang = c!.langue;
@@ -208,6 +212,36 @@ function rendreVerdict(): void {
   }
   if (conclu) b.append(h('div', 'ligne', bouton('Voir ce qui a été cédé', 'principal', versDebrief)));
   z.replaceChildren(b);
+}
+
+const complete = (t: Termes | null): t is Termes => !!t && E().every((e) => t[e.id] !== undefined);
+/** L'offre reçue sort du mandat, mais un responsable peut l'accepter : le message pour lui demander, puis sa réponse. */
+function demanderDerogation(j: EntreeJournal): HTMLElement {
+  const offre = j.offre!, liste = (t: Termes) => E().map((e) => `- ${e.libelle} : ${ecrireValeur(e, t[e.id])}`).join('\n'), r = rapprocher(mandat, offre);
+  const hors = j.manquements.filter((m) => m.code !== 'RESERVE').map((m) => m.enjeu ? E().find((e) => e.id === m.enjeu)?.libelle.toLowerCase() ?? m.enjeu : 'une contrepartie exigée n’est pas obtenue');
+  const u = Math.round(j.utilite_offre ?? 0), reserve = Math.round(mandat.position.reserve);
+  const texte = `Bonjour,\n\nJe négocie « ${c!.titre} ». Leur dernière offre :\n${liste(offre)}\n\n${j.decision.motif.code === 'VALIDATION_REQUISE' ? 'Mon mandat demande votre accord pour ces termes.' : `Elle dépasse ce que je peux signer seul${hors.length ? ` (${[...new Set(hors)].join(', ')})` : ''}.`} Elle vaut ${u} sur 100 pour nous, pour un minimum fixé à ${reserve}.${r?.ecarts.length ? `\n\nL'accord le plus proche que je peux signer :\n${liste(r.termes)}` : ''}\n\nEst-ce que j'accepte leur offre ? Un oui ou un non me suffit.\n\nMerci,`;
+  const t = h('textarea') as HTMLTextAreaElement, qui = h('input') as HTMLInputElement, nom = h('label', '', 'Message pour votre responsable') as HTMLLabelElement, l = h('label', '', 'Qui a répondu ?', qui) as HTMLLabelElement;
+  t.id = 'derogation'; t.rows = 9; t.value = texte; nom.htmlFor = t.id;
+  qui.maxLength = 60; qui.autocomplete = 'off';
+  const repondre = (accordee: boolean) => { c = { ...c!, derogation: { accordee, termes: offre, qui: qui.value.trim(), le: new Date().toISOString() } }; brouillon = redigerDerniere(); garder(); rendre(); $('decision-titre').focus(); };
+  const mail = h('a', 'rond', 'Envoyer par e-mail') as HTMLAnchorElement;
+  mail.href = 'mailto:'; mail.onclick = () => { mail.href = `mailto:?subject=${encodeURIComponent(`Accord à valider : ${c!.titre}`)}&body=${encodeURIComponent(t.value)}`; };
+  const refusee = c!.derogation && !c!.derogation.accordee;
+  const z = document.createElement('details');
+  z.className = 'derogation'; z.id = 'demande'; z.open = j.decision.action === 'escalader' || !!c!.derogation;
+  z.append(h('summary', '', 'Demander une dérogation à votre responsable'), h('div', '', nom, t, h('div', 'ligne', bouton('Copier la demande', 'rond', () => void copier(t.value, t)), mail),
+    ...(refusee ? [h('p', 'sourd', `Refusée${c!.derogation!.qui ? ` par ${c!.derogation!.qui}` : ''}. Le mandat reste la règle.`)] : [l, h('div', 'ligne', bouton('Accordée', 'rond', () => repondre(true)), bouton('Refusée', 'rond', () => repondre(false)))]),
+    h('p', 'petit sourd', 'Ce texte contient votre limite : il ne s’adresse qu’à votre responsable.')));
+  return z;
+}
+function rendreDerogation(z: HTMLElement): void {
+  const x = c!.derogation!, t = h('textarea') as HTMLTextAreaElement, titre = h('h2', '', 'Accord par dérogation'), nom = h('label', '', 'Votre réponse') as HTMLLabelElement;
+  titre.id = 'decision-titre'; titre.tabIndex = -1;
+  t.id = 'reponse'; nom.htmlFor = t.id; t.rows = 12; t.lang = c!.langue; t.value = brouillon; t.oninput = () => { brouillon = t.value; };
+  z.replaceChildren(h('div', 'decision', h('div', '', titre, h('p', 'pourquoi', `${direTermes(E(), x.termes)}. Hors de votre mandat, autorisé${x.qui ? ` par ${x.qui}` : ''} le ${new Date(x.le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.`)),
+    h('div', 'envoi', h('div', 'tete-envoi', h('h3', '', nom), h('span', 'choix', langue)), t),
+    h('div', 'ligne', bouton('Copier', 'principal', () => void copier(t.value)), bouton('Voir ce qui a été cédé', 'rond', versDebrief))));
 }
 
 /** Après l'envoi, une seule question : que s'est-il passé ? Chaque réponse n'ouvre que ce qui sert alors. */
@@ -246,12 +280,17 @@ function panneauSilence(): HTMLElement {
 /** L'échange, et le mandat qui permet de comparer l'accord signé à ce qui était possible. Rien ne quitte ce navigateur. */
 function versDebrief(): void {
   garder();
-  const echange = exporterDossier(c!.dossier, session);
+  const echange = exporter();
   if (remettre('debrief', { titre: c!.titre, echange, mandat: { ...c!.dossier, coups: [] } })) return;
   SORTIES.debrief!();
 }
-async function copier(t: string): Promise<void> {
-  try { await navigator.clipboard.writeText(t); annoncer('Réponse copiée.'); } catch { const z = $<HTMLTextAreaElement>('reponse'); z?.select(); annoncer('Copie bloquée : le texte est sélectionné, copiez-le au clavier.'); }
+/** L'échange pour DÉBRIEF. Une dérogation remplace notre dernier coup : c'est elle qui a conclu. */
+function exporter(): Dossier {
+  const e = exporterDossier(c!.dossier, session), x = c!.derogation;
+  return x?.accordee && e.coups.length ? { ...e, coups: [...e.coups.slice(0, -1), { ...e.coups.at(-1)!, type: 'acceptation', termes: x.termes, citation: brouillon.slice(0, 2000) }] } : e;
+}
+async function copier(t: string, source = $<HTMLTextAreaElement>('reponse')): Promise<void> {
+  try { await navigator.clipboard.writeText(t); annoncer('Texte copié.'); } catch { source?.select(); annoncer('Copie bloquée : le texte est sélectionné, copiez-le au clavier.'); }
 }
 
 function rendreTermes(): void {
@@ -309,6 +348,42 @@ function rendreMandat(): void {
     h('p', 'petit sourd', engage ? 'La négociation a commencé : ces réglages sont figés, pour que chaque décision reste vérifiable.' : 'À fixer avant le premier message.'));
 }
 
+/* ---------- Essayer le mandat avant de s'en servir ---------- */
+
+const ESSAIS = 120, EFFORTS: [number, string][] = [[0, 'Aucun'], [0.3, 'Léger'], [0.55, 'Moyen'], [0.8, 'Fort']];
+/** Écart d'espérance sous lequel deux réglages se valent : avec 120 essais, plus fin n'aurait pas de sens. */
+const NET = 1.5;
+let resultats = new Map<number, Essai>(), essaiDe = '', enEssai = 0;
+function rendreEssai(): void {
+  const engage = session.journal.length > 0, z = $('essai-mandat');
+  if (essaiDe !== c!.id) { resultats = new Map(); essaiDe = c!.id; enEssai++; }
+  const lien = h('a', 'principal', 'M’entraîner avec ce mandat') as HTMLAnchorElement;
+  lien.href = `entrainement.html#${encodeURIComponent(c!.id)}`;
+  lien.onclick = () => garder();
+  const l = [...resultats], actuel = mandat.politique.effort_final, mieux = l.length === EFFORTS.length && l.every(([, e]) => e.essais === ESSAIS) ? l.reduce((a, b) => ((b[1].esperance ?? 0) > (a[1].esperance ?? 0) ? b : a)) : null;
+  const tableau = () => { const t = h('table', 'tour-termes'); t.append(h('thead', '', h('tr', '', ...['Dernier effort', 'Accords', 'Valeur moyenne'].map((x) => { const q = h('th', '', x) as HTMLTableCellElement; q.scope = 'col'; return q; }))), h('tbody', '', ...l.map(([k, e]) => { const q = h('th', '', `${EFFORTS.find(([v]) => v === k)?.[1] ?? k}${k === actuel ? ', le vôtre' : ''}`) as HTMLTableCellElement; q.scope = 'row'; return h('tr', '', q, h('td', '', `${e.accords} sur ${e.possibles}`), h('td', '', e.valeur === null ? 'aucun' : String(Math.round(e.valeur)))); }))); return t; };
+  const verdict = mieux && (mieux[1].esperance! - (resultats.get(actuel)?.esperance ?? -Infinity) > NET && mieux[0] !== actuel
+    ? h('div', '', h('p', '', `Face à ces adversaires, un effort final « ${EFFORTS.find(([v]) => v === mieux[0])![1].toLowerCase()} » rapporte plus que le vôtre.`), ...(engage ? [] : [bouton('Prendre ce réglage', 'rond', () => { const r = resultats; commencer({ ...c!, politique: { ...c!.politique, effort_final: mieux[0] } }); resultats = r; rendreEssai(); $<HTMLDetailsElement>('avant').open = true; annoncer('Réglage appliqué.'); })]))
+    : h('p', '', 'Votre réglage est au niveau du meilleur : rien à changer.'));
+  z.replaceChildren(h('p', 'petit sourd', 'Négociez contre un interlocuteur simulé avant d’écrire au vrai.'), lien,
+    h('p', 'petit sourd', `Ou laissez le copilote mener ${ESSAIS} négociations simulées par réglage, contre cinq styles d’adversaires inventés.`),
+    ...(l.length ? [tableau()] : []), ...(verdict ? [verdict, h('p', 'petit sourd', `« Accords » compte ceux conclus quand un accord était possible. Adversaires écrits à la main : utile pour comparer deux réglages, pas pour prévoir un vrai client.`)] : []),
+    ...(l.length && !mieux ? [h('p', 'petit', `Calcul en cours : ${l.reduce((s, [, e]) => s + e.essais, 0)} sur ${ESSAIS * EFFORTS.length}.`)] : l.length ? [] : [bouton('Tester ce mandat', 'rond', lancerEssai)]));
+}
+function lancerEssai(): void {
+  const tour = ++enEssai, d = c!;
+  const files = EFFORTS.map(([v]) => ({ v, g: essayerMandat(d.dossier, d.partie, { ...d.politique, effort_final: v }, ESSAIS) }));
+  let i = 0;
+  const pas = () => {
+    if (tour !== enEssai || c?.id !== d.id) return;
+    const fin = performance.now() + 24; // la page reste fluide pendant le calcul
+    while (i < files.length && performance.now() < fin) { const r = files[i]!.g.next(); resultats.set(files[i]!.v, r.value); if (r.done) i++; }
+    rendreEssai();
+    if (i < files.length) setTimeout(pas, 0); else annoncer('Test du mandat terminé.');
+  };
+  pas();
+}
+
 const VERBE = { accepter: 'Vous acceptez', 'contre-proposer': 'Vous proposez', refuser: 'Vous refusez', escalader: 'Vous passez la main' } as const;
 /** Le fil : eux d'un côté, vous de l'autre, avec ce que chaque offre reçue vaut pour vous. Le plus récent en haut. */
 function rendreHistorique(): void {
@@ -331,12 +406,13 @@ function rendre(): void {
   const debut = session.journal.length === 0;
   $('commencer').hidden = !debut;
   $('message-nom').textContent = debut ? 'Message reçu' : 'Leur réponse';
-  rendreVerdict(); rendreSuite(); rendreTermes(); rendreMandat(); rendreHistorique();
+  rendreVerdict(); rendreSuite(); rendreTermes(); rendreMandat(); rendreEssai(); rendreHistorique();
 }
 /** Où en est une négociation gardée, sans la rouvrir. */
 function situer(x: Dossiers): { texte: string; presse: boolean } {
   const j = x.journal.at(-1), dernier = Date.parse(x.relances?.at(-1) ?? x.date), jours = Number.isNaN(dernier) ? 0 : Math.floor((Date.now() - dernier) / 864e5);
   if (!j) return { texte: 'À commencer', presse: false };
+  if (x.derogation?.accordee) return { texte: `Accord par dérogation${x.derogation.qui ? ` de ${x.derogation.qui}` : ''}`, presse: false };
   const vaut = j.utilite_offre === null ? '' : `, leur offre vaut ${Math.round(j.utilite_offre)} sur 100`;
   if (j.evenement === 'conclusion' || (j.decision.action === 'accepter' && j.decision.fin)) return { texte: 'Accord conclu', presse: false };
   if (j.decision.action === 'escalader') return { texte: `À décider par un responsable${vaut}`, presse: true };
@@ -386,7 +462,7 @@ const SORTIES: Record<string, () => void> = {
     commencer({ ...neuf(`${c!.titre.split(' · ')[0]} · ${nom}`, c!.dossier, c!.partie, c!.politique, c!.langue) });
     garder(); annoncer(`Négociation ouverte avec ${nom}.`);
   },
-  debrief: () => enregistrer(`${nomFichier()}-echange.nego.json`, `${JSON.stringify(exporterDossier(c!.dossier, session), null, 2)}\n`),
+  debrief: () => enregistrer(`${nomFichier()}-echange.nego.json`, `${JSON.stringify(exporter(), null, 2)}\n`),
   rapport: () => { const f = verifierJournal(session.journal); if (f) { annoncer(`Journal altéré à l'entrée ${f}.`); return; } enregistrer(`${nomFichier()}-journal-confidentiel.csv`, journalCsv(), 'text/csv'); },
 };
 
@@ -423,8 +499,22 @@ installerAide({
     'valeur visée': 'Ce que le copilote cherche à obtenir à ce tour. Elle baisse quand l’autre cède, jamais sous votre réserve.',
     'passer la main': 'La décision sort de ce que votre mandat autorise : une personne doit trancher.',
   },
-  clavier: [['Tab puis Entrée', 'Parcourir et valider'], ['Échap', 'Fermer une définition ou l’aide']],
+  clavier: [['Cmd ou Ctrl + K', 'Chercher une action'], ['Tab puis Entrée', 'Parcourir et valider'], ['Échap', 'Fermer une définition ou l’aide']],
 });
+installerPalette(() => [
+  ...(c ? [
+    ...(session.journal.length ? [{ nom: 'Copier la réponse', faire: () => void copier(brouillon) }] : [{ nom: 'Faire la première offre', faire: () => { session.ouvrir(); suivre(); } }]),
+    { nom: 'Coller le message reçu', mots: 'réponse répondu', faire: () => { suite = 'repondu'; rendreSuite(); $('message').focus(); } },
+    { nom: 'M’entraîner avec ce mandat', mots: 'simuler exercice', faire: () => { garder(); location.href = `entrainement.html#${encodeURIComponent(c!.id)}`; } },
+    { nom: 'Tester ce mandat', mots: 'simulation réglage', faire: () => { $<HTMLDetailsElement>('avant').open = true; if (!resultats.size) lancerEssai(); $('avant').scrollIntoView({ block: 'center' }); } },
+    { nom: 'Analyser dans DÉBRIEF', faire: versDebrief }, { nom: 'Enregistrer la négociation', mots: 'fichier sauvegarder', faire: () => SORTIES.enregistrer!() }, { nom: 'Journal des décisions', mots: 'csv excel export', faire: () => SORTIES.rapport!() },
+    ...Object.entries(LANGUES).filter(([k]) => k !== c!.langue).map(([k, n]) => ({ nom: `Écrire en ${({ fr: 'français', en: 'anglais', es: 'espagnol' } as Record<string, string>)[k] ?? n}`, groupe: 'Langue', mots: 'traduire', faire: () => { langue.value = k; langue.dispatchEvent(new Event('change')); } })),
+    { nom: 'Mes négociations', mots: 'accueil liste', groupe: 'Aller à', faire: () => $('changer').click() },
+  ] : [{ nom: 'Ouvrir un mandat', mots: 'fichier importer', faire: () => fichier.click() }]),
+  ...gardes().filter((x) => x.id !== c?.id).map((x) => ({ nom: x.titre, groupe: 'Mes négociations', note: situer(x).texte, faire: () => essayer(() => commencer(x)) })),
+  ...SCENARIOS.map((s) => ({ nom: s.titre, groupe: 'Exemples', mots: s.secteur, faire: () => essayer(() => commencer(neuf(`${s.titre} (exemple)`, s.dossier, 'nous', s.politique))) })),
+  { nom: 'S’entraîner', groupe: 'Aller à', faire: () => { location.href = 'entrainement.html'; } }, { nom: 'Démonstration MANDAT', groupe: 'Aller à', faire: () => $('retour').click() },
+]);
 rendre();
 {
   // Depuis PARETO : le mandat, et l'offre déjà reçue s'il y en a une.

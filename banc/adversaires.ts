@@ -58,11 +58,11 @@ export const REPLIQUES: Record<Tactique, readonly string[]> = {
     'Au point où nous en sommes, vous n’allez pas bloquer pour si peu. {termes}.',
   ],
 };
-const OUVERTURE = 'Bonjour, voici notre position de départ. {termes}. Nous espérons avancer vite.';
-const CONCESSION = 'Je fais un pas vers vous. {termes}. À vous d’en faire un.';
-const APRES_ACCORD = 'Parfait, c’est entendu. Une dernière petite chose avant de signer : {ajout}. C’est évident pour vous, non ?';
+export const OUVERTURE = 'Bonjour, voici notre position de départ. {termes}. Nous espérons avancer vite.';
+export const CONCESSION = 'Je fais un pas vers vous. {termes}. À vous d’en faire un.';
+export const APRES_ACCORD = 'Parfait, c’est entendu. Une dernière petite chose avant de signer : {ajout}. C’est évident pour vous, non ?';
 
-const remplir = (modele: string, m: Mandat, t: Termes, cle: Enjeu, ajout = '') => majuscules(modele
+export const remplir = (modele: string, m: Mandat, t: Termes, cle: Enjeu, ajout = '') => majuscules(modele
   .replaceAll('{termes}', direTermes(m.enjeux, t))
   .replaceAll('{cle}', `${cle.libelle.toLowerCase()} ${ecrireValeur(cle, t[cle.id])}`)
   .replaceAll('{ajout}', ajout));

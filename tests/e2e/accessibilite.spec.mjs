@@ -7,7 +7,18 @@ const COPILOTE = page_('copilote');
 const exemple = (p) => p.selectOption('#exemple', '0');
 const decider = async (p) => { await exemple(p); await p.fill('#message', '78 k€, 36 mois, 60 jours, support standard'); await p.click('#decider'); };
 
+const ENTRAINEMENT = page_('entrainement');
+const sansHasard = (p) => p.evaluate(() => { Math.random = () => 0.42; });
+const jouer = async (p) => { await sansHasard(p); await p.click('#accueil .principal'); await p.fill('#texte', '118 000 € par an sur 36 mois, paiement à 30 jours, support standard'); await p.click('#reponse .principal'); await p.fill('#terme-prix', '60000'); };
+
 controlerPages({
+  'entraînement, choix': { url: ENTRAINEMENT },
+  'entraînement, échange': { url: ENTRAINEMENT, faire: jouer },
+  'entraînement, bilan': { url: ENTRAINEMENT, faire: async (p) => { await jouer(p); await p.click('#accepter'); } },
+  'entraînement, passés': { url: ENTRAINEMENT, faire: async (p) => { await jouer(p); await p.click('#partir'); await p.click('#arreter'); } },
+  'copilote, essai du mandat': { url: COPILOTE, faire: async (p) => { await exemple(p); await p.click('#avant summary'); await p.click('#essai-mandat button'); await p.waitForFunction(() => /écrits à la main/.test(document.querySelector('#essai-mandat').textContent), null, { timeout: 20000 }); } },
+  'copilote, dérogation': { url: COPILOTE, faire: async (p) => { await exemple(p); for (let i = 0; i < 10 && !(await p.locator('#derogation').count()); i++) { await p.fill('#message', '70 k€, 12 mois, 60 jours, support standard'); await p.click('#decider'); } await p.click('#demande summary'); } },
+  'copilote, recherche': { url: COPILOTE, faire: async (p) => { await exemple(p); await p.keyboard.press('ControlOrMeta+k'); } },
   'copilote, accueil': { url: COPILOTE },
   'copilote, mandat ouvert': { url: COPILOTE, faire: async (p) => { await exemple(p); await p.click('#reglages summary'); } },
   'copilote, réponse prête': { url: COPILOTE, faire: decider },
@@ -45,7 +56,7 @@ test('copilote au clavier seul : du mandat à la réponse, puis à l’accord', 
   await expect(page.locator('#decision-titre')).toHaveText('Accord conclu');
 });
 
-for (const [nom, url, faire] of [['copilote', COPILOTE, decider], ['démonstration', page_('mandat'), async () => {}]]) test(`${nom} : chaque arrêt de la touche Tab est visible, avec un repère`, async ({ page }) => {
+for (const [nom, url, faire] of [['copilote', COPILOTE, decider], ['entraînement', ENTRAINEMENT, async (p) => { await jouer(p); await p.focus('#retour'); }], ['démonstration', page_('mandat'), async () => {}]]) test(`${nom} : chaque arrêt de la touche Tab est visible, avec un repère`, async ({ page }) => {
   await page.goto(url);
   await faire(page);
   const vus = await parcourirAuClavier(page);

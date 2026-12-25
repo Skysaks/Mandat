@@ -252,6 +252,24 @@ html.e620 #aide-affichage { margin: auto 0 0; border-radius: 24px 24px 0 0; max-
   :focus-visible { outline: 3px solid Highlight !important; }
 }
 @media print { .bouton-aide, .passer, #definition { display: none !important; } }
+/* Chercher une action. Identique dans PARETO, MANDAT et DÉBRIEF. */
+.bouton-chercher { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; font-size: 1rem; font-weight: 500; cursor: pointer; }
+.bouton-chercher kbd { font: inherit; font-size: .8125rem; color: var(--a-doux); border: 1px solid var(--a-trait); border-radius: 7px; padding: 1px 6px; }
+html.e760 .bouton-chercher { display: none; }
+#aide-affichage .bouton-chercher { display: flex; justify-content: center; width: 100%; background: var(--a-plan); border-radius: 22px; margin-bottom: 22px; }
+#palette { border: 0; padding: 0; width: min(620px, calc(100vw - 32px)); max-width: none; margin: min(14vh, 120px) auto auto; max-height: min(70dvh, 620px); border-radius: 22px; background: var(--a-fond); color: var(--a-encre); overflow: hidden; }
+#palette[open] { display: flex; flex-direction: column; } #palette::backdrop { background: rgb(0 0 0 / .4); }
+.palette-tete { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 20px; border-bottom: 1px solid var(--a-trait); }
+#palette input { flex: 1; min-width: 0; width: auto; min-height: 48px; border: 0; padding: 0; background: none; color: inherit; font: inherit; font-size: 1.1875rem; } #palette input:focus-visible { outline: none; } #palette input::placeholder { color: var(--a-doux); opacity: 1; }
+.palette-tete:focus-within { box-shadow: inset 0 -2px var(--a-encre); }
+.palette-tete button { flex: none; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--a-doux); font: inherit; font-size: 1rem; cursor: pointer; }
+#palette ul { list-style: none; margin: 0; padding: 8px; overflow-y: auto; overscroll-behavior: contain; }
+#palette li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 18px; padding: 11px 12px; min-height: 44px; border-radius: 12px; font-size: 1rem; cursor: pointer; }
+#palette li span { overflow-wrap: anywhere; } #palette li small { color: var(--a-doux); font-size: .875rem; }
+#palette [aria-selected=true] { background: var(--a-encre); color: var(--a-fond); } #palette [aria-selected=true] small { color: inherit; }
+#palette-vide:not(:empty) { padding: 4px 20px 22px; margin: 0; color: var(--a-doux); }
+html.e620 #palette { width: 100vw; margin: 0; max-height: 80dvh; border-radius: 0 0 22px 22px; }
+@media print { .bouton-chercher { display: none !important; } }
 </style>
 <script>// Après les styles, avant le premier affichage : les réglages de la personne, puis la largeur réellement disponible.
 // Une requête @media ignore la taille du texte : à texte agrandi, un écran de 1280 px n'en vaut plus que 930, et la page doit
@@ -4990,6 +5008,7 @@ ${premier.content}` }, ...suite], { cache: false });
     d.setAttribute("aria-labelledby", "aide-titre");
     d.innerHTML = `<div class="aide-tete"><h2 id="aide-titre" tabindex="-1">Affichage et aide</h2><button type="button" data-fermer-aide>Fermer</button></div>
     <div class="aide-corps">
+    <button type="button" class="bouton-chercher" data-palette>Chercher une action</button>
     <form class="reglages">${REGLAGES.map(([k, nom, l]) => `<fieldset><legend>${nom}</legend><div>${l.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join("")}</div></fieldset>`).join("")}</form>
     <h3>Comment ça marche</h3><ol class="aide-etapes">${a.etapes.map(([t, s2]) => `<li><b>${x(t)}.</b> ${x(s2)}</li>`).join("")}</ol>
     <h3>Les mots utiles</h3><dl class="aide-mots">${Object.entries(a.mots).map(([t, s2]) => `<div><dt>${x(t.charAt(0).toUpperCase() + t.slice(1))}</dt><dd>${x(s2)}</dd></div>`).join("")}</dl>
@@ -5105,6 +5124,103 @@ ${premier.content}` }, ...suite], { cache: false });
       );
     }
   };
+
+  // src/app/palette.ts
+  var MAX = 40;
+  var plat = (s2) => s2.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  function filtrer(l, saisie) {
+    const mots2 = plat(saisie).split(/\s+/).filter(Boolean);
+    if (!mots2.length) return l.slice(0, MAX);
+    return l.map((c, i) => {
+      const nom = plat(c.nom), tout = `${nom} ${plat(c.groupe ?? "")} ${plat(c.mots ?? "")}`;
+      if (!mots2.every((m) => tout.includes(m))) return null;
+      const debut = mots2.filter((m) => nom.startsWith(m)).length * 3 + mots2.filter((m) => nom.includes(` ${m}`)).length * 2 + mots2.filter((m) => nom.includes(m)).length;
+      return { c, i, debut };
+    }).filter((x2) => x2 !== null).sort((a, b) => b.debut - a.debut || a.i - b.i).slice(0, MAX).map((x2) => x2.c);
+  }
+  function installerPalette(commandes) {
+    const mac = /Mac|iPhone|iPad/.test(navigator.userAgent), d = document.createElement("dialog");
+    d.id = "palette";
+    d.setAttribute("aria-label", "Chercher une action");
+    d.innerHTML = `<div class="palette-tete"><input id="palette-saisie" type="text" role="combobox" aria-expanded="true" aria-controls="palette-liste" aria-autocomplete="list" aria-label="Chercher une action" placeholder="Que voulez-vous faire ?" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go"><button type="button" data-fermer-palette>Fermer</button></div><ul id="palette-liste" role="listbox" aria-label="Actions"></ul><p id="palette-vide" role="status"></p>`;
+    document.body.append(d);
+    const z = d.querySelector("input"), ul = d.querySelector("ul"), vide = d.querySelector("p");
+    for (const k of document.querySelectorAll("[data-palette] kbd")) k.textContent = mac ? "⌘K" : "Ctrl K";
+    let toutes = [], l = [], i = 0;
+    const marquer = (n, defiler = true) => {
+      i = n;
+      [...ul.querySelectorAll("[role=option]")].forEach((li, k) => {
+        li.setAttribute("aria-selected", String(k === n));
+        if (k === n && defiler) li.scrollIntoView({ block: "nearest" });
+      });
+      if (l.length) z.setAttribute("aria-activedescendant", `palette-${n}`);
+      else z.removeAttribute("aria-activedescendant");
+    };
+    const rendre2 = () => {
+      l = filtrer(toutes, z.value);
+      ul.replaceChildren(...l.map((c, k) => {
+        const li = document.createElement("li"), nom = document.createElement("span");
+        li.id = `palette-${k}`;
+        li.setAttribute("role", "option");
+        nom.textContent = c.nom;
+        li.append(nom);
+        if (c.groupe || c.note) {
+          const s2 = document.createElement("small");
+          s2.textContent = c.note ?? c.groupe;
+          li.append(s2);
+        }
+        li.onclick = () => choisir2(k);
+        li.onpointermove = () => {
+          if (i !== k) marquer(k, false);
+        };
+        return li;
+      }));
+      vide.textContent = l.length ? "" : "Rien ne correspond. Essayez un autre mot.";
+      marquer(0);
+    };
+    const choisir2 = (k) => {
+      const c = l[k];
+      if (!c) return;
+      d.close();
+      c.faire();
+    };
+    const ouvrir = () => {
+      if (d.open) {
+        d.close();
+        return;
+      }
+      toutes = commandes();
+      z.value = "";
+      rendre2();
+      d.showModal();
+      z.focus();
+    };
+    z.addEventListener("input", rendre2);
+    z.addEventListener("keydown", (e) => {
+      const n = l.length;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (n) marquer((i + (e.key === "ArrowDown" ? 1 : n - 1)) % n);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        choisir2(i);
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() !== "k" || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      const autre = document.querySelector("dialog[open]");
+      if (autre && autre !== d) return;
+      e.preventDefault();
+      ouvrir();
+    });
+    document.addEventListener("click", (e) => {
+      const c = e.target;
+      if (c.closest("[data-palette]")) {
+        document.querySelector("#aide-affichage")?.close();
+        ouvrir();
+      } else if (c === d || c.closest("[data-fermer-palette]")) d.close();
+    });
+  }
 
   // src/app/main.ts
   var TOURS = 8;
@@ -5466,6 +5582,15 @@ ${premier.content}` }, ...suite], { cache: false });
       "plancher et plafond": "La limite à ne jamais franchir sur un enjeu, dessinée d’un trait sur la règle."
     }
   });
+  installerPalette(() => [
+    { nom: "Ouvrir le copilote", mots: "négociation vraie message", faire: () => {
+      location.href = location.protocol === "file:" ? "copilote.html" : "./copilote.html";
+    } },
+    { nom: "S’entraîner", mots: "simulation exercice", faire: () => {
+      location.href = "entrainement.html";
+    } },
+    { nom: "Lancer l’assaut complet", mots: "attaque démonstration", faire: () => document.getElementById("assaut")?.click() }
+  ]);
 })();
 </script>
 </body>

@@ -2,6 +2,15 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions datées.
 
+## [2.3.0] — 2026-12-25
+
+### Ajouté
+
+- **[Entraînement](docs/GUIDE.md#sentraîner-avant)** : négocier contre un interlocuteur simulé, avec un exemple ou son propre mandat. Cinq styles, trois difficultés. Le bilan montre ce que l'autre aurait accepté, ses priorités, ce qu'aurait obtenu le copilote, et cinq critères de méthode avec les faits.
+- **Tester ce mandat** : 120 négociations simulées pour chacun des quatre réglages de l'effort final, et le réglage à prendre s'il y a mieux.
+- **Demande de dérogation** : quand leur offre sort du mandat, le message pour le responsable est prêt. Sa réponse est enregistrée avec son nom ; accordée, elle conclut l'affaire et le dit partout.
+- **Chercher une action** : Cmd ou Ctrl + K, ou depuis le bouton Aa sur téléphone. Négociations, exemples, langue, fichiers.
+
 ## [2.2.0] — 2026-12-24
 
 ### Ajouté

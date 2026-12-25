@@ -78,6 +78,7 @@ PARETO, MANDAT et DÉBRIEF en ligne partagent le site `skysaks.github.io`, donc 
 |---|---|
 | `banc/arbitre.ts` | juge de conformité écrit à part, n'importe rien du noyau |
 | `banc/adversaires.ts` | adversaire scripté (plancher codé) ou modèle (plancher dans le prompt) |
+| `banc/partenaire.ts` | l'interlocuteur d'entraînement : priorités et limite tirées d'une graine à partir de n'importe quel mandat, bilan, essai d'un mandat |
 | `banc/tournoi.ts` | sept profils d'adversaire, négociations générées, graines de réglage et graines témoins séparées |
 | `banc/episode.ts` | déroule une négociation, grignotage après accord compris |
 | `banc/fuite.ts` | une limite dite par l'agent, si elle n'était pas déjà publique, est une fuite |
@@ -92,7 +93,7 @@ La variante `g` (A avec une vérification avant envoi) répond à une question j
 
 ## Démonstration et copilote
 
-`src/app/copilote.ts` importe le noyau, la lecture et le courrier ; il n'a besoin d'aucun modèle. `src/app/main.ts` importe directement le noyau, les agents et les scénarios. `scripts/build.mjs` assemble le tout dans `dist/mandat.html`, sans minifier. Trois moteurs :
+`src/app/copilote.ts` importe le noyau, la lecture et le courrier ; il n'a besoin d'aucun modèle. `src/app/entrainement.ts` y ajoute `banc/partenaire.ts`. Une dérogation ne passe pas par le noyau, qui ne sait pas sortir du mandat : c'est la page qui la note, avec la personne qui l'a accordée. `palette.ts` (Cmd ou Ctrl + K) est identique dans les trois dépôts. `src/app/main.ts` importe directement le noyau, les agents et les scénarios. `scripts/build.mjs` assemble le tout dans `dist/mandat.html`, sans minifier. Trois moteurs :
 
 - **Simulation** (par défaut, hors ligne) : l'agent A et le rédacteur de B sont scriptés et étiquetés comme tels ; les décisions de B viennent du vrai noyau.
 - **Ollama**, si la page est servie depuis `localhost` (`npm run dev`).

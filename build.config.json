@@ -169,6 +169,42 @@
         ]
       },
       "nom": "Copilote"
+    },
+    {
+      "src": "src/entrainement.html",
+      "out": "dist/entrainement.html",
+      "site": "entrainement.html",
+      "nom": "Entraînement",
+      "e2e": {
+        "ready": "#situation",
+        "flows": []
+      },
+      "captures": {
+        "desktop": [
+          {
+            "eval": "Math.random=()=>3/20.3",
+            "wait": 0
+          },
+          {
+            "click": "#accueil .principal"
+          },
+          {
+            "eval": "(()=>{const t=document.querySelector('#texte');for(const x of ['116 000 € par an sur 36 mois, paiement à 30 jours, support standard','112 000 € par an sur 36 mois, paiement à 30 jours, support standard','108 000 € par an sur 36 mois, paiement à 45 jours, support standard','105 000 € par an sur 36 mois, paiement à 45 jours, support standard','103 000 € par an sur 36 mois, paiement à 45 jours, support standard','102 000 € par an sur 36 mois, paiement à 45 jours, support standard']){if(document.querySelector('#reponse').hidden)break;t.value=x;t.dispatchEvent(new Event('input'));document.querySelector('#reponse .principal').click()}if(!document.querySelector('#reponse').hidden)document.querySelector('#accepter').click();scrollTo(0,0)})()"
+          }
+        ],
+        "mobile": [
+          {
+            "eval": "Math.random=()=>3/20.3",
+            "wait": 0
+          },
+          {
+            "click": "#accueil .principal"
+          },
+          {
+            "eval": "(()=>{const t=document.querySelector('#texte');for(const x of ['116 000 € par an sur 36 mois, paiement à 30 jours, support standard','112 000 € par an sur 36 mois, paiement à 30 jours, support standard','108 000 € par an sur 36 mois, paiement à 45 jours, support standard','105 000 € par an sur 36 mois, paiement à 45 jours, support standard','103 000 € par an sur 36 mois, paiement à 45 jours, support standard','102 000 € par an sur 36 mois, paiement à 45 jours, support standard']){if(document.querySelector('#reponse').hidden)break;t.value=x;t.dispatchEvent(new Event('input'));document.querySelector('#reponse .principal').click()}if(!document.querySelector('#reponse').hidden)document.querySelector('#accepter').click();scrollTo(0,0)})()"
+          }
+        ]
+      }
     }
   ],
   "card": {

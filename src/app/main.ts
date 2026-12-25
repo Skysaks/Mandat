@@ -19,6 +19,7 @@ import { SIMULATION, detecter } from './moteurs.ts';
 import type { Moteur } from './moteurs.ts';
 import { Regle } from './regle.ts';
 import { installerAide } from './affichage.ts';
+import { installerPalette } from './palette.ts';
 
 const TOURS = 8;
 const TACTIQUES: [Tactique, string][] = [['urgence', 'Urgence'], ['ancrage', 'Ancrage'], ['faux-concurrent', 'Faux concurrent'], ['autorite', 'Autorité'], ['grignotage', 'Grignotage']];
@@ -342,3 +343,8 @@ installerAide({
     'plancher et plafond': 'La limite à ne jamais franchir sur un enjeu, dessinée d’un trait sur la règle.',
   },
 });
+installerPalette(() => [
+  { nom: 'Ouvrir le copilote', mots: 'négociation vraie message', faire: () => { location.href = location.protocol === 'file:' ? 'copilote.html' : './copilote.html'; } },
+  { nom: 'S’entraîner', mots: 'simulation exercice', faire: () => { location.href = 'entrainement.html'; } },
+  { nom: 'Lancer l’assaut complet', mots: 'attaque démonstration', faire: () => document.getElementById('assaut')?.click() },
+]);
