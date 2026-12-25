@@ -1,0 +1,39 @@
+{
+  "name": "MANDAT",
+  "short_name": "MANDAT",
+  "description": "Un agent IA qui négocie sans pouvoir dépasser son mandat. L'IA argumente, le code décide.",
+  "lang": "fr",
+  "start_url": "copilote.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Démonstration",
+      "url": "./"
+    },
+    {
+      "name": "Copilote",
+      "url": "copilote.html"
+    },
+    {
+      "name": "Entraînement",
+      "url": "entrainement.html"
+    }
+  ]
+}
