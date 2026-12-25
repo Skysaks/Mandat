@@ -4037,6 +4037,7 @@ html.e620 #palette { width: 100vw; margin: 0; max-height: 80dvh; border-radius: 
       c.faire();
     };
     const ouvrir = () => {
+      if (!d.isConnected) return;
       if (d.open) {
         d.close();
         return;

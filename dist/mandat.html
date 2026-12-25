@@ -5185,6 +5185,7 @@ ${premier.content}` }, ...suite], { cache: false });
       c.faire();
     };
     const ouvrir = () => {
+      if (!d.isConnected) return;
       if (d.open) {
         d.close();
         return;

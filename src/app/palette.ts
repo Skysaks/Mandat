@@ -58,7 +58,7 @@ export function installerPalette(commandes: () => Commande[]): void {
     marquer(0);
   };
   const choisir = (k: number) => { const c = l[k]; if (!c) return; d.close(); c.faire(); };
-  const ouvrir = () => { if (d.open) { d.close(); return; } toutes = commandes(); z.value = ""; rendre(); d.showModal(); z.focus(); };
+  const ouvrir = () => { if (!d.isConnected) return; if (d.open) { d.close(); return; } toutes = commandes(); z.value = ""; rendre(); d.showModal(); z.focus(); };
   z.addEventListener("input", rendre);
   z.addEventListener("keydown", (e) => {
     const n = l.length;

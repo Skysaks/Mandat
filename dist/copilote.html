@@ -4143,6 +4143,7 @@ ${signature}` : ""}`;
       c2.faire();
     };
     const ouvrir = () => {
+      if (!d.isConnected) return;
       if (d.open) {
         d.close();
         return;
