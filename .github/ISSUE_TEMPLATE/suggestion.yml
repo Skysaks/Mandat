@@ -1,0 +1,22 @@
+name: Suggérer une amélioration / Suggest an improvement
+description: Un besoin que l'outil ne couvre pas. / A need the tool does not cover.
+title: "[Suggestion] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Quelle situation ? / Which situation?
+      description: Ce que vous essayez de faire, et ce qui vous manque. / What you are trying to do, and what is missing.
+    validations:
+      required: true
+  - type: textarea
+    id: idee
+    attributes:
+      label: Une idée ? / An idea?
+      description: Facultatif, sans code. / Optional, no code please.
+  - type: markdown
+    attributes:
+      value: |
+        En envoyant ce formulaire, vous acceptez que l'auteur utilise librement cette suggestion, sans contrepartie.
+        By submitting this form, you agree that the author may freely use this suggestion, with no obligation.

@@ -1,0 +1,48 @@
+name: Signaler un bug / Report a bug
+description: Quelque chose ne marche pas comme prévu. / Something does not work as expected.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci. N'indiquez **aucune donnée personnelle** ni vrai échange : reproduisez le problème avec un exemple fictif. Une faille de sécurité se signale [en privé](https://github.com/Skysaks/Mandat/security/advisories/new).
+        Thank you. Include **no personal data** and no real exchange: reproduce the problem with a fictional example. Report security issues [privately](https://github.com/Skysaks/Mandat/security/advisories/new).
+  - type: textarea
+    id: constat
+    attributes:
+      label: Que se passe-t-il ? / What happens?
+      description: Ce que vous voyez, et ce que vous attendiez. / What you see, and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Comment le reproduire ? / How to reproduce it?
+      placeholder: |
+        1. Ouvrir… / Open…
+        2. Toucher… / Tap…
+    validations:
+      required: true
+  - type: input
+    id: appareil
+    attributes:
+      label: Appareil et navigateur / Device and browser
+      placeholder: iPhone 17, Safari
+    validations:
+      required: true
+  - type: dropdown
+    id: usage
+    attributes:
+      label: Où ? / Where?
+      options:
+        - En ligne / Online
+        - Fichier téléchargé / Downloaded file
+        - Ligne de commande / Command line
+  - type: checkboxes
+    id: accord
+    attributes:
+      label: Avant d'envoyer / Before sending
+      options:
+        - label: Ce rapport ne contient aucune donnée personnelle. / This report contains no personal data.
+          required: true

@@ -13,10 +13,10 @@ export interface TermeLu {
   sur: boolean;
 }
 
-const UNITE: [RegExp, Unite][] = [[/€|\beur|\$|£/, 'euro'], [/%|pourcent/, 'pourcent'], [/semaine/, 'semaine'], [/mois/, 'mois'], [/jour/, 'jour'], [/heure|^ ?h ?$/, 'heure'], [/\ban(?:s|nees?)?\b/, 'an']];
+const UNITE: [RegExp, Unite][] = [[/€|\beur|\$|£/, 'euro'], [/%|pourcent|per ?cent/, 'pourcent'], [/semaine|week/, 'semaine'], [/mois|month/, 'mois'], [/jour|\bday/, 'jour'], [/heure|hour|^ ?h ?$/, 'heure'], [/\ban(?:s|nees?)?\b|year/, 'an']];
 /** Unité principale et période d'un enjeu : « € / an » → euro par an. */
 function uniteEnjeu(e: Enjeu): { unite: Unite | null; periode: Unite | null; mot: string } {
-  const [tete = '', ...reste] = normaliser(e.unite).split(/\/| par /);
+  const [tete = '', ...reste] = normaliser(e.unite).split(/\/| par | per /);
   const lire = (s: string) => UNITE.find(([rx]) => rx.test(s))?.[1] ?? null;
   return { unite: lire(tete), periode: lire(reste.join(' ')), mot: tete.trim().replace(/s$/, '') };
 }
@@ -28,7 +28,7 @@ function conversion(de: Unite, vers: Unite): number | null {
   return t[`${de}>${vers}`] ?? null;
 }
 
-const ECARTE = /(?:au lieu d\w*|plutot que|pas|jamais|contre|que vos|que les|votre offre (?:de|a)|vous (?:proposez|demandez)|actuellement|aujourd'hui|avant c'etait)\s*(?:de|a|les|vos|la|le)?\s*$/;
+const ECARTE = /(?:au lieu d\w*|plutot que|pas|jamais|contre|que vos|que les|votre offre (?:de|a)|vous (?:proposez|demandez)|actuellement|aujourd'hui|avant c'etait|instead of|rather than|not|never|against|than your|your offer (?:of|at)|you (?:propose|offer|ask(?:ed)? for)|currently|today|it was)\s*(?:de|a|les|vos|la|le|of|at|to|the|your)?\s*$/;
 const racines = (s: string) => normaliser(s).split(/[^a-z0-9]+/).filter((m) => m.length > 3).map((m) => m.replace(/(?:es|s|x|e)$/, ''));
 
 interface Piste { score: number; valeur: number; extrait: string; n: NombreLu; proche: boolean }
@@ -62,7 +62,7 @@ function noter(e: Enjeu, n: NombreLu, t: string): Piste | null {
   return { score, valeur, extrait: t.slice(Math.max(0, n.debut - 28), Math.min(t.length, n.fin + 14)).trim(), n, proche };
 }
 
-const NEGATION = /(?:pas|sans|jamais|ni|au lieu d\w*|plutot que)\s*(?:de|d'|la|le|l'|du|un|une)?\s*(?:[a-z]+ )?$/;
+const NEGATION = /(?:pas|sans|jamais|ni|au lieu d\w*|plutot que|\bnot|\bno|without|never|nor|instead of|rather than)\s*(?:de|d'|la|le|l'|du|un|une|the|an?|any)?\s*(?:[a-z]+ )?$/;
 
 export function lireMessage(enjeux: readonly Enjeu[], texte: string): TermeLu[] {
   const t = normaliser(texte.slice(0, 20_000));

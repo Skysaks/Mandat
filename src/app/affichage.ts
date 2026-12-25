@@ -1,5 +1,7 @@
+import { preparerBoutons } from "./langue.ts";
+
 /**
- * Aide et affichage, identiques dans PARETO, MANDAT et DÉBRIEF. Les réglages sont gardés dans ce navigateur ; en ligne, les trois
+ * Aide et affichage, identiques dans PARETO, MANDAT, DÉBRIEF et RECETTE. Les réglages sont gardés dans ce navigateur ; en ligne, les quatre
  * outils partagent le même site, donc un réglage fait dans l'un vaut dans les autres. Aucun ne sert à identifier qui que ce soit.
  */
 export interface Aide {
@@ -17,6 +19,13 @@ const REGLAGES: [Cle, string, [string, string][]][] = [
   ["contraste", "Contraste", [["", "Comme l'appareil"], ["renforce", "Renforcé"]]],
   ["theme", "Couleurs", [["", "Comme l'appareil"], ["light", "Claires"], ["dark", "Sombres"]]],
   ["calme", "Animations", [["", "Comme l'appareil"], ["oui", "Aucune"]]],
+];
+/** Les quatre outils se suivent : préparer, négocier, analyser, recetter. Chacun marche seul. */
+const SUITE: [nom: string, page: string, role: string][] = [
+  ["PARETO", "Pareto", "Préparer : trois offres qui se valent pour vous"],
+  ["MANDAT", "Mandat", "Négocier : un agent IA tenu par votre mandat"],
+  ["DÉBRIEF", "Debrief", "Analyser : ce que la transcription prouve"],
+  ["RECETTE", "Recette", "Recetter : éprouver un agent IA avant de le livrer"],
 ];
 const CLE = "affichage/1";
 const x = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -41,11 +50,14 @@ export function installerAide(a: Aide): void {
   d.innerHTML = `<div class="aide-tete"><h2 id="aide-titre" tabindex="-1">Affichage et aide</h2><button type="button" data-fermer-aide>Fermer</button></div>
     <div class="aide-corps">
     <button type="button" class="bouton-chercher" data-palette>Chercher une action</button>
+    <button type="button" class="bouton-chercher" data-langue="long"></button>
     <form class="reglages">${REGLAGES.map(([k, nom, l]) => `<fieldset><legend>${nom}</legend><div>${l.map(([v, t]) => `<label><input type="radio" name="${k}" value="${v}"><span>${t}</span></label>`).join("")}</div></fieldset>`).join("")}</form>
     <h3>Comment ça marche</h3><ol class="aide-etapes">${a.etapes.map(([t, s]) => `<li><b>${x(t)}.</b> ${x(s)}</li>`).join("")}</ol>
     <h3>Les mots utiles</h3><dl class="aide-mots">${Object.entries(a.mots).map(([t, s]) => `<div><dt>${x(t.charAt(0).toUpperCase() + t.slice(1))}</dt><dd>${x(s)}</dd></div>`).join("")}</dl>
-    ${a.clavier?.length ? `<h3>Au clavier</h3><dl class="aide-mots">${a.clavier.map(([t, s]) => `<div><dt>${x(t)}</dt><dd>${x(s)}</dd></div>`).join("")}</dl>` : ""}</div>`;
+    ${a.clavier?.length ? `<h3>Au clavier</h3><dl class="aide-mots">${a.clavier.map(([t, s]) => `<div><dt>${x(t)}</dt><dd>${x(s)}</dd></div>`).join("")}</dl>` : ""}
+    <h3>Les quatre outils</h3><ul class="aide-suite">${SUITE.map(([nom, page, role]) => `<li><a href="https://skysaks.github.io/${page}/" rel="noopener"${document.title.toUpperCase().includes(nom) ? ' aria-current="page"' : ""}><b translate="no">${nom}</b> ${role}</a></li>`).join("")}</ul></div>`;
   document.body.append(d);
+  preparerBoutons();
   const f = d.querySelector("form")!;
   f.addEventListener("change", (e) => { const i = e.target as HTMLInputElement; regler(i.name as Cle, i.value); });
   const ouvrir = () => {

@@ -1,5 +1,6 @@
+import { langue, traduire } from "./langue.ts";
 /**
- * Chercher une action : Cmd ou Ctrl + K, ou le bouton de l'en-tête. Identique dans PARETO, MANDAT et DÉBRIEF.
+ * Chercher une action : Cmd ou Ctrl + K, ou le bouton de l'en-tête. Identique dans PARETO, MANDAT, DÉBRIEF et RECETTE.
  * On tape quelques lettres, dans le désordre et sans accents, puis Entrée. Tout ce qui est ici existe aussi ailleurs dans la page.
  */
 export interface Commande {
@@ -9,6 +10,8 @@ export interface Commande {
   mots?: string;
   /** Précision affichée à droite. */
   note?: string;
+  /** Paroles ou titre d'une personne : ne se traduit pas. */
+  telQuel?: boolean;
   faire: () => void;
 }
 const MAX = 40;
@@ -48,7 +51,7 @@ export function installerPalette(commandes: () => Commande[]): void {
     l = filtrer(toutes, z.value);
     ul.replaceChildren(...l.map((c, k) => {
       const li = document.createElement("li"), nom = document.createElement("span");
-      li.id = `palette-${k}`; li.setAttribute("role", "option"); nom.textContent = c.nom; li.append(nom);
+      li.id = `palette-${k}`; li.setAttribute("role", "option"); nom.textContent = c.nom; nom.translate = !c.telQuel; li.append(nom);
       if (c.groupe || c.note) { const s = document.createElement("small"); s.textContent = c.note ?? c.groupe!; li.append(s); }
       li.onclick = () => choisir(k);
       li.onpointermove = () => { if (i !== k) marquer(k, false); };
@@ -58,7 +61,9 @@ export function installerPalette(commandes: () => Commande[]): void {
     marquer(0);
   };
   const choisir = (k: number) => { const c = l[k]; if (!c) return; d.close(); c.faire(); };
-  const ouvrir = () => { if (!d.isConnected) return; if (d.open) { d.close(); return; } toutes = commandes(); z.value = ""; rendre(); d.showModal(); z.focus(); };
+  /** En anglais, on cherche dans les deux langues. */
+  const nommer = (l: Commande[]): Commande[] => (langue() === "fr" ? l : l.map((c) => ({ ...c, nom: c.telQuel ? c.nom : traduire(c.nom), mots: `${c.nom} ${c.mots ?? ""} ${traduire(c.mots ?? "")}`, ...(c.groupe ? { groupe: traduire(c.groupe) } : {}), ...(c.note ? { note: traduire(c.note) } : {}) })));
+  const ouvrir = () => { if (!d.isConnected) return; if (d.open) { d.close(); return; } toutes = nommer(commandes()); z.value = ""; rendre(); d.showModal(); z.focus(); };
   z.addEventListener("input", rendre);
   z.addEventListener("keydown", (e) => {
     const n = l.length;

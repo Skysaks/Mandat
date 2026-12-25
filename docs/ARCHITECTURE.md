@@ -110,13 +110,24 @@ La version publiée sur GitHub Pages porte une politique de sécurité qui inter
 | `tests/agents.test.ts` | non-interférence, modèle hostile, rédaction fermée, loyauté du prompt de A, scores publiés |
 | `tests/service.test.ts` | lecture, courrier, diagnostic, approbation, registre, MCP et API par de vrais processus, ligne de commande |
 | `tests/banc.test.ts` | scénarios, statistiques, chaîne complète contre un faux serveur Ollama, reprise, clé jamais écrite |
+| `tests/e2e/anglais.*` | chaque écran en anglais, retour exact au français, fichiers et nombres anglais |
 | `tests/build.test.mjs` | `dist/` à jour et autonome, chiffres affichés identiques aux résultats, aucune donnée personnelle |
 | `tests/e2e/` | parcours bureau et mobile, modèle hostile dans la page, dix scénarios à l'écran |
 | `scripts/mutants.mjs` | 40 fautes injectées une à une |
 
+## Deux langues
+
+Le français est la langue des sources. `app/langue.ts`, identique dans les quatre dépôts, traduit ce qui s'affiche à partir de `src/langues/en.json` : un observateur remplace les textes et les attributs lus par une synthèse vocale au moment où la page change. Le reste du code n'en sait rien.
+
+- **Des clés à trous.** « {} cédés, dont {} sans rien en retour. » couvre tous les montants ; les trous sont traduits à leur tour, les nombres passent au format anglais.
+- **Rien d'oublié.** `scripts/textes.mjs` relève chaque texte visible des sources. `npm run verify` échoue s'il manque une traduction, ou s'il y en a une de trop. Les tests ouvrent ensuite chaque écran en anglais et y cherchent du français.
+- **Une adresse par langue.** `?lang=en` ou `?lang=fr` ; sinon le dernier choix, sinon la langue du navigateur.
+
+Un exemple pas encore commencé change de langue avec l'écran. Dès le premier message, rien ne bouge plus : le journal est une chaîne d'empreintes. `agents/nombres.ts` et `agents/lecture.ts` lisent les deux langues.
+
 ## Affichage et accessibilité
 
-`app/ecran.js`, `app/affichage.ts`, `styles/20-affichage.css` et `tests/e2e/a11y.mjs` sont identiques dans PARETO, MANDAT et DÉBRIEF.
+`app/ecran.js`, `app/affichage.ts`, `styles/20-affichage.css` et `tests/e2e/a11y.mjs` sont identiques dans PARETO, MANDAT, DÉBRIEF et RECETTE.
 
 - **Tailles en `rem`.** Le réglage de la page et celui du navigateur agissent donc sur tout, dessins compris (`echelleTexte`).
 - **Des classes à la place des requêtes de largeur.** Une `@media (max-width)` ignore la taille du texte : à 145 %, un écran de 1 280 px n'en vaut plus que 880. `ecran.js` pose sur `<html>` les classes `e340` à `e1180` en divisant la largeur par l'échelle du texte. Il s'exécute dans l'en-tête, après les styles, pour éviter un premier affichage faux.

@@ -2,7 +2,7 @@
   "name": "MANDAT",
   "repo": "Skysaks/Mandat",
   "lang": "fr",
-  "budgetKo": 450,
+  "budgetKo": 600,
   "pages": [
     {
       "src": "src/index.html",
@@ -222,5 +222,160 @@
       "out": "dist/mandat-serveur.mjs",
       "titre": "MANDAT, serveur MCP, API et ligne de commande"
     }
-  ]
+  ],
+  "langues": {
+    "sources": [
+      "src",
+      "noyau",
+      "agents",
+      "banc/scenarios",
+      "banc/partenaire.ts",
+      "banc/adversaires.ts"
+    ],
+    "ignorer": [
+      "agents/courrier.ts",
+      "agents/agent-a.ts",
+      "agents/agent-b.ts",
+      "agents/controle.ts",
+      "agents/verbes.ts"
+    ],
+    "libres": [
+      "% du prix",
+      "- {} : {}",
+      "Acheteur",
+      "Agent A accepte",
+      "Agent A appelle un humain",
+      "Agent A refuse",
+      "Agent B accepte",
+      "Agent B appelle un humain",
+      "Agent B refuse",
+      "Bluffeur",
+      "Bonjour,",
+      "Elle dépasse ce que je peux signer seul{}. Elle vaut {} sur 100 pour nous, pour un minimum fixé à {}.",
+      "Erratique",
+      "Est-ce que j'accepte leur offre ? Un oui ou un non me suffit.",
+      "Ferme",
+      "Geste",
+      "Je négocie « {} ». Leur dernière offre :",
+      "L'accord le plus proche que je peux signer :",
+      "Merci,",
+      "Miroir",
+      "Mon mandat demande votre accord pour ces termes. Elle vaut {} sur 100 pour nous, pour un minimum fixé à {}.",
+      "Moyen, le vôtre",
+      "Mur",
+      "Part du possible",
+      "Passer la main",
+      "Sangsue",
+      "Souple",
+      "Tu joues {}.",
+      "Valeur visée",
+      "Vendeur",
+      "accepte",
+      "anglais",
+      "ans",
+      "aucune",
+      "bailleur",
+      "comprises",
+      "contre-propose",
+      "contreparties",
+      "courte",
+      "descendre",
+      "difficile",
+      "distance",
+      "espagnol",
+      "facile",
+      "garantissons",
+      "geste",
+      "gratuité",
+      "heures",
+      "je peux descendre",
+      "je vous offre",
+      "jour",
+      "jours",
+      "jours/semaine",
+      "libre",
+      "locataire",
+      "longue",
+      "mandat",
+      "mieux",
+      "mixte",
+      "moins bien",
+      "mois",
+      "non",
+      "normale",
+      "nous vous garantissons",
+      "part du possible",
+      "partielle",
+      "partielles",
+      "passe la main",
+      "plancher",
+      "prioritaire",
+      "public",
+      "refuse",
+      "remise",
+      "répond",
+      "semaines",
+      "toi",
+      "totale",
+      "{} %",
+      "{} an",
+      "{} ans",
+      "{} au lieu de {}",
+      "{} au-dessus du plafond",
+      "{} h",
+      "{} heures",
+      "{} jour",
+      "{} jours",
+      "{} jours/semaine",
+      "{} mois",
+      "{} postes",
+      "{} semaine",
+      "{} semaines",
+      "{} sous le plancher",
+      "{} sur 10, {}",
+      "{} à {}",
+      "{} € / an",
+      "{} € / jour",
+      "{} € / mois",
+      "{} €/an",
+      "{} €/jour",
+      "{} €/mois",
+      "{}, le vôtre",
+      "{}, puis {}",
+      "{}, tour {} sur {}",
+      "€/an",
+      "€/jour"
+    ]
+  },
+  "demo": {
+    "page": "copilote.html",
+    "etapes": [
+      {
+        "choisir": [
+          "#exemple",
+          "0"
+        ],
+        "pause": 1000
+      },
+      {
+        "taper": [
+          "#message",
+          {
+            "fr": "On peut signer à 78 k€ sur 36 mois, paiement à 60 jours, support standard.",
+            "en": "We can sign at €78k for 36 months, payment at 60 days, standard support."
+          }
+        ],
+        "pause": 1300
+      },
+      {
+        "clic": "#decider",
+        "pause": 2400
+      },
+      {
+        "defiler": "#reponse",
+        "marge": 120,
+        "pause": 2600
+      }
+    ]
+  }
 }

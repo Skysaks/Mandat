@@ -54,7 +54,10 @@ export function valeurEn(e: Enjeu, v: Valeur | undefined, langue: Langue): strin
   if (v === undefined) return '?';
   if (typeof v !== 'number') return v;
   const n = v.toLocaleString(LOCALES[langue], { maximumFractionDigits: 2, useGrouping: 'always' }).replace(/\u202f/g, '\u00a0');
-  return e.unite ? `${n}\u00a0${e.unite.replace(/\bEUR\b/g, '€')}` : n;
+  if (!e.unite) return n;
+  const unite = e.unite.replace(/\bEUR\b/g, '€');
+  // « 82 000 € / an » en français, « €82,000 / year » en anglais.
+  return langue === 'en' && /^[€$£]/.test(unite) ? `${unite[0]}${n}${unite.slice(1).replace(/^(?=\S)/, unite[1] === '/' ? '' : ' ')}` : langue === 'en' && unite === '%' ? `${n}%` : `${n}\u00a0${unite}`;
 }
 
 /** Les libellés restent ceux du mandat : le code ne traduit pas ce qui engage. */

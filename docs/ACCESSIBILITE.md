@@ -53,6 +53,5 @@ npx playwright test accessibilite
 
 - Essais avec VoiceOver (macOS, iOS), NVDA et TalkBack.
 - Essais avec des personnes concernées.
-- L'interface n'existe qu'en français.
 
 Un obstacle ? Ouvrez une [issue](https://github.com/Skysaks/Mandat/issues) en indiquant l'appareil, le navigateur et l'aide technique utilisés, sans donnée confidentielle.

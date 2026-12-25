@@ -1,6 +1,7 @@
-// Contrôles avant publication : fichiers autonomes et confidentialité.
+// Contrôles avant publication : fichiers autonomes, confidentialité, et une traduction anglaise pour chaque texte visible.
 //   node scripts/verify.mjs
 import { buildAll, externalResources, privacyFindings, config } from './lib.mjs';
+import { ecarts } from './textes.mjs';
 
 let problems = 0;
 for (const page of buildAll()) {
@@ -15,4 +16,7 @@ for (const page of buildAll()) {
 const priv = privacyFindings();
 if (priv.length) { problems += priv.length; console.error(`✗ confidentialité :\n  ${priv.join('\n  ')}`); }
 else console.log('✓ confidentialité : aucune adresse, aucun jeton, aucun lien privé');
+const { total, manque, trop } = ecarts();
+if (manque.length || trop.length) { problems += manque.length + trop.length; console.error(`✗ anglais : ${manque.length} texte(s) sans traduction, ${trop.length} traduction(s) inutile(s). Détail : node scripts/textes.mjs --check`); }
+else console.log(`✓ anglais : ${total} textes, tous traduits`);
 process.exit(problems ? 1 : 0);

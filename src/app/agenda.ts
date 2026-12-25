@@ -14,9 +14,9 @@ function plier(l: string): string {
   for (const c of l) { const t = new TextEncoder().encode(c).length; if (n + t > 74) { r.push(s); s = ' '; n = 1; } s += c; n += t; }
   return [...r, s].join('\r\n');
 }
-export function rappel(titre: string, quand: Date, id: string, maintenant = new Date()): string {
+export function rappel(titre: string, quand: Date, id: string, maintenant = new Date(), dire: (s: string) => string = (s) => s): string {
   const fin = new Date(quand.getTime() + 15 * 60_000);
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Florian Iglesias//MANDAT//FR', 'BEGIN:VEVENT', `UID:${id}-${quand.getTime()}@mandat`,
-    `DTSTAMP:${maintenant.toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART:${locale(quand)}`, `DTEND:${locale(fin)}`, `SUMMARY:${texte(`Relancer : ${titre}`)}`,
-    'DESCRIPTION:Sans réponse d’ici là\\, la relance est prête dans le copilote.', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${texte(`Relancer : ${titre}`)}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map(plier).join('\r\n') + '\r\n';
+    `DTSTAMP:${maintenant.toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART:${locale(quand)}`, `DTEND:${locale(fin)}`, `SUMMARY:${texte(dire(`Relancer : ${titre}`))}`,
+    `DESCRIPTION:${texte(dire('Sans réponse d’ici là, la relance est prête dans le copilote.'))}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${texte(dire(`Relancer : ${titre}`))}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map(plier).join('\r\n') + '\r\n';
 }

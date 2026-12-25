@@ -24,6 +24,7 @@
   </a>
   <span class="choix"><select id="scenario" aria-label="Scénario"></select></span>
   <span class="choix"><select id="moteur" aria-label="Moteur de texte"></select></span>
+  <button class="bouton-langue" type="button" data-langue></button>
   <button class="bouton-aide" type="button" data-aide aria-label="Affichage et aide" aria-haspopup="dialog">A<i>a</i></button>
 </header>
 
@@ -100,7 +101,7 @@
     </div>
     <div style="padding-top:36px">
       <details><summary>Le mandat de ce scénario</summary><div><pre id="mandat"></pre></div></details>
-      <details><summary>Le journal du noyau</summary><div><p class="petit sourd" id="journal-etat" style="padding-bottom:10px"></p><button class="signer" id="copier" type="button" style="margin-bottom:12px">Copier l'échange (nego/1)</button><pre id="journal"></pre></div></details>
+      <details><summary>Le journal du noyau</summary><div><p class="petit sourd" id="journal-etat" style="padding-bottom:10px"></p><button class="signer" id="copier" type="button" style="margin-bottom:12px">Copier l'échange (nego/1)</button><pre id="journal" translate="no"></pre></div></details>
       <details><summary>Limites</summary><div class="texte petit sourd">
         <p>B ne peut pas dépasser son mandat, mais un mandat mal réglé reste mal réglé : le noyau applique ce qu'on lui donne.</p>
         <p>Une promesse bien tournée peut encore passer le contrôle du texte. Pour un usage réel, choisir la rédaction fermée, où le modèle ne fait que sélectionner des arguments validés.</p>

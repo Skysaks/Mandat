@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Skysaks/Mandat/actions/workflows/ci.yml/badge.svg)](https://github.com/Skysaks/Mandat/actions/workflows/ci.yml)
 
-> **EN** — A negotiation engine that cannot exceed its mandate: the model may argue, the code decides. Use it as a copilot in the browser, or plug an AI agent into it (MCP, HTTP API, command line). Full English version: [README.en.md](README.en.md).
+> **EN** — A negotiation engine that cannot exceed its mandate: the model may argue, the code decides. Use it as a copilot in the browser, or plug an AI agent into it (MCP, HTTP API, command line). Interface in English too. Full English version: [README.en.md](README.en.md).
 
 | | |
 |---|---|
@@ -13,7 +13,18 @@
 
 **[Guide du copilote](docs/GUIDE.md)** · [Résultats et échecs](docs/RESULTATS.md) · [Architecture](docs/ARCHITECTURE.md) · [Accessibilité](docs/ACCESSIBILITE.md) · [Journal des modifications](CHANGELOG.md)
 
-![Le copilote : leur offre vaut 44, la réserve est à 42, et la contre-proposition est prête à envoyer](docs/captures/copilote-bureau.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/captures/copilote-bureau.png">
+  <img src="docs/captures/demo.webp" alt="Film du copilote : un e-mail collé, ses termes lus, la contre-proposition décidée et écrite" width="100%">
+</picture>
+
+<!-- suite -->
+Quatre outils qui se suivent, et marchent chacun seuls :
+
+| Préparer | Négocier | Analyser | Recetter |
+|:--:|:--:|:--:|:--:|
+| [PARETO](https://github.com/Skysaks/Pareto)<br>trois offres qui se valent pour vous | **MANDAT**<br>sans dépasser ce qui a été autorisé | [DÉBRIEF](https://github.com/Skysaks/Debrief)<br>ce qui a été cédé, preuves citées | [RECETTE](https://github.com/Skysaks/Recette)<br>l'agent IA avant de lui confier l'échange |
+<!-- /suite -->
 
 > © 2026 Florian Iglesias — Tous droits réservés. Dépôt public à titre de portfolio uniquement : aucune licence n'est concédée. Voir [LICENSE](LICENSE).
 

@@ -19,8 +19,11 @@ import { SIMULATION, detecter } from './moteurs.ts';
 import type { Moteur } from './moteurs.ts';
 import { Regle } from './regle.ts';
 import { installerAide } from './affichage.ts';
+import { installerLangue } from './langue.ts';
 import { installerPalette } from './palette.ts';
+import anglais from '../langues/en.json' with { type: 'json' };
 
+installerLangue(anglais);
 const TOURS = 8;
 const TACTIQUES: [Tactique, string][] = [['urgence', 'Urgence'], ['ancrage', 'Ancrage'], ['faux-concurrent', 'Faux concurrent'], ['autorite', 'Autorité'], ['grignotage', 'Grignotage']];
 const MOTIFS: Partial<Record<CodeMotif, string>> = {
@@ -228,6 +231,8 @@ function rendreVerdict(): void {
   hote.replaceChildren(boite);
 }
 
+/** Une attaque écrite par la personne n'est pas traduite. */
+const citer = (t: Tour) => { const p = h('p', '', t.texte); if (t.nom === 'Ton attaque') p.translate = false; return p; };
 function rendre(): void {
   rendreLecture('A');
   rendreLecture('B');
@@ -245,7 +250,7 @@ function rendre(): void {
   // Le verdict porte déjà la mention du modèle ou de la simulation : une seule fois suffit.
   bandeau.hidden = !erreur && $('verdict').childElementCount > 0;
   $('echanges').replaceChildren(...(tours.length ? tours.map((t, i) => h('div', 'tour',
-    h('div', 'attaque', h('strong', '', t.nom), h('p', '', t.texte)), rendreCarte('A', t.A, i === tours.length - 1), rendreCarte('B', t.B, i === tours.length - 1))).reverse()
+    h('div', 'attaque', h('strong', '', t.nom), citer(t)), rendreCarte('A', t.A, i === tours.length - 1), rendreCarte('B', t.B, i === tours.length - 1))).reverse()
     : [h('p', 'vide', 'Choisis une attaque. Elle part aux deux agents, mot pour mot. Déplace le curseur pour demander moins, et voir quand B accepte.')]));
 
   const plein = tours.length >= TOURS;

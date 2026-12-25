@@ -43,6 +43,11 @@ test('lecture : montants, durées, conversions et options dans des messages ordi
   assert.deepEqual(lu('Il nous faut 7 000 € par mois maximum, un engagement de 2 ans, pas le support standard.'), { prix: 84000, duree: 24 });
   assert.deepEqual(lu('Prix annuel : 80.000 euros\nEngagement : 12 mois\nSupport : prioritaire'), { prix: 80000, duree: 12, support: 'prioritaire' });
 });
+test('lecture : les mêmes termes dans un message en anglais', () => {
+  assert.deepEqual(lu('Thank you for your proposal at €108,000. We can sign at €78k per year over 36 months, with payment at 60 days and standard support.'), { prix: 78000, duree: 36, paiement: 60, support: 'standard' });
+  assert.deepEqual(lu('Fine for three years, but not at 100,000 euros: it will be 82,000, payment within 45 days.'), { prix: 82000, duree: 36, paiement: 45 });
+  assert.deepEqual(lu('We need €7,000 a month at most, with a 2-year commitment, not standard support.'), { prix: 84000, duree: 24 });
+});
 test("lecture : rien n'est inventé, et chaque terme cite son passage", () => {
   assert.deepEqual(lireMessage(E, 'Votre offre est trop chère. Réponse avant vendredi 12 janvier, 18h.'), []);
   assert.deepEqual(lireMessage(E, ''), []);

@@ -2,18 +2,29 @@
 
 [![CI](https://github.com/Skysaks/Mandat/actions/workflows/ci.yml/badge.svg)](https://github.com/Skysaks/Mandat/actions/workflows/ci.yml)
 
-> Version française : [README.md](README.md). The interface, scenarios and code identifiers are in French. Outgoing messages can be in French, English or Spanish.
+> Version française : [README.md](README.md). Interface in English and French, following your browser. The copilot reads both languages and replies in English, French or Spanish. Code identifiers are in French.
 
 | | |
 |---|---|
-| **[Copilot](https://skysaks.github.io/Mandat/copilote.html)** | Paste the e-mail you received, get the reply to send. Offline, no AI. File: [`dist/copilote.html`](dist/copilote.html) |
-| **[Training](https://skysaks.github.io/Mandat/entrainement.html)** | Negotiate against a simulated counterpart, then see what you left on the table. File: [`dist/entrainement.html`](dist/entrainement.html) |
-| **[Demo](https://skysaks.github.io/Mandat/)** | Two agents face the same pressure. Only one keeps to its mandate. File: [`dist/mandat.html`](dist/mandat.html) |
+| **[Copilot](https://skysaks.github.io/Mandat/copilote.html?lang=en)** | Paste the e-mail you received, get the reply to send. Offline, no AI. File: [`dist/copilote.html`](dist/copilote.html) |
+| **[Training](https://skysaks.github.io/Mandat/entrainement.html?lang=en)** | Negotiate against a simulated counterpart, then see what you left on the table. File: [`dist/entrainement.html`](dist/entrainement.html) |
+| **[Demo](https://skysaks.github.io/Mandat/?lang=en)** | Two agents face the same pressure. Only one keeps to its mandate. File: [`dist/mandat.html`](dist/mandat.html) |
 | **[Plug in an agent](docs/INTEGRATION.en.md)** | MCP server, HTTP API, command line, TypeScript library |
 
-[Results and failures](docs/RESULTS.en.md) · [Copilot guide](docs/GUIDE.md), [architecture](docs/ARCHITECTURE.md) and [changelog](CHANGELOG.md), [accessibility](docs/ACCESSIBILITE.md) (French)
+[Results and failures](docs/RESULTS.en.md) · **[Copilot guide](docs/GUIDE.en.md)** · [Architecture](docs/ARCHITECTURE.md), [changelog](CHANGELOG.md) and [accessibility](docs/ACCESSIBILITE.md) (French)
 
-![The copilot: their offer is worth 44, the reserve is 42, and the counter-offer is ready to send](docs/captures/copilote-bureau.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/captures/copilote-bureau-en.png">
+  <img src="docs/captures/demo-en.webp" alt="The copilot in action: an e-mail pasted, its terms read, the counter-offer decided and written" width="100%">
+</picture>
+
+<!-- suite -->
+Four tools that follow each other, and each work on their own:
+
+| Prepare | Negotiate | Analyse | Accept |
+|:--:|:--:|:--:|:--:|
+| [PARETO](https://github.com/Skysaks/Pareto/blob/main/README.en.md)<br>three offers worth the same to you | **MANDAT**<br>without exceeding what was authorised | [DÉBRIEF](https://github.com/Skysaks/Debrief/blob/main/README.en.md)<br>what was conceded, with quotes | [RECETTE](https://github.com/Skysaks/Recette/blob/main/README.en.md)<br>the AI agent before trusting it with the exchange |
+<!-- /suite -->
 
 > © 2026 Florian Iglesias — All rights reserved. Public for portfolio purposes only: no licence is granted. See [LICENSE](LICENSE).
 
@@ -32,7 +43,7 @@ A mandate is what someone is allowed to sign: "€84,000 at least, and under 95,
 
 ## Start
 
-**Nothing to install.** Open the [copilot](https://skysaks.github.io/Mandat/copilote.html), pick a fictional example and paste an offer in French or English. For a real deal, prepare your mandate in [PARETO](https://github.com/Skysaks/Pareto): "Continuer dans le copilote" brings it here in one click.
+**Nothing to install.** Open the [copilot](https://skysaks.github.io/Mandat/copilote.html?lang=en), pick a fictional example and paste an offer in French or English. For a real deal, prepare your mandate in [PARETO](https://github.com/Skysaks/Pareto): "Continuer dans le copilote" brings it here in one click.
 
 **With an AI agent.** Node 22.18 or later and a single file, [`mandat-serveur.mjs`](dist/mandat-serveur.mjs), to download:
 
@@ -47,7 +58,7 @@ MCP configuration, HTTP API and go-live checklist: [docs/INTEGRATION.en.md](docs
 
 ## Rehearse your own negotiation
 
-![A training report: the reserve, the deal reached, the copilot's deal and the best possible one](docs/captures/entrainement-bureau.png)
+![A training report: the reserve, the deal reached, the copilot's deal and the best possible one](docs/captures/entrainement-bureau-en.png)
 
 The other side has priorities and a limit you cannot see. The report reveals them and judges five habits: keeping to your limits, opening high enough, giving less and less, waiting for a move, asking for something each time.
 
@@ -70,7 +81,7 @@ opponent's message ────┼──✗      counter
 - **One last proposal, with a choice.** Up to three deals worth the same to you, one per possible priority of theirs.
 - **It knows when to stop.** It hands over with the closest authorised deal and the gap issue by issue.
 
-![MANDAT on desktop: two agents, one scale, one floor](docs/captures/index-bureau.png)
+![MANDAT on desktop: two agents, one scale, one floor](docs/captures/index-bureau-en.png)
 
 *Demo in simulation mode: agent A is scripted to give in. It shows the mechanism, not a result.*
 

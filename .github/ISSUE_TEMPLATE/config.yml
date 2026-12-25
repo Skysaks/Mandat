@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Faille de sécurité / Security issue
+    url: https://github.com/Skysaks/Mandat/security/advisories/new
+    about: En privé, jamais en issue publique. / Privately, never in a public issue.
+  - name: Guide d'utilisation / User guide
+    url: https://github.com/Skysaks/Mandat/blob/main/docs/GUIDE.en.md
+    about: La réponse y est peut-être déjà. / The answer may already be there.

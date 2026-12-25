@@ -1,5 +1,7 @@
 # Guide du copilote
 
+English version: [GUIDE.en.md](GUIDE.en.md). L'outil existe en français et en anglais : bouton **EN** en haut, ou dans **Aa** sur téléphone.
+
 Pour négocier soi-même par e-mail, par messagerie ou au téléphone, sans jamais sortir de ce qui a été décidé à froid.
 
 [Ouvrir le copilote](https://skysaks.github.io/Mandat/copilote.html), ou télécharger [`dist/copilote.html`](../dist/copilote.html) et l'ouvrir hors ligne.

@@ -1,6 +1,7 @@
 // Chaque écran, dans trois modes d'affichage, puis au clavier seul.
 import { test, expect } from '@playwright/test';
 import { controlerPages, parcourirAuClavier } from './a11y.mjs';
+import { controlerAnglais } from './anglais.mjs';
 
 const page_ = (n) => new URL(`../../dist/${n}.html`, import.meta.url).href;
 const COPILOTE = page_('copilote');
@@ -11,7 +12,7 @@ const ENTRAINEMENT = page_('entrainement');
 const sansHasard = (p) => p.evaluate(() => { Math.random = () => 0.42; });
 const jouer = async (p) => { await sansHasard(p); await p.click('#accueil .principal'); await p.fill('#texte', '118 000 € par an sur 36 mois, paiement à 30 jours, support standard'); await p.click('#reponse .principal'); await p.fill('#terme-prix', '60000'); };
 
-controlerPages({
+const ETATS = {
   'entraînement, choix': { url: ENTRAINEMENT },
   'entraînement, échange': { url: ENTRAINEMENT, faire: jouer },
   'entraînement, bilan': { url: ENTRAINEMENT, faire: async (p) => { await jouer(p); await p.click('#accepter'); } },
@@ -28,7 +29,9 @@ controlerPages({
   'copilote, définition': { url: COPILOTE, faire: async (p) => { await exemple(p); await p.click('aside .mot'); } },
   'démonstration': { url: page_('mandat') },
   'démonstration, après une attaque': { url: page_('mandat'), faire: async (p) => { await p.click('#tactiques button >> nth=0'); await p.waitForTimeout(800); await p.click('[aria-controls=libre]'); } },
-});
+};
+controlerPages(ETATS);
+controlerAnglais(ETATS);
 
 test('copilote au clavier seul : du mandat à la réponse, puis à l’accord', async ({ page }) => {
   await page.goto(COPILOTE);

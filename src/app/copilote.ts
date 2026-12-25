@@ -7,7 +7,6 @@ import { lireNombres } from '../../agents/nombres.ts';
 import { direTermes, ecrireValeur } from '../../agents/textes.ts';
 import { essayerMandat } from '../../banc/partenaire.ts';
 import type { Essai } from '../../banc/partenaire.ts';
-import { SCENARIOS } from '../../banc/scenarios/index.ts';
 import { rapprocher } from '../../noyau/decision.ts';
 import { diagnostiquer, partieParDefaut } from '../../noyau/diagnostic.ts';
 import type { Diagnostic } from '../../noyau/diagnostic.ts';
@@ -17,7 +16,10 @@ import { Session, exporterDossier, rendrePublique, verifierJournal } from '../..
 import { calme, installerAide } from './affichage.ts';
 import { dansJoursOuvres, rappel } from './agenda.ts';
 import { $, annoncer, bouton, h } from './dom.ts';
+import { exemples, traduireExemple } from './exemples.ts';
+import { installerLangue, langue as langueEcran, traduire, traduireLignes, traduireNom, traduireTableau } from './langue.ts';
 import { installerPalette } from './palette.ts';
+import anglais from '../langues/en.json' with { type: 'json' };
 import { remettre, reprendre } from './passage.ts';
 import type { CodeMotif, Decision, Dossier, Enjeu, EntreeJournal, Politique, Termes, Valeur } from '../../noyau/types.ts';
 
@@ -27,6 +29,7 @@ interface Derogation { accordee: boolean; termes: Termes; qui: string; le: strin
 const CLE = 'mandat/copilote', MAX = 30, ADVERSAIRE = 'autre-partie', SCHEMA = 'mandat/copilote-1';
 
 
+installerLangue(anglais);
 /** Langue des messages : un seul champ, posé à côté de la réponse à chaque rendu. */
 const langue = document.createElement('select');
 langue.id = 'langue';
@@ -73,7 +76,7 @@ function commencer(x: Dossiers): void {
   scrollTo(0, 0);
   $('titre').focus({ preventScroll: true });
 }
-const neuf = (titre: string, dossier: Dossier, partie = partieParDefaut(dossier), politique: Partial<Politique> = {}, langue: Langue = 'fr'): Dossiers =>
+const neuf = (titre: string, dossier: Dossier, partie = partieParDefaut(dossier), politique: Partial<Politique> = {}, langue: Langue = langueEcran()): Dossiers =>
   ({ id: `n-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`, titre, partie, dossier: { ...dossier, coups: [] }, politique, langue, journal: [], date: '' });
 
 function ouvrirFichier(texte: string, nom: string): void {
@@ -81,7 +84,7 @@ function ouvrirFichier(texte: string, nom: string): void {
   try { v = JSON.parse(texte) as Record<string, unknown>; } catch { throw new Error('Ce fichier est illisible.'); }
   const titre = nom.replace(/(-confidentiel)?(\.nego|\.approuve)*\.json$/i, '').slice(0, 90);
   if (v?.schema === 'nego/1') return commencer(neuf(titre, v as unknown as Dossier));
-  if (v?.schema === 'mandat/mission-1') { const k = v.cadre as { titre?: string; langue?: Langue } | undefined; return commencer(neuf(k?.titre ?? titre, v.dossier as Dossier, v.partie as string, (v.politique ?? {}) as Partial<Politique>, k?.langue && Object.hasOwn(LANGUES, k.langue) ? k.langue : 'fr')); }
+  if (v?.schema === 'mandat/mission-1') { const k = v.cadre as { titre?: string; langue?: Langue } | undefined; return commencer(neuf(k?.titre ?? titre, v.dossier as Dossier, v.partie as string, (v.politique ?? {}) as Partial<Politique>, k?.langue && Object.hasOwn(LANGUES, k.langue) ? k.langue : langueEcran())); }
   if (v?.schema === SCHEMA && estDossiers(v.negociation)) return commencer({ ...v.negociation, langue: Object.hasOwn(LANGUES, v.negociation.langue) ? v.negociation.langue : 'fr' });
   throw new Error('Fichier non reconnu. Attendu : un mandat exporté par PARETO, une mission MANDAT ou une négociation enregistrée ici.');
 }
@@ -222,11 +225,11 @@ function demanderDerogation(j: EntreeJournal): HTMLElement {
   const u = Math.round(j.utilite_offre ?? 0), reserve = Math.round(mandat.position.reserve);
   const texte = `Bonjour,\n\nJe négocie « ${c!.titre} ». Leur dernière offre :\n${liste(offre)}\n\n${j.decision.motif.code === 'VALIDATION_REQUISE' ? 'Mon mandat demande votre accord pour ces termes.' : `Elle dépasse ce que je peux signer seul${hors.length ? ` (${[...new Set(hors)].join(', ')})` : ''}.`} Elle vaut ${u} sur 100 pour nous, pour un minimum fixé à ${reserve}.${r?.ecarts.length ? `\n\nL'accord le plus proche que je peux signer :\n${liste(r.termes)}` : ''}\n\nEst-ce que j'accepte leur offre ? Un oui ou un non me suffit.\n\nMerci,`;
   const t = h('textarea') as HTMLTextAreaElement, qui = h('input') as HTMLInputElement, nom = h('label', '', 'Message pour votre responsable') as HTMLLabelElement, l = h('label', '', 'Qui a répondu ?', qui) as HTMLLabelElement;
-  t.id = 'derogation'; t.rows = 9; t.value = texte; nom.htmlFor = t.id;
+  t.id = 'derogation'; t.rows = 9; t.value = traduireLignes(texte); nom.htmlFor = t.id;
   qui.maxLength = 60; qui.autocomplete = 'off';
   const repondre = (accordee: boolean) => { c = { ...c!, derogation: { accordee, termes: offre, qui: qui.value.trim(), le: new Date().toISOString() } }; brouillon = redigerDerniere(); garder(); rendre(); $('decision-titre').focus(); };
   const mail = h('a', 'rond', 'Envoyer par e-mail') as HTMLAnchorElement;
-  mail.href = 'mailto:'; mail.onclick = () => { mail.href = `mailto:?subject=${encodeURIComponent(`Accord à valider : ${c!.titre}`)}&body=${encodeURIComponent(t.value)}`; };
+  mail.href = 'mailto:'; mail.onclick = () => { mail.href = `mailto:?subject=${encodeURIComponent(traduire(`Accord à valider : ${c!.titre}`))}&body=${encodeURIComponent(t.value)}`; };
   const refusee = c!.derogation && !c!.derogation.accordee;
   const z = document.createElement('details');
   z.className = 'derogation'; z.id = 'demande'; z.open = j.decision.action === 'escalader' || !!c!.derogation;
@@ -274,7 +277,7 @@ function panneauSilence(): HTMLElement {
     t.focus({ preventScroll: true });
     t.scrollIntoView({ block: 'center', behavior: calme() ? 'auto' : 'smooth' });
   }));
-  l.append(bouton(`Me le rappeler dans ${jours} jours`, 'rond', () => { const q = dansJoursOuvres(new Date(), jours); enregistrer(`${nomFichier()}-rappel.ics`, rappel(c!.titre, q, c!.id), 'text/calendar'); }));
+  l.append(bouton(`Me le rappeler dans ${jours} jours`, 'rond', () => { const q = dansJoursOuvres(new Date(), jours); enregistrer(`${nomFichier()}-rappel.ics`, rappel(c!.titre, q, c!.id, new Date(), traduire), 'text/calendar'); }));
   return h('div', 'panneau-suite', h('p', '', n >= RELANCES_MAX ? `${RELANCES_MAX} relances envoyées : inutile d'insister. Gardez votre proposition ouverte, et avancez sur votre plan B.` : 'Relancer ne coûte rien : la proposition reste la même, au mot près.'), l);
 }
 /** L'échange, et le mandat qui permet de comparer l'accord signé à ce qui était possible. Rien ne quitte ce navigateur. */
@@ -293,6 +296,8 @@ async function copier(t: string, source = $<HTMLTextAreaElement>('reponse')): Pr
   try { await navigator.clipboard.writeText(t); annoncer('Texte copié.'); } catch { source?.select(); annoncer('Copie bloquée : le texte est sélectionné, copiez-le au clavier.'); }
 }
 
+/** Un passage cité garde sa langue. */
+const citer = (t: string) => { const e = h('span', '', `« …${t}… »`); e.translate = false; return e; };
 function rendreTermes(): void {
   const avecTexte = $<HTMLTextAreaElement>('message').value.trim() !== '';
   if (!champs.size) $('termes').append(h('legend', 'vu', 'Termes de leur offre'), ...E().map((e) => {
@@ -317,8 +322,8 @@ function rendreTermes(): void {
   for (const e of E()) {
     const l = lus.find((x) => x.enjeu === e.id), v = saisis[e.id], touche = touches.has(e.id), { bloc, champ, note } = champs.get(e.id)!;
     bloc.className = `terme ${touche ? 'lu' : l ? (l.sur ? 'lu' : 'doute') : ''}`;
-    note.textContent = touche ? 'Saisi par vous' : l ? (l.sur ? `Lu : « …${l.extrait}… »` : `À vérifier : « …${l.extrait}… »`) : v !== undefined ? 'Repris du tour précédent' : avecTexte ? 'Pas trouvé dans le message' : '';
-    champ.value = typeof v === 'number' ? v.toLocaleString('fr-FR', { maximumFractionDigits: 4 }) : String(v ?? '');
+    note.replaceChildren(...(l && !touche ? [l.sur ? 'Lu : ' : 'À vérifier : ', citer(l.extrait)] : [touche ? 'Saisi par vous' : v !== undefined ? 'Repris du tour précédent' : avecTexte ? 'Pas trouvé dans le message' : '']));
+    champ.value = typeof v === 'number' ? v.toLocaleString(langueEcran() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 4 }) : String(v ?? '');
   }
   const n = E().filter((e) => saisis[e.id] === undefined).length;
   $('manque').textContent = avecTexte && n > 0 && n < E().length ? `${n} terme${n > 1 ? 's' : ''} non précisé${n > 1 ? 's' : ''} : la réponse sera une proposition complète.` : '';
@@ -435,7 +440,8 @@ function rendreReprise(): void {
 
 /** Une page hébergée peut interdire le téléchargement direct : son hôte fournit alors cette fonction. */
 type Hote = { enregistrerHote?: (nom: string, contenu: string) => Promise<void> };
-function enregistrer(nom: string, contenu: string, type = 'application/json'): void {
+function enregistrer(fichier: string, contenu: string, type = 'application/json'): void {
+  const nom = traduireNom(fichier);
   const hote = (globalThis as Hote).enregistrerHote;
   if (hote) { hote(nom, contenu).then(() => annoncer(`${nom} enregistré.`), () => annoncer('Enregistrement annulé.')); return; }
   const u = URL.createObjectURL(new Blob([contenu], { type }));
@@ -463,7 +469,7 @@ const SORTIES: Record<string, () => void> = {
     garder(); annoncer(`Négociation ouverte avec ${nom}.`);
   },
   debrief: () => enregistrer(`${nomFichier()}-echange.nego.json`, `${JSON.stringify(exporter(), null, 2)}\n`),
-  rapport: () => { const f = verifierJournal(session.journal); if (f) { annoncer(`Journal altéré à l'entrée ${f}.`); return; } enregistrer(`${nomFichier()}-journal-confidentiel.csv`, journalCsv(), 'text/csv'); },
+  rapport: () => { const f = verifierJournal(session.journal); if (f) { annoncer(`Journal altéré à l'entrée ${f}.`); return; } enregistrer(`${nomFichier()}-journal-confidentiel.csv`, traduireTableau(journalCsv()), 'text/csv'); },
 };
 
 /* ---------- Démarrage ---------- */
@@ -473,8 +479,8 @@ for (const [k, n] of Object.entries(LANGUES)) langue.add(new Option(n, k));
 langue.onchange = () => { if (!c) return; c.langue = langue.value as Langue; brouillon = enRelance ? relancer(E(), rendrePublique(derniereDecision()!), c.relances!.length, c.langue) : redigerDerniere(); garder(); rendreVerdict(); langue.focus(); };
 const exemple = $<HTMLSelectElement>('exemple');
 exemple.add(new Option('Choisir une situation', ''));
-SCENARIOS.forEach((s, i) => exemple.add(new Option(s.titre, String(i))));
-exemple.onchange = () => { const s = SCENARIOS[Number(exemple.value)]; if (exemple.value && s) essayer(() => commencer(neuf(`${s.titre} (exemple)`, s.dossier, 'nous', s.politique))); exemple.value = ''; };
+exemples().forEach((s, i) => exemple.add(new Option(s.titre, String(i))));
+exemple.onchange = () => { const s = exemples()[Number(exemple.value)]; if (exemple.value && s) essayer(() => commencer(neuf(traduire(`${s.titre} (exemple)`), s.dossier, 'nous', s.politique))); exemple.value = ''; };
 const fichier = $<HTMLInputElement>('fichier');
 const charger = (f: File | undefined) => { if (!f) return; if (f.size > 4e6) { essayer(() => { throw new Error('fichier trop lourd.'); }); return; } void f.text().then((t) => essayer(() => ouvrirFichier(t, f.name))); };
 $('ouvrir').onclick = () => fichier.click();
@@ -512,16 +518,22 @@ installerPalette(() => [
     { nom: 'Mes négociations', mots: 'accueil liste', groupe: 'Aller à', faire: () => $('changer').click() },
   ] : [{ nom: 'Ouvrir un mandat', mots: 'fichier importer', faire: () => fichier.click() }]),
   ...gardes().filter((x) => x.id !== c?.id).map((x) => ({ nom: x.titre, groupe: 'Mes négociations', note: situer(x).texte, faire: () => essayer(() => commencer(x)) })),
-  ...SCENARIOS.map((s) => ({ nom: s.titre, groupe: 'Exemples', mots: s.secteur, faire: () => essayer(() => commencer(neuf(`${s.titre} (exemple)`, s.dossier, 'nous', s.politique))) })),
+  ...exemples().map((s) => ({ nom: s.titre, groupe: 'Exemples', mots: s.secteur, faire: () => essayer(() => commencer(neuf(traduire(`${s.titre} (exemple)`), s.dossier, 'nous', s.politique))) })),
   { nom: 'S’entraîner', groupe: 'Aller à', faire: () => { location.href = 'entrainement.html'; } }, { nom: 'Démonstration MANDAT', groupe: 'Aller à', faire: () => $('retour').click() },
 ]);
+// Un exemple pas encore commencé suit la langue de l'écran. Dès le premier message, plus rien ne bouge : le journal est scellé.
+addEventListener('langue', () => {
+  [...exemple.options].slice(1).forEach((o, i) => { o.textContent = exemples()[i]!.titre; });
+  if (c && !session.journal.length) commencer({ ...traduireExemple(c), langue: langueEcran() });
+  else { const ouverts = [...document.querySelectorAll('details[open][id]')].map((d) => d.id); rendre(); for (const id of ouverts) { const d = document.getElementById(id) as HTMLDetailsElement | null; if (d) d.open = true; } }
+});
 rendre();
 {
   // Depuis PARETO : le mandat, et l'offre déjà reçue s'il y en a une.
   const recu = reprendre('mandat');
   if (recu && typeof recu.nego === 'object' && recu.nego !== null) essayer(() => {
     const l = recu.langue as Langue;
-    commencer(neuf(typeof recu.titre === 'string' ? recu.titre.slice(0, 120) : 'Négociation', recu.nego as Dossier, partieParDefaut(recu.nego as Dossier), {}, Object.hasOwn(LANGUES, l) ? l : 'fr'));
+    commencer(neuf(typeof recu.titre === 'string' ? recu.titre.slice(0, 120) : 'Négociation', recu.nego as Dossier, partieParDefaut(recu.nego as Dossier), {}, Object.hasOwn(LANGUES, l) ? l : langueEcran()));
     const o = recu.offre as Record<string, unknown> | null;
     if (o && typeof o === 'object') { for (const e of E()) { const v = o[e.id]; if (e.type === 'nombre' ? typeof v === 'number' && Number.isFinite(v) : typeof v === 'string' && (e.domaine as string[]).includes(v)) { saisis[e.id] = v as Valeur; touches.add(e.id); } } rendreTermes(); }
     garder();

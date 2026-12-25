@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// MANDAT, serveur MCP, API et ligne de commande 2.3.0. © Florian Iglesias – All rights reserved.
+// MANDAT, serveur MCP, API et ligne de commande 1.1.0. © Florian Iglesias – All rights reserved.
 // Fichier construit par « npm run build » : la source est dans outils/.
 
 // outils/cli.ts
@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 // package.json
 var package_default = {
   name: "mandat-nego",
-  version: "2.3.0",
+  version: "1.1.0",
   private: true,
   description: "MANDAT — négocier sans jamais dépasser ce qui a été autorisé : copilote, serveur MCP, API et noyau.",
   license: "UNLICENSED",
@@ -34,7 +34,8 @@ var package_default = {
     "test:unit": 'node --test "tests/*.test.ts" "tests/*.test.mjs"',
     "test:mutants": "node scripts/mutants.mjs",
     "test:e2e": "playwright test",
-    captures: "node scripts/captures.mjs"
+    captures: "node scripts/captures.mjs",
+    demo: "node scripts/demo.mjs"
   },
   devDependencies: {
     "@playwright/test": "1.63.0",
@@ -520,7 +521,9 @@ function valeurEn(e, v, langue) {
   if (v === void 0) return "?";
   if (typeof v !== "number") return v;
   const n = v.toLocaleString(LOCALES[langue], { maximumFractionDigits: 2, useGrouping: "always" }).replace(/\u202f/g, " ");
-  return e.unite ? `${n} ${e.unite.replace(/\bEUR\b/g, "€")}` : n;
+  if (!e.unite) return n;
+  const unite = e.unite.replace(/\bEUR\b/g, "€");
+  return langue === "en" && /^[€$£]/.test(unite) ? `${unite[0]}${n}${unite.slice(1).replace(/^(?=\S)/, unite[1] === "/" ? "" : " ")}` : langue === "en" && unite === "%" ? `${n}%` : `${n} ${unite}`;
 }
 function rediger(enjeux, d, langue = "fr", signature = "") {
   const t = TEXTES[langue];

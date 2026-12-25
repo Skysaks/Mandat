@@ -10,6 +10,7 @@
 .valeur{font-weight:500;font-size:clamp(2rem,.9rem + 5.2vw,5.5rem);line-height:1;letter-spacing:-.05em;white-space:nowrap;transition:color .25s}
 .valeur small{font-size:.36em;letter-spacing:-.02em;font-weight:400;color:var(--sourd);margin-left:.25em}
 .etat{font-size:0.9375rem;line-height:1.35;min-height:2.7em;max-width:34ch}
+html[lang=en] .valeur{display:flex;flex-direction:row-reverse;justify-content:flex-end}html[lang=en] .valeur small{margin:0 .04em 0 0;align-self:flex-start;line-height:1.5}
 .hors .valeur,.hors .etat{color:var(--alerte-texte)}
 .regle{position:relative;height:8.25rem;margin-top:8px;touch-action:pan-y}
 .regle svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}

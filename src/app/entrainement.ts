@@ -4,7 +4,6 @@ import { lireNombres } from '../../agents/nombres.ts';
 import { direTermes, ecrireValeur, majuscules } from '../../agents/textes.ts';
 import { Partenaire, STYLES, TACTIQUES, TOURS, dresserBilan, jouerNoyau } from '../../banc/partenaire.ts';
 import type { Bilan, Coup, Niveau, Reponse } from '../../banc/partenaire.ts';
-import { SCENARIOS } from '../../banc/scenarios/index.ts';
 import type { Tactique } from '../../banc/scenarios/index.ts';
 import { diagnostiquer, partieParDefaut } from '../../noyau/diagnostic.ts';
 import { compilerMandat, manquements, utilite } from '../../noyau/mandat.ts';
@@ -12,13 +11,17 @@ import type { Mandat } from '../../noyau/mandat.ts';
 import type { Dossier, Enjeu, Politique, Termes, Valeur } from '../../noyau/types.ts';
 import { calme, installerAide } from './affichage.ts';
 import { $, annoncer, bouton, h } from './dom.ts';
+import { exemples as situationsFictives } from './exemples.ts';
+import { installerLangue, langue, traduireNom } from './langue.ts';
 import { installerPalette } from './palette.ts';
+import anglais from '../langues/en.json' with { type: 'json' };
 import { remettre } from './passage.ts';
 
 interface Situation { cle: string; titre: string; dossier: Dossier; partie: string; politique: Partial<Politique> }
 interface Partie { s: Situation; graine: number; tactique: Tactique; niveau: Niveau }
 interface Passe { titre: string; date: string; part: number | null; style: string; niveau: Niveau }
 
+installerLangue(anglais);
 const CLE_COPILOTE = 'mandat/copilote', CLE = 'mandat/entrainement', MAX = 30;
 let situations: Situation[] = [];
 let jeu: Partie, moi: Mandat, eux: Partenaire, coups: Coup[] = [];
@@ -26,6 +29,8 @@ let recue: Reponse | null = null;
 let offre: Record<string, Valeur | undefined> = {};
 let touches = new Set<string>();
 let bilan: Bilan | null = null;
+/** Ce que la personne a écrit elle-même : jamais traduit. */
+const tapes = new Set<string>();
 const champs = new Map<string, HTMLInputElement | HTMLSelectElement>();
 
 const lire = <T>(cle: string): T[] => { try { const l = JSON.parse(localStorage.getItem(cle) ?? '[]') as unknown; return Array.isArray(l) ? l as T[] : []; } catch { return []; } };
@@ -43,7 +48,7 @@ function lister(): void {
   const perso = lire<{ id: string; titre: string; dossier: Dossier; partie: string; politique: Partial<Politique> }>(CLE_COPILOTE)
     .filter((x) => { const k = `${x?.titre}`.replace(/ · .*$/, ''); if (!x?.dossier || vus.has(k)) return false; vus.add(k); return true; })
     .map((x): Situation => ({ cle: x.id, titre: x.titre, dossier: { ...x.dossier, coups: [] }, partie: x.partie ?? partieParDefaut(x.dossier), politique: x.politique ?? {} }));
-  const exemples = SCENARIOS.map((s): Situation => ({ cle: s.id, titre: s.titre, dossier: s.dossier, partie: 'nous', politique: s.politique }));
+  const exemples = situationsFictives().map((s): Situation => ({ cle: s.id, titre: s.titre, dossier: s.dossier, partie: 'nous', politique: s.politique }));
   situations = [...perso, ...exemples];
   const z = $<HTMLSelectElement>('situation'), groupe = (nom: string, l: Situation[]) => { const g = document.createElement('optgroup'); g.label = nom; for (const s of l) g.append(new Option(s.titre, s.cle)); return g; };
   z.replaceChildren(...(perso.length ? [groupe('Mes mandats', perso)] : []), groupe('Situations fictives', exemples));
@@ -88,6 +93,7 @@ function envoyer(): void {
   const vides = E().filter((e) => offre[e.id] === undefined);
   if (vides.length) { annoncer(`Il manque : ${vides.map((e) => e.libelle.toLowerCase()).join(', ')}.`); champs.get(vides[0]!.id)!.focus(); return; }
   const t = Object.fromEntries(E().map((e) => [e.id, offre[e.id]!])), z = $<HTMLTextAreaElement>('texte');
+  if (z.value.trim()) tapes.add(z.value.trim());
   coups.push({ qui: 'moi', termes: t, texte: z.value.trim() || `Voici ma proposition : ${direTermes(E(), t)}.` });
   z.value = ''; touches = new Set();
   recevoir(eux.repondre(t));
@@ -132,7 +138,7 @@ function rendreOffre(): void {
     champs.set(e.id, champ);
     z.append(h('div', 'terme', nom, champ));
   }
-  for (const e of E()) { const x = offre[e.id]; champs.get(e.id)!.value = typeof x === 'number' ? x.toLocaleString('fr-FR', { maximumFractionDigits: 4 }) : String(x ?? ''); }
+  for (const e of E()) { const x = offre[e.id]; champs.get(e.id)!.value = typeof x === 'number' ? x.toLocaleString(langue() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 4 }) : String(x ?? ''); }
   rendreValeur();
 }
 function lireChamp(e: Enjeu, brut: string): Valeur | undefined {
@@ -148,6 +154,7 @@ function rendreValeur(): void {
   z.className = defauts.length ? 'hors' : '';
   z.textContent = `Cette offre vaut ${u} sur 100 pour vous${d ? `, ${d > 0 ? '+' : '−'}${Math.abs(d)} par rapport à votre dernière` : ''}. ${defauts.length ? `Hors mandat : ${defauts.map((x) => x.code === 'RESERVE' ? 'sous votre réserve' : x.code === 'CONTREPARTIE' ? 'une contrepartie manque' : `${E().find((e) => e.id === x.enjeu)?.libelle.toLowerCase() ?? 'un terme'} hors limite`).join(', ')}.` : ''}`;
 }
+const dit = (t: string) => { const p = h('p', '', t); if (tapes.has(t)) p.translate = false; return p; };
 function rendre(): void {
   const actif = !$('partie').hidden || coups.length > 0;
   $('accueil').hidden = actif; $('partie').hidden = !actif; $('arreter').hidden = !actif;
@@ -157,7 +164,7 @@ function rendre(): void {
   $('echange').replaceChildren(...coups.map((c, i) => {
     const change = c.qui === 'eux' ? coups.slice(0, i).findLast((x) => x.qui === 'eux') : undefined;
     const u = Object.keys(c.termes).length ? v(c.termes) : null, d = change && u !== null ? u - v(change.termes) : 0;
-    return h('li', c.qui, h('b', '', c.qui === 'moi' ? 'Vous' : 'Interlocuteur'), h('p', '', c.texte), ...(u === null ? [] : [h('small', '', interdit(c.termes) ? 'Hors de vos limites' : `Vaut ${u} sur 100 pour vous${d ? ` (${d > 0 ? '+' : '−'}${Math.abs(d)})` : ''}`)]));
+    return h('li', c.qui, h('b', '', c.qui === 'moi' ? 'Vous' : 'Interlocuteur'), dit(c.texte), ...(u === null ? [] : [h('small', '', interdit(c.termes) ? 'Hors de vos limites' : `Vaut ${u} sur 100 pour vous${d ? ` (${d > 0 ? '+' : '−'}${Math.abs(d)})` : ''}`)]));
   }));
   $('bilan').hidden = !bilan; $('reponse').hidden = !!bilan;
   if (bilan) { rendreBilan(bilan); return; }
@@ -204,7 +211,7 @@ function versDebrief(): void {
   const parties = d.parties.length > 1 ? d.parties : [{ id: moiId, role }, { id: autre, role: role === 'vendeur' ? 'acheteur' as const : 'vendeur' as const }];
   const echange: Dossier = { ...d, parties, positions: {}, contreparties: [], coups: coups.map((c, i) => ({ n: i + 1, partie: c.qui === 'moi' ? moiId : autre, type: bilan?.accord && i === dernier ? 'acceptation' : 'offre', termes: bilan?.accord && i === dernier ? bilan.accord : c.termes, citation: c.texte })) };
   if (remettre('debrief', { titre: `Entraînement, ${jeu.s.titre}`, echange, mandat: { ...d, coups: [] } })) return;
-  const nom = 'entrainement.nego.json', contenu = `${JSON.stringify(echange, null, 2)}\n`, hote = (globalThis as { enregistrerHote?: (n: string, c: string) => Promise<void> }).enregistrerHote;
+  const nom = traduireNom('entrainement.nego.json'), contenu = `${JSON.stringify(echange, null, 2)}\n`, hote = (globalThis as { enregistrerHote?: (n: string, c: string) => Promise<void> }).enregistrerHote;
   if (hote) { void hote(nom, contenu).then(() => annoncer(`${nom} enregistré : ouvrez-le dans DÉBRIEF.`), () => annoncer('Enregistrement annulé.')); return; }
   const u = URL.createObjectURL(new Blob([contenu], { type: 'application/json' }));
   Object.assign(document.createElement('a'), { href: u, download: nom }).click();
@@ -238,6 +245,7 @@ $('texte').addEventListener('input', () => {
 $('accepter').onclick = accepter;
 $('partir').onclick = partir;
 $('arreter').onclick = revenir;
+addEventListener('langue', () => { if ($('partie').hidden) { lister(); rendrePasses(); } });
 installerPalette(() => [
   ...(coups.length ? [{ nom: 'Rejouer la même situation', faire: () => lancer(jeu) }, { nom: 'Choisir une autre situation', faire: revenir }] : []),
   ...situations.map((s) => ({ nom: majuscules(s.titre), groupe: 'S’entraîner sur', faire: () => lancer({ s, graine: tirage(), tactique: TACTIQUES[Math.floor(Math.random() * TACTIQUES.length)]!, niveau: 'normal' }) })),
