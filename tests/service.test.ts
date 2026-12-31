@@ -2,9 +2,12 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import type { Server } from 'node:http';
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { ApiCompatible } from '../agents/fournisseurs.ts';
 import { rediger, relancer } from '../agents/courrier.ts';
 import { controlerTexte } from '../agents/controle.ts';
 import { lireMessage } from '../agents/lecture.ts';
@@ -312,6 +315,35 @@ test('MCP : un vrai processus, une négociation par la sortie standard, sans fui
 
 /* ---------- API ---------- */
 
+test('API : chaque jeton a son budget de requêtes, et le bruit sans jeton ne bloque pas l’agent', async () => {
+  const p = poste({}), jeton = 'j'.repeat(32), jetonAudit = 'a'.repeat(32);
+  assert.throws(() => creerServeur({ registre: p.r, jeton, version: '1', parMinute: 0 }), /parMinute/);
+  const s = creerServeur({ registre: p.r, jeton, jetonAudit, version: '1', parMinute: 3 });
+  await new Promise<void>((ok) => { s.listen(0, '127.0.0.1', ok); });
+  try {
+    const url = `http://127.0.0.1:${(s.address() as { port: number }).port}/mandats`;
+    const appel = async (j?: string) => { const r = await fetch(url, j ? { headers: { authorization: `Bearer ${j}` } } : {}); await r.text(); return r; };
+    const sans: number[] = [];
+    for (let i = 0; i < 62; i++) sans.push((await appel('x'.repeat(32))).status);
+    assert.deepEqual([sans[0], sans[59], sans[60], sans[61]], [401, 401, 429, 429]);
+    assert.deepEqual([(await appel(jeton)).status, (await appel(jeton)).status, (await appel(jeton)).status], [200, 200, 200]);
+    const refusee = await appel(jeton);
+    assert.equal(refusee.status, 429);
+    assert.ok(Number(refusee.headers.get('retry-after')) >= 1);
+    assert.equal((await appel(jetonAudit)).status, 200, 'le jeton d’audit a son propre budget');
+  } finally { s.closeAllConnections(); s.close(); p.r.fermer(); }
+});
+test('modèles : une redirection est refusée, ni la clé ni les consignes ne partent ailleurs', async () => {
+  let recu = 0;
+  const ailleurs = createServer((_q, r) => { recu++; r.end('{}'); }), origine = createServer((_q, r) => { r.writeHead(307, { location: `http://localhost:${port(ailleurs)}/` }).end(); });
+  const port = (x: Server) => (x.address() as { port: number }).port;
+  for (const x of [ailleurs, origine]) await new Promise<void>((ok) => { x.listen(0, '127.0.0.1', ok); });
+  try {
+    const m = new ApiCompatible({ modele: 'm', url: `http://127.0.0.1:${port(origine)}`, temperature: 0, delaiMs: 2000 }, 'cle');
+    await assert.rejects(m.generer({ systeme: 'réserve : 84 000', messages: [], schema: {}, graine: 1 } as unknown as Parameters<typeof m.generer>[0]));
+    assert.equal(recu, 0);
+  } finally { ailleurs.close(); origine.close(); }
+});
 test('API : jeton, tours, accord, audit réservé, erreurs propres', async () => {
   const p = poste({ vente: reduit() }), jeton = 'a'.repeat(32), jetonAudit = 'b'.repeat(32);
   assert.throws(() => creerServeur({ registre: p.r, jeton: 'court', version: '1' }), /trop court/);

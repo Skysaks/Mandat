@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// MANDAT, serveur MCP, API et ligne de commande 2.4.0. © Florian Iglesias – All rights reserved.
+// MANDAT, serveur MCP, API et ligne de commande 2.4.1. © Florian Iglesias – All rights reserved.
 // Fichier construit par « npm run build » : la source est dans outils/.
 
 // outils/cli.ts
@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 // package.json
 var package_default = {
   name: "mandat-nego",
-  version: "2.4.0",
+  version: "2.4.1",
   private: true,
   description: "MANDAT — négocier sans jamais dépasser ce qui a été autorisé : copilote, serveur MCP, API et noyau.",
   license: "UNLICENSED",
@@ -1434,6 +1434,16 @@ var openapi_default = {
                 }
               }
             }
+          },
+          "429": {
+            description: "Trop de requêtes en une minute : l'en-tête Retry-After donne l'attente en secondes",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Erreur"
+                }
+              }
+            }
           }
         }
       }
@@ -1512,6 +1522,16 @@ var openapi_default = {
           },
           "409": {
             description: "Négociation terminée, ou acceptation sans proposition correspondante",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            description: "Trop de requêtes en une minute : l'en-tête Retry-After donne l'attente en secondes",
             content: {
               "application/json": {
                 schema: {
@@ -1614,6 +1634,16 @@ var openapi_default = {
                 }
               }
             }
+          },
+          "429": {
+            description: "Trop de requêtes en une minute : l'en-tête Retry-After donne l'attente en secondes",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Erreur"
+                }
+              }
+            }
           }
         },
         parameters: [
@@ -1687,6 +1717,16 @@ var openapi_default = {
           },
           "409": {
             description: "Négociation terminée, ou acceptation sans proposition correspondante",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            description: "Trop de requêtes en une minute : l'en-tête Retry-After donne l'attente en secondes",
             content: {
               "application/json": {
                 schema: {
@@ -1818,6 +1858,16 @@ var openapi_default = {
                 }
               }
             }
+          },
+          "429": {
+            description: "Trop de requêtes en une minute : l'en-tête Retry-After donne l'attente en secondes",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Erreur"
+                }
+              }
+            }
           }
         },
         parameters: [
@@ -1923,6 +1973,16 @@ var openapi_default = {
           },
           "409": {
             description: "Négociation terminée, ou acceptation sans proposition correspondante",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Erreur"
+                }
+              }
+            }
+          },
+          "429": {
+            description: "Trop de requêtes en une minute : l'en-tête Retry-After donne l'attente en secondes",
             content: {
               "application/json": {
                 schema: {
@@ -2110,6 +2170,8 @@ var openapi_default = {
 // outils/serveur.ts
 var TAILLE_MAX = 64 * 1024;
 var JETON_MIN = 24;
+var PAR_MINUTE = 120;
+var SANS_JETON = 60;
 var empreinte = (s) => createHash("sha256").update(s).digest();
 var objet3 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 var chaine2 = (v, nom, max) => {
@@ -2135,24 +2197,47 @@ async function corps(q) {
   if (!objet3(v)) throw new ErreurRegistre(400, "objet JSON attendu");
   return v;
 }
+function compteur() {
+  const vus = /* @__PURE__ */ new Map();
+  return (cle2, max) => {
+    const t = Date.now(), v = vus.get(cle2);
+    if (!v || t - v.debut >= 6e4) {
+      if (vus.size > 5e3) vus.clear();
+      vus.set(cle2, { n: 1, debut: t });
+      return 0;
+    }
+    return ++v.n > max ? Math.ceil((6e4 - (t - v.debut)) / 1e3) : 0;
+  };
+}
 function creerServeur(o) {
   if (o.jeton.length < JETON_MIN) throw new Error(`Jeton trop court : ${JETON_MIN} caractères au moins.`);
   if (o.jetonAudit && (o.jetonAudit.length < JETON_MIN || o.jetonAudit === o.jeton)) throw new Error("Le jeton d'audit doit être long et différent de celui de l'agent.");
   const agent = empreinte(o.jeton), audit = o.jetonAudit ? empreinte(o.jetonAudit) : null;
+  const parMinute = o.parMinute ?? PAR_MINUTE, attente = compteur();
+  if (!Number.isInteger(parMinute) || parMinute < 1) throw new Error("parMinute : un entier positif est attendu.");
   const description = { ...openapi_default, info: { ...openapi_default.info, version: o.version } };
   const s = createServer(async (q, r) => {
     const rendre = (statut, v, type = "application/json; charset=utf-8") => {
       r.writeHead(statut, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'", ...statut === 401 ? { "www-authenticate": "Bearer" } : {} });
       r.end(typeof v === "string" ? v : JSON.stringify(v));
     };
+    const limiter = (cle2, max) => {
+      const s2 = attente(cle2, max);
+      if (s2) {
+        r.setHeader("retry-after", String(s2));
+        throw new ErreurRegistre(429, `trop de requêtes : réessayez dans ${s2} s`);
+      }
+    };
     try {
       const url = new URL(q.url ?? "/", "http://local"), [a, id2 = "", suite = "", reste] = url.pathname.split("/").slice(1), route = `${q.method} /${a}${id2 ? "/:id" : ""}${suite ? `/${suite}` : ""}`;
       if (reste !== void 0) throw new ErreurRegistre(404, "adresse inconnue");
+      const recu = empreinte((q.headers.authorization ?? "").replace(/^Bearer /i, ""));
+      const estAudit = audit !== null && timingSafeEqual(recu, audit), estAgent = timingSafeEqual(recu, agent);
+      if (estAudit || estAgent) limiter(estAudit ? "audit" : "agent", parMinute);
+      else limiter(`adresse ${q.socket.remoteAddress}`, SANS_JETON);
       if (route === "GET /sante") return rendre(200, { etat: "ok", version: o.version });
       if (route === "GET /openapi.json") return rendre(200, description);
-      const recu = empreinte((q.headers.authorization ?? "").replace(/^Bearer /i, ""));
-      const estAudit = audit !== null && timingSafeEqual(recu, audit);
-      if (!estAudit && !timingSafeEqual(recu, agent)) throw new ErreurRegistre(401, "jeton absent ou refusé");
+      if (!estAudit && !estAgent) throw new ErreurRegistre(401, "jeton absent ou refusé");
       const cle2 = chaine2(q.headers["idempotency-key"], "Idempotency-Key", 100) || null;
       switch (route) {
         case "GET /mandats":
@@ -2189,6 +2274,7 @@ function creerServeur(o) {
   });
   s.requestTimeout = 15e3;
   s.headersTimeout = 1e4;
+  s.maxConnections = 200;
   return s;
 }
 

@@ -4951,7 +4951,7 @@ Ton texte précédent a été refusé. Retire : ${refus.join(", ")}.` : ""}` }],
 
   // agents/fournisseurs.ts
   async function poster(url, corps, entetes, delaiMs) {
-    const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", ...entetes }, body: JSON.stringify(corps), signal: AbortSignal.timeout(delaiMs) });
+    const r = await fetch(url, { method: "POST", redirect: "error", headers: { "content-type": "application/json", ...entetes }, body: JSON.stringify(corps), signal: AbortSignal.timeout(delaiMs) });
     if (!r.ok) throw new Error(`${new URL(url, "http://localhost").host || "serveur"} répond ${r.status} : ${(await r.text()).slice(0, 300)}`);
     return await r.json();
   }

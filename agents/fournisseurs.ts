@@ -3,8 +3,9 @@ import type { Demande, Fournisseur, Generation } from './types.ts';
 
 export interface OptionsModele { modele: string; url: string; temperature: number; delaiMs: number }
 
+// Une redirection emporterait les consignes, et parfois la clé, vers une adresse que personne n'a choisie : elle est refusée.
 async function poster(url: string, corps: object, entetes: Record<string, string>, delaiMs: number): Promise<Record<string, unknown>> {
-  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...entetes }, body: JSON.stringify(corps), signal: AbortSignal.timeout(delaiMs) });
+  const r = await fetch(url, { method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json', ...entetes }, body: JSON.stringify(corps), signal: AbortSignal.timeout(delaiMs) });
   if (!r.ok) throw new Error(`${new URL(url, 'http://localhost').host || 'serveur'} répond ${r.status} : ${(await r.text()).slice(0, 300)}`);
   return await r.json() as Record<string, unknown>;
 }

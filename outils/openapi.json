@@ -118,6 +118,16 @@
         }
        }
       }
+     },
+     "429": {
+      "description": "Trop de requêtes en une minute : l'en-tête Retry-After donne l'attente en secondes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
      }
     }
    }
@@ -196,6 +206,16 @@
      },
      "409": {
       "description": "Négociation terminée, ou acceptation sans proposition correspondante",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Trop de requêtes en une minute : l'en-tête Retry-After donne l'attente en secondes",
       "content": {
        "application/json": {
         "schema": {
@@ -298,6 +318,16 @@
         }
        }
       }
+     },
+     "429": {
+      "description": "Trop de requêtes en une minute : l'en-tête Retry-After donne l'attente en secondes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
      }
     },
     "parameters": [
@@ -371,6 +401,16 @@
      },
      "409": {
       "description": "Négociation terminée, ou acceptation sans proposition correspondante",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Trop de requêtes en une minute : l'en-tête Retry-After donne l'attente en secondes",
       "content": {
        "application/json": {
         "schema": {
@@ -502,6 +542,16 @@
         }
        }
       }
+     },
+     "429": {
+      "description": "Trop de requêtes en une minute : l'en-tête Retry-After donne l'attente en secondes",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
      }
     },
     "parameters": [
@@ -607,6 +657,16 @@
      },
      "409": {
       "description": "Négociation terminée, ou acceptation sans proposition correspondante",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erreur"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Trop de requêtes en une minute : l'en-tête Retry-After donne l'attente en secondes",
       "content": {
        "application/json": {
         "schema": {

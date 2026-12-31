@@ -2,6 +2,13 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versions datées.
 
+## [2.4.1] — 2026-12-31
+
+### Sécurité
+
+- **Service : 120 requêtes par minute et par jeton.** Au-delà, réponse 429 avec l'attente. Les appels sans jeton valable ont un budget séparé : ils ne peuvent pas bloquer l'agent.
+- **Banc d'essai : les redirections sont refusées.** Une adresse de modèle qui redirige aurait pu emporter les consignes vers un autre serveur.
+
 ## [2.4.0] — 2026-12-25
 
 ### Ajouté

@@ -132,7 +132,7 @@ The report shows who approved what, each offer, each decision with its reason, a
 - [ ] `--confiance` is set. Without it, the server accepts unapproved mandates and says so on start-up.
 - [ ] The private key is not on the agent's machine, nor in a repository or a chat.
 - [ ] The agent and the auditor have two different tokens.
-- [ ] The server is not exposed as is. It listens on `127.0.0.1`; beyond that, put HTTPS and rate limiting in front.
+- [ ] The server is not exposed as is. It listens on `127.0.0.1`; beyond that, put HTTPS in front. It already caps each token at 120 requests per minute (429 response, `Retry-After` header).
 - [ ] The `mandates` and `logs` folders are readable only by the account that runs the server. They contain the reserve.
 - [ ] Someone receives the `escalader` cases, and knows how fast to answer.
 - [ ] The other side knows it is talking to an AI, if that is the case. In the European Union, article 50 of the AI Act covers this transparency.

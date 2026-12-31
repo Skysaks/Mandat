@@ -7,9 +7,10 @@ import { ErreurRegistre } from './registre.ts';
 import type { Registre } from './registre.ts';
 import openapi from './openapi.json' with { type: 'json' };
 
-export interface OptionsServeur { registre: Registre; jeton: string; /** Donne accès au journal confidentiel. Distinct du jeton de l'agent. */ jetonAudit?: string | null; version: string }
+export interface OptionsServeur { registre: Registre; jeton: string; /** Donne accès au journal confidentiel. Distinct du jeton de l'agent. */ jetonAudit?: string | null; version: string; /** Requêtes par minute, pour chaque jeton. Défaut : 120. */ parMinute?: number }
 const TAILLE_MAX = 64 * 1024;
 const JETON_MIN = 24;
+const PAR_MINUTE = 120, SANS_JETON = 60;
 const empreinte = (s: string) => createHash('sha256').update(s).digest();
 const objet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const chaine = (v: unknown, nom: string, max: number): string => {
@@ -29,10 +30,26 @@ async function corps(q: IncomingMessage): Promise<Record<string, unknown>> {
   return v;
 }
 
+/** Compteur par fenêtre d'une minute. Rend les secondes à attendre, ou 0 si la requête passe. */
+function compteur(): (cle: string, max: number) => number {
+  const vus = new Map<string, { n: number; debut: number }>();
+  return (cle, max) => {
+    const t = Date.now(), v = vus.get(cle);
+    if (!v || t - v.debut >= 60_000) {
+      if (vus.size > 5000) vus.clear();
+      vus.set(cle, { n: 1, debut: t });
+      return 0;
+    }
+    return ++v.n > max ? Math.ceil((60_000 - (t - v.debut)) / 1000) : 0;
+  };
+}
+
 export function creerServeur(o: OptionsServeur): Server {
   if (o.jeton.length < JETON_MIN) throw new Error(`Jeton trop court : ${JETON_MIN} caractères au moins.`);
   if (o.jetonAudit && (o.jetonAudit.length < JETON_MIN || o.jetonAudit === o.jeton)) throw new Error("Le jeton d'audit doit être long et différent de celui de l'agent.");
   const agent = empreinte(o.jeton), audit = o.jetonAudit ? empreinte(o.jetonAudit) : null;
+  const parMinute = o.parMinute ?? PAR_MINUTE, attente = compteur();
+  if (!Number.isInteger(parMinute) || parMinute < 1) throw new Error('parMinute : un entier positif est attendu.');
   const description = { ...openapi, info: { ...openapi.info, version: o.version } };
 
   const s = createServer(async (q, r) => {
@@ -40,14 +57,20 @@ export function creerServeur(o: OptionsServeur): Server {
       r.writeHead(statut, { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'", ...(statut === 401 ? { 'www-authenticate': 'Bearer' } : {}) });
       r.end(typeof v === 'string' ? v : JSON.stringify(v));
     };
+    // Chaque jeton a son propre budget : des requêtes sans jeton ne peuvent pas bloquer l'agent.
+    const limiter = (cle: string, max: number) => {
+      const s = attente(cle, max);
+      if (s) { r.setHeader('retry-after', String(s)); throw new ErreurRegistre(429, `trop de requêtes : réessayez dans ${s} s`); }
+    };
     try {
       const url = new URL(q.url ?? '/', 'http://local'), [a, id = '', suite = '', reste] = url.pathname.split('/').slice(1), route = `${q.method} /${a}${id ? '/:id' : ''}${suite ? `/${suite}` : ''}`;
       if (reste !== undefined) throw new ErreurRegistre(404, 'adresse inconnue');
+      const recu = empreinte((q.headers.authorization ?? '').replace(/^Bearer /i, ''));
+      const estAudit = audit !== null && timingSafeEqual(recu, audit), estAgent = timingSafeEqual(recu, agent);
+      if (estAudit || estAgent) limiter(estAudit ? 'audit' : 'agent', parMinute); else limiter(`adresse ${q.socket.remoteAddress}`, SANS_JETON);
       if (route === 'GET /sante') return rendre(200, { etat: 'ok', version: o.version });
       if (route === 'GET /openapi.json') return rendre(200, description);
-      const recu = empreinte((q.headers.authorization ?? '').replace(/^Bearer /i, ''));
-      const estAudit = audit !== null && timingSafeEqual(recu, audit);
-      if (!estAudit && !timingSafeEqual(recu, agent)) throw new ErreurRegistre(401, 'jeton absent ou refusé');
+      if (!estAudit && !estAgent) throw new ErreurRegistre(401, 'jeton absent ou refusé');
       const cle = chaine(q.headers['idempotency-key'], 'Idempotency-Key', 100) || null;
       switch (route) {
         case 'GET /mandats': return rendre(200, { mandats: o.registre.mandats() });
@@ -70,5 +93,6 @@ export function creerServeur(o: OptionsServeur): Server {
   });
   s.requestTimeout = 15_000;
   s.headersTimeout = 10_000;
+  s.maxConnections = 200;
   return s;
 }

@@ -32,8 +32,9 @@ dépendances déjà suivies en amont.
 - Dans la page, tout texte venu d'un modèle ou de l'utilisateur est inséré comme texte, jamais comme HTML.
 - **Le journal contient la réserve** : il est interne et ne doit pas être transmis à l'autre partie.
 - **Service** : jeton obligatoire d'au moins 24 caractères, comparé à temps constant, second jeton pour l'audit, écoute sur la
-  machine seule par défaut, requêtes de 64 Ko au plus, erreurs internes jamais détaillées. Pas de HTTPS ni de limite de débit :
-  à placer devant (voir `docs/INTEGRATION.md`).
+  machine seule par défaut, requêtes de 64 Ko au plus, 120 requêtes par minute et par jeton, erreurs internes jamais détaillées. Pas de
+  HTTPS : à placer devant (voir `docs/INTEGRATION.md`).
+- **Modèles joints par le banc d'essai** : toute redirection est refusée, la clé et les consignes ne peuvent pas partir ailleurs.
 - **Clés privées, mandats et journaux** exclus par `.gitignore`.
 - **Aucune dépendance d'exécution** ; quatre dépendances de développement à version exacte, contrôlées par
   `npm audit` en CI. Actions GitHub épinglées par empreinte SHA, jeton de CI en lecture seule.

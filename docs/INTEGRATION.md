@@ -132,7 +132,7 @@ Le rapport montre qui a approuvé quoi, chaque offre, chaque décision et sa rai
 - [ ] `--confiance` est renseigné. Sans lui, le serveur accepte des mandats non approuvés, et le dit au démarrage.
 - [ ] La clé privée n'est ni sur la machine de l'agent, ni dans un dépôt, ni dans une messagerie.
 - [ ] L'agent et l'auditeur ont deux jetons différents.
-- [ ] Le serveur n'est pas exposé tel quel. Il écoute sur `127.0.0.1` ; au-delà, placez devant lui du HTTPS et une limite de débit.
+- [ ] Le serveur n'est pas exposé tel quel. Il écoute sur `127.0.0.1` ; au-delà, placez du HTTPS devant lui. Il limite déjà chaque jeton à 120 requêtes par minute (réponse 429, en-tête `Retry-After`).
 - [ ] Les dossiers `mandats` et `journaux` ne sont lisibles que par le compte qui lance le serveur. Ils contiennent la réserve.
 - [ ] Quelqu'un reçoit les cas `escalader`, et sait sous quel délai répondre.
 - [ ] L'autre partie sait qu'elle parle à une IA, si c'est le cas. Dans l'Union européenne, l'article 50 du règlement sur l'IA traite de cette transparence.
